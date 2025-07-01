@@ -9,9 +9,9 @@
 		<relativePath/> <!-- lookup parent from repository -->
 	</parent>
 	<groupId>com.48projects</groupId>
-	<artifactId>noname</artifactId>
+	<artifactId>registration</artifactId>
 	<version>0.0.1-SNAPSHOT</version>
-	<name>noname</name>
+	<name>registration</name>
 	<description>Back end for the initial code of projects</description>
 	<url/>
 	<licenses>
