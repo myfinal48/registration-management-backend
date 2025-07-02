@@ -1,5 +1,7 @@
 package com._projects.registration.service;
 
+import com._projects.registration.dto.auth.RegisterRequest;
+import com._projects.registration.dto.auth.UpdateUserRequestDTO;
 import com._projects.registration.model.security.Role;
 import com._projects.registration.model.security.User;
 import com._projects.registration.repository.security.UserRepository;
@@ -22,7 +24,8 @@ public class UserServiceImpl implements UserService {
 
     @Override
     @Transactional
-    public User createUser(User user) {
+    public User createUser(RegisterRequest user) {
+        User newUser = new User();
         // Basic validation (more robust validation can be added)
         Objects.requireNonNull(user, "User cannot be null");
         if (!StringUtils.hasText(user.getPassword())) {
@@ -37,14 +40,18 @@ public class UserServiceImpl implements UserService {
          }
 
         // Encode password before saving
-        user.setPassword(passwordEncoder.encode(user.getPassword()));
-        user.setId(null); // Ensure ID is null for creation
-        return userRepository.save(user);
+        newUser.setPassword(passwordEncoder.encode(user.getPassword()));
+        newUser.setUsername(user.getUsername());
+        newUser.setEmail(user.getEmail());
+        newUser.setFirstName(user.getFirstName());
+        newUser.setLastName(user.getLastName());
+        newUser.setRole(user.getRole());
+        return userRepository.save(newUser);
     }
 
     @Override
     @Transactional
-    public User updateUser(Long userId, User userUpdates) {
+    public User updateUser(Long userId, UpdateUserRequestDTO userUpdates) {
         Objects.requireNonNull(userId, "User ID cannot be null for update");
         Objects.requireNonNull(userUpdates, "User updates cannot be null");
 
@@ -53,14 +60,11 @@ public class UserServiceImpl implements UserService {
 
         // Update mutable fields (prevent changing email/username for now, handle password separately)
         existingUser.setFirstName(userUpdates.getFirstName());
+        existingUser.setUsername(userUpdates.getUsername());
+        existingUser.setEmail(userUpdates.getEmail());
         existingUser.setLastName(userUpdates.getLastName());
         existingUser.setRole(userUpdates.getRole());
         // Add other updatable fields here (e.g., enabled status)
-
-        // Handle password update only if a new password is provided
-        if (StringUtils.hasText(userUpdates.getPassword())) {
-            existingUser.setPassword(passwordEncoder.encode(userUpdates.getPassword()));
-        }
 
         return userRepository.save(existingUser);
     }

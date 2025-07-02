@@ -1,5 +1,7 @@
 package com._projects.registration.controller;
 
+import com._projects.registration.dto.auth.RegisterRequest;
+import com._projects.registration.dto.auth.UpdateUserRequestDTO;
 import com._projects.registration.model.security.Role;
 import com._projects.registration.model.security.User;
 import com._projects.registration.service.UserService;
@@ -34,7 +36,7 @@ public class AdminUserController {
 
     // POST /api/v1/admin/users - Create a new user (TEMPORARY DIAGNOSTIC VERSION)
     @PostMapping
-    public ResponseEntity<User> createUser(@RequestBody User user) { // Temporarily remove RequestBody
+    public ResponseEntity<User> createUser(@RequestBody RegisterRequest user) { // Temporarily remove RequestBody
         System.out.println(">>> DIAGNOSTIC: createUser endpoint reached by authenticated user."); // Add log
          User createdUser = userService.createUser(user); // Temporarily comment out service call
          return new ResponseEntity<>(createdUser, HttpStatus.CREATED); // Temporarily comment out original return
@@ -42,7 +44,7 @@ public class AdminUserController {
 
     // PUT /api/v1/admin/users/{id} - Update an existing user
     @PutMapping("/{id}")
-    public ResponseEntity<User> updateUser(@PathVariable Long id, @RequestBody User user) {
+    public ResponseEntity<User> updateUser(@PathVariable Long id, @RequestBody UpdateUserRequestDTO user) {
         User updatedUser = userService.updateUser(id, user);
         return ResponseEntity.ok(updatedUser);
     }
