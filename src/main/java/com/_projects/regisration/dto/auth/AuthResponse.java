@@ -1,6 +1,6 @@
-package com._projects.registration.dto.auth;
+package com._projects.regisration.dto.auth;
 
-import com._projects.registration.model.security.User;
+import com._projects.regisration.model.security.User;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;

@@ -1,4 +1,4 @@
-package com._projects.registration.controller.core;
+package com._projects.regisration.controller.core;
 
 import org.springframework.web.bind.annotation.*;
 

@@ -1,8 +1,8 @@
-package com._projects.registration.service;
+package com._projects.regisration.service;
 
-import com._projects.registration.model.security.Role;
-import com._projects.registration.model.security.User;
-import com._projects.registration.repository.security.UserRepository;
+import com._projects.regisration.model.security.Role;
+import com._projects.regisration.model.security.User;
+import com._projects.regisration.repository.security.UserRepository;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;

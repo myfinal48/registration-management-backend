@@ -1,7 +1,7 @@
-package com._projects.registration.service.core;
+package com._projects.regisration.service.core;
 
-import com._projects.registration.dto.core.TemplateDTO;
-import com._projects.registration.model.core.Template;
+import com._projects.regisration.dto.core.TemplateDTO;
+import com._projects.regisration.model.core.Template;
 
 import java.util.List;
 

@@ -1,6 +1,6 @@
-package com._projects.registration.service.security;
+package com._projects.regisration.service.security;
 
-import com._projects.registration.model.security.User;
+import com._projects.regisration.model.security.User;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.io.Decoders;

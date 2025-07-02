@@ -1,7 +1,7 @@
-package com._projects.registration.service;
+package com._projects.regisration.service;
 
-import com._projects.registration.model.security.Role;
-import com._projects.registration.model.security.User;
+import com._projects.regisration.model.security.Role;
+import com._projects.regisration.model.security.User;
 
 import java.util.List;
 

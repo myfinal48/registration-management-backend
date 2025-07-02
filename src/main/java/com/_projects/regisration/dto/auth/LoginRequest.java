@@ -1,4 +1,4 @@
-package com._projects.registration.dto.auth;
+package com._projects.regisration.dto.auth;
 
 import jakarta.validation.constraints.NotBlank;
 import lombok.AllArgsConstructor;

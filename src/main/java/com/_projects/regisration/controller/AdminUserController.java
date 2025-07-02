@@ -1,8 +1,8 @@
-package com._projects.registration.controller;
+package com._projects.regisration.controller;
 
-import com._projects.registration.model.security.Role;
-import com._projects.registration.model.security.User;
-import com._projects.registration.service.UserService;
+import com._projects.regisration.model.security.Role;
+import com._projects.regisration.model.security.User;
+import com._projects.regisration.service.UserService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;

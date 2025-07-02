@@ -1,7 +1,7 @@
-package com._projects.registration.event;
+package com._projects.regisration.event;
 
 
-import com._projects.registration.model.chat.ChatMessage;
+import com._projects.regisration.model.chat.ChatMessage;
 import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;

@@ -1,9 +1,9 @@
-package com._projects.registration.controller.auth;
+package com._projects.regisration.controller.auth;
 
-import com._projects.registration.dto.auth.AuthResponse;
-import com._projects.registration.dto.auth.LoginRequest;
-import com._projects.registration.dto.auth.RegisterRequest;
-import com._projects.registration.service.security.AuthService;
+import com._projects.regisration.dto.auth.AuthResponse;
+import com._projects.regisration.dto.auth.LoginRequest;
+import com._projects.regisration.dto.auth.RegisterRequest;
+import com._projects.regisration.service.security.AuthService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;

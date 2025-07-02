@@ -1,6 +1,6 @@
-package com._projects.registration.controller.chat;
+package com._projects.regisration.controller.chat;
 
-import com._projects.registration.model.chat.ChatMessage;
+import com._projects.regisration.model.chat.ChatMessage;
 import lombok.RequiredArgsConstructor;
 import org.springframework.messaging.handler.annotation.MessageMapping;
 import org.springframework.messaging.handler.annotation.Payload;

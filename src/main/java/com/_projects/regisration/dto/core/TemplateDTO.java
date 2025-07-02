@@ -1,4 +1,4 @@
-package com._projects.registration.dto.core;
+package com._projects.regisration.dto.core;
 
 import lombok.AllArgsConstructor;
 import lombok.Data;

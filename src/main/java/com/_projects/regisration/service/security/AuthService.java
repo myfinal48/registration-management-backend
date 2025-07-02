@@ -1,10 +1,10 @@
-package com._projects.registration.service.security;
+package com._projects.regisration.service.security;
 
-import com._projects.registration.dto.auth.AuthResponse;
-import com._projects.registration.dto.auth.LoginRequest;
-import com._projects.registration.dto.auth.RegisterRequest;
-import com._projects.registration.model.security.User;
-import com._projects.registration.repository.security.UserRepository;
+import com._projects.regisration.dto.auth.AuthResponse;
+import com._projects.regisration.dto.auth.LoginRequest;
+import com._projects.regisration.dto.auth.RegisterRequest;
+import com._projects.regisration.model.security.User;
+import com._projects.regisration.repository.security.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;

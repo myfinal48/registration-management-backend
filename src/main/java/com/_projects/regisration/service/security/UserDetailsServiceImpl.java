@@ -1,6 +1,6 @@
-package com._projects.registration.service.security;
+package com._projects.regisration.service.security;
 
-import com._projects.registration.repository.security.UserRepository;
+import com._projects.regisration.repository.security.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;

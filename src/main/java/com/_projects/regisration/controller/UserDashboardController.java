@@ -1,6 +1,6 @@
-package com._projects.registration.controller;
+package com._projects.regisration.controller;
 
-import com._projects.registration.service.DashboardService;
+import com._projects.regisration.service.DashboardService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.RequestMapping;

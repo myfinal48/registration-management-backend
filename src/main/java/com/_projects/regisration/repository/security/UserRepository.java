@@ -1,7 +1,7 @@
-package com._projects.registration.repository.security;
+package com._projects.regisration.repository.security;
 
-import com._projects.registration.model.security.Role;
-import com._projects.registration.model.security.User;
+import com._projects.regisration.model.security.Role;
+import com._projects.regisration.model.security.User;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 

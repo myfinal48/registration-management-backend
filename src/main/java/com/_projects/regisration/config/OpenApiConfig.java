@@ -1,4 +1,4 @@
-package com._projects.registration.config;
+package com._projects.regisration.config;
 
 import io.swagger.v3.oas.models.Components;
 import io.swagger.v3.oas.models.OpenAPI;

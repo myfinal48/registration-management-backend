@@ -1,9 +1,11 @@
-package com._projects.registration.model.security;
+package com._projects.regisration.model.security;
 
 /**
  * Enum representing the different user roles in the application.
  */
 public enum Role {
     ADMIN,
-    USER,
+    CANDIDATE,
+    VALIDATION_AGENT,
+    FINANCIAL_ANALYST
 }

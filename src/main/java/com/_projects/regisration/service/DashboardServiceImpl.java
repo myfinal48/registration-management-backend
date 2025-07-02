@@ -1,4 +1,4 @@
-package com._projects.registration.service;
+package com._projects.regisration.service;
 
 // Core Models (Assuming package structure)
 // Security Models

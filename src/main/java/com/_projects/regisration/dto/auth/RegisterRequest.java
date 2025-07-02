@@ -1,6 +1,6 @@
-package com._projects.registration.dto.auth;
+package com._projects.regisration.dto.auth;
 
-import com._projects.registration.model.security.Role;
+import com._projects.regisration.model.security.Role;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;

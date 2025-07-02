@@ -1,4 +1,4 @@
-package com._projects.registration.config;
+package com._projects.regisration.config;
 
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.servlet.config.annotation.CorsRegistry;

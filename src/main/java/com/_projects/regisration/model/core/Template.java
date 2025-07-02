@@ -1,4 +1,4 @@
-package com._projects.registration.model.core;
+package com._projects.regisration.model.core;
 
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;

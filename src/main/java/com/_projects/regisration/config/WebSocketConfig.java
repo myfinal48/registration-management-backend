@@ -1,4 +1,4 @@
-package com._projects.registration.config;
+package com._projects.regisration.config;
 
 
 import lombok.RequiredArgsConstructor; // Import RequiredArgsConstructor

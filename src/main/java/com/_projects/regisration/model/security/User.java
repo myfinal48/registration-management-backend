@@ -1,4 +1,4 @@
-package com._projects.registration.model.security;
+package com._projects.regisration.model.security;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;

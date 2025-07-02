@@ -1,4 +1,4 @@
-package com._projects.registration.model.chat;
+package com._projects.regisration.model.chat;
 
 import lombok.Builder;
 import lombok.Getter;
