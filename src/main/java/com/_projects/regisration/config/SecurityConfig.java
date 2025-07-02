@@ -3,8 +3,10 @@ package com._projects.regisration.config;
 
 import com._projects.regisration.service.security.UserDetailsServiceImpl;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.env.Environment;
 import org.springframework.http.HttpMethod; // Import HttpMethod
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.AuthenticationProvider;
@@ -18,12 +20,12 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
-import org.springframework.web.cors.CorsConfiguration; // Import CORS config
-import org.springframework.web.cors.CorsConfigurationSource; // Import CORS source
-import org.springframework.web.cors.UrlBasedCorsConfigurationSource; // Import CORS source implementation
+import org.springframework.web.cors.CorsConfiguration;
+import org.springframework.web.cors.CorsConfigurationSource;
+import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
-import java.util.Arrays; // Import Arrays for list creation
-import java.util.List; // Import List
+import java.util.Arrays;
+import java.util.List;
 
 import static org.springframework.security.config.http.SessionCreationPolicy.STATELESS; // For JWT
 
@@ -35,6 +37,9 @@ public class SecurityConfig {
 
     private final UserDetailsServiceImpl userDetailsService;
     private final JwtAuthenticationFilter jwtAuthFilter; // Inject the JWT filter
+
+    @Autowired
+    private Environment env;
 
     // Define constants for Swagger paths
     private static final String[] SWAGGER_WHITELIST = {
@@ -49,19 +54,11 @@ public class SecurityConfig {
                 .cors(cors -> cors.configurationSource(corsConfigurationSource())) // Enable and configure CORS
                 .csrf(AbstractHttpConfigurer::disable) // Disable CSRF (common for stateless APIs)
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/api/v1/auth/**").permitAll() // Allow auth endpoints
+                        .requestMatchers("/api/v1/auth/**").permitAll()
                         .requestMatchers(SWAGGER_WHITELIST).permitAll()
                         .requestMatchers("/ws/**").permitAll() // Allow WebSocket handshake/SockJS endpoint
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         // Explicitly allow ADMIN access to user endpoints here for diagnostics (Can be removed if @PreAuthorize works)
-                        .requestMatchers(HttpMethod.POST, "/api/v1/admin/users/**").hasRole("ADMIN")
-                        .requestMatchers(HttpMethod.PUT, "/api/v1/admin/users/**").hasRole("ADMIN")
-                        .requestMatchers(HttpMethod.DELETE, "/api/v1/admin/users/**").hasRole("ADMIN")
-                        .requestMatchers(HttpMethod.GET, "/api/v1/admin/users/**").hasRole("ADMIN")
-                        .requestMatchers(HttpMethod.GET, "/api/v1/prescriptions/**").hasRole("USER")
-                        .requestMatchers(HttpMethod.PUT, "/api/v1/prescriptions/**").hasRole("USER")
-                        .requestMatchers(HttpMethod.POST, "/api/v1/prescriptions/**").hasRole("USER")
-                        .requestMatchers(HttpMethod.GET, "/api/v1/prescriptions").hasRole("USER")
                         .anyRequest().authenticated() // Require authentication for all other requests
                 )
                 .sessionManagement(session -> session.sessionCreationPolicy(STATELESS)) // Use stateless sessions for JWT
@@ -94,7 +91,10 @@ public class SecurityConfig {
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
         // Allow requests from the Angular frontend origin
-        configuration.setAllowedOrigins(List.of("http://localhost:4200", "http://127.0.0.1:55235"));
+        // Read allowed origins from environment variable
+        String corsAllowedOrigins = env.getProperty("CORS_ALLOWED_ORIGINS",",");
+        List<String> allowedOrigins = Arrays.stream(corsAllowedOrigins.split(",")).map(String::trim).toList();
+        configuration.setAllowedOrigins(allowedOrigins);
         // Allow common HTTP methods
         configuration.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "DELETE", "OPTIONS", "PATCH"));
         // Allow common headers

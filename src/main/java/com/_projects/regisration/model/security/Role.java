@@ -6,6 +6,6 @@ package com._projects.regisration.model.security;
 public enum Role {
     ADMIN,
     CANDIDATE,
-    VALIDATION_AGENT,
-    FINANCIAL_ANALYST
+    AGENT,
+    FINANCIAL
 }

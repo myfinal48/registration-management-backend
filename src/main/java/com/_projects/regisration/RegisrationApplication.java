@@ -37,33 +37,33 @@ public class RegisrationApplication {
 						.role(Role.ADMIN)
 						.build();
 				User candidateUser = User.builder()
-						.firstName("Alex")
-						.lastName("Ken")
+						.firstName("Loïc")
+						.lastName("Tamo")
 						.username("candidate")
 						.email("candidate@candidate.com")
 						.password(passwordEncoder.encode("password")) // Encode the password
 						.role(Role.CANDIDATE)
 						.build();
-				User validationAgentUser = User.builder()
-						.firstName("Pepper")
-						.lastName("Nyangono")
-						.username("validationAgent")
-						.email("validationagent@validationagent.com")
+				User agentUser = User.builder()
+						.firstName("Vincent")
+						.lastName("Onana")
+						.username("Agent")
+						.email("agent@agent.com")
 						.password(passwordEncoder.encode("password")) // Encode the password
-						.role(Role.VALIDATION_AGENT)
+						.role(Role.AGENT)
 						.build();
-				User financialAnalystUser = User.builder()
-						.firstName("Nyangono")
-						.lastName("Yannick")
-						.username("financialAnalyst")
-						.email("financialanalyst@financialanalyst.com")
+				User financialUser = User.builder()
+						.firstName("Yannick")
+						.lastName("Homsi")
+						.username("financial")
+						.email("financial@financial.com")
 						.password(passwordEncoder.encode("password")) // Encode the password
-						.role(Role.FINANCIAL_ANALYST)
+						.role(Role.FINANCIAL)
 						.build();
 				userRepository.save(adminUser);
 				userRepository.save(candidateUser);
-				userRepository.save(validationAgentUser);
-				userRepository.save(financialAnalystUser);
+				userRepository.save(agentUser);
+				userRepository.save(financialUser);
 				System.out.println(">>> Default admin user created: " + adminEmail);
 			} else {
 				System.out.println(">>> Admin user already exists.");

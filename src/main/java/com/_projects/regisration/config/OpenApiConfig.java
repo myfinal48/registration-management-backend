@@ -18,9 +18,9 @@ public class OpenApiConfig {
 
         return new OpenAPI()
                 .info(new Info()
-                        .title("No Name Application API")
+                        .title("Registration Application API")
                         .version("v1.0")
-                        .description("API documentation for the no name Web Application")
+                        .description("API documentation for the registration Web Application")
                         .termsOfService("http://swagger.io/terms/") // Replace with actual terms URL
                         .license(new License().name("Apache 2.0").url("http://springdoc.org"))) // Replace with actual license
                 // Add security scheme component
