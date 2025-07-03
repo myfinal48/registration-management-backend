@@ -2,9 +2,9 @@ package com._projects.registration.repository.audit;
 
 import com._projects.registration.model.audit.AuditLog;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.stereotype.Repository;
 
 @Repository
-public interface AuditLogRepository extends JpaRepository<AuditLog, Long> {
-    // Ajoute ici des méthodes de recherche personnalisées si besoin
+public interface AuditLogRepository extends JpaRepository<AuditLog, Long>, JpaSpecificationExecutor<AuditLog> {
 } 
