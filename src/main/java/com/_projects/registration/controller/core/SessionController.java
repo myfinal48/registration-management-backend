@@ -34,4 +34,14 @@ public class SessionController {
     public Session activateSession(@PathVariable Long id) {
         return sessionService.activateSession(id);
     }
+
+    @PutMapping("/{id}")
+    public Session updateSession(@PathVariable Long id, @RequestBody SessionDTO dto) {
+        return sessionService.updateSession(id, dto);
+    }
+
+    @DeleteMapping("/{id}")
+    public void deleteSession(@PathVariable Long id) {
+        sessionService.deleteSession(id);
+    }
 }

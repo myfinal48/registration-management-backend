@@ -9,4 +9,6 @@ public interface SessionService {
     List<Session> getAllSessions();
     Session getSessionById(Long id);
     Session activateSession(Long id);
+    Session updateSession(Long id, SessionDTO dto);
+    void deleteSession(Long id);
 }

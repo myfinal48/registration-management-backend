@@ -55,4 +55,24 @@ public class SessionServiceImpl implements SessionService {
         toActivate.setActive(true);
         return sessionRepository.save(toActivate);
     }
+
+    @Override
+    public Session updateSession(Long id, SessionDTO dto) {
+        Session session = sessionRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Session not found"));
+        if (sessionRepository.findAll().stream().anyMatch(s -> !s.getId().equals(id) && s.getName().equalsIgnoreCase(dto.getName()))) {
+            throw new BadRequestException("A session with this name already exists");
+        }
+        session.setName(dto.getName());
+        session.setYear(dto.getYear());
+        return sessionRepository.save(session);
+    }
+
+    @Override
+    public void deleteSession(Long id) {
+        if (!sessionRepository.existsById(id)) {
+            throw new ResourceNotFoundException("Session not found");
+        }
+        sessionRepository.deleteById(id);
+    }
 }
