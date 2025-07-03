@@ -44,14 +44,8 @@ public class SessionController {
     }
 
     @GetMapping("/active")
-    public ResponseEntity<?> getActiveSessionsToday() {
-        List<Session> sessions = sessionService.getActiveSessionsToday();
-        if (!sessions.isEmpty()) {
-            return ResponseEntity.ok(sessions);
-        } else {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND)
-                .body(Map.of("message", "No registration session is currently open. Please check back later."));
-        }
+    public List<Session> getActiveSessionsToday() {
+        return sessionService.getActiveSessionsToday();
     }
 
     @GetMapping("/year/{year}")
