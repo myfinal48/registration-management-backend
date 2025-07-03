@@ -6,5 +6,6 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 public interface MajorRepository extends JpaRepository<Major, Long> {
-
+    boolean existsByName(String name);
+    boolean existsByCode(String code);
 }

@@ -1,6 +1,7 @@
 package com._projects.registration.controller.core;
 
 import com._projects.registration.dto.core.MajorDTO;
+import com._projects.registration.model.core.Major;
 import com._projects.registration.service.core.MajorService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
@@ -13,22 +14,22 @@ public class MajorController {
     private MajorService majorService;
 
     @GetMapping
-    public List<MajorDTO> getAllMajors() {
+    public List<Major> getAllMajors() {
         return majorService.getAllMajors();
     }
 
     @GetMapping("/{id}")
-    public MajorDTO getMajorById(@PathVariable Long id) {
+    public Major getMajorById(@PathVariable Long id) {
         return majorService.getMajorById(id);
     }
 
     @PostMapping
-    public MajorDTO createMajor(@RequestBody MajorDTO majorDTO) {
+    public Major createMajor(@RequestBody MajorDTO majorDTO) {
         return majorService.createMajor(majorDTO);
     }
 
     @PutMapping("/{id}")
-    public MajorDTO updateMajor(@PathVariable Long id, @RequestBody MajorDTO majorDTO) {
+    public Major updateMajor(@PathVariable Long id, @RequestBody MajorDTO majorDTO) {
         return majorService.updateMajor(id, majorDTO);
     }
 
