@@ -39,6 +39,17 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return new ResponseEntity<>(body, HttpStatus.BAD_REQUEST);
     }
 
+    @ExceptionHandler(StepModificationNotAllowedException.class)
+    @ResponseStatus(HttpStatus.FORBIDDEN)
+    public ResponseEntity<Object> handleStepModificationNotAllowed(StepModificationNotAllowedException ex) {
+        Map<String, Object> body = new HashMap<>();
+        body.put("timestamp", LocalDateTime.now());
+        body.put("status", HttpStatus.FORBIDDEN.value());
+        body.put("error", "Modification Not Allowed");
+        body.put("message", ex.getMessage());
+        return new ResponseEntity<>(body, HttpStatus.FORBIDDEN);
+    }
+
     // Optionally, handle other exceptions globally
     @ExceptionHandler(Exception.class)
     public ResponseEntity<com._projects.registration.response.ErrorResponse> handleGlobalException(Exception ex, WebRequest request) {
