@@ -1,16 +1,12 @@
 package com._projects.registration.model.core;
 
 import jakarta.persistence.*;
-import lombok.AllArgsConstructor;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
+import lombok.*;
 
 @Getter
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
-
 @Entity
 @Table(name = "session")
 public class Session {
@@ -20,6 +16,9 @@ public class Session {
 
     @Column(nullable = false, unique = true)
     private String name;
+
+    @Column(nullable = false)
+    private String year;
 
     @Column(nullable = false)
     private boolean isActive = false;
