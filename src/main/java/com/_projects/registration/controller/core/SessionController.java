@@ -4,9 +4,12 @@ import com._projects.registration.dto.core.SessionDTO;
 import com._projects.registration.model.core.Session;
 import com._projects.registration.service.core.SessionService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("${api.prefix}/sessions")
@@ -30,11 +33,6 @@ public class SessionController {
         return sessionService.getSessionById(id);
     }
 
-    @PatchMapping("/{id}/activate")
-    public Session activateSession(@PathVariable Long id) {
-        return sessionService.activateSession(id);
-    }
-
     @PutMapping("/{id}")
     public Session updateSession(@PathVariable Long id, @RequestBody SessionDTO dto) {
         return sessionService.updateSession(id, dto);
@@ -43,5 +41,21 @@ public class SessionController {
     @DeleteMapping("/{id}")
     public void deleteSession(@PathVariable Long id) {
         sessionService.deleteSession(id);
+    }
+
+    @GetMapping("/active")
+    public ResponseEntity<?> getActiveSessionsToday() {
+        List<Session> sessions = sessionService.getActiveSessionsToday();
+        if (!sessions.isEmpty()) {
+            return ResponseEntity.ok(sessions);
+        } else {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body(Map.of("message", "No registration session is currently open. Please check back later."));
+        }
+    }
+
+    @GetMapping("/year/{year}")
+    public List<Session> getSessionsByYear(@PathVariable String year) {
+        return sessionService.getSessionsByYear(year);
     }
 }

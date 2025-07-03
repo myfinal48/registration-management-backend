@@ -2,6 +2,7 @@ package com._projects.registration.model.core;
 
 import jakarta.persistence.*;
 import lombok.*;
+import java.time.LocalDate;
 
 @Getter
 @Setter
@@ -21,5 +22,8 @@ public class Session {
     private String year;
 
     @Column(nullable = false)
-    private boolean isActive = false;
+    private LocalDate startDate;
+
+    @Column(nullable = false)
+    private LocalDate endDate;
 }

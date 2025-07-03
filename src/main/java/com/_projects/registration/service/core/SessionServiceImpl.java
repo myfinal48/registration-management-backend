@@ -8,6 +8,7 @@ import com._projects.registration.repository.core.SessionRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDate;
 import java.util.List;
 
 @Service
@@ -17,7 +18,7 @@ public class SessionServiceImpl implements SessionService {
     private SessionRepository sessionRepository;
 
     private Session toEntity(SessionDTO dto) {
-        return new Session(null, dto.getName(), dto.getYear(), false);
+        return new Session(null, dto.getName(), dto.getYear(), dto.getStartDate(), dto.getEndDate());
     }
 
     @Override
@@ -41,22 +42,6 @@ public class SessionServiceImpl implements SessionService {
     }
 
     @Override
-    public Session activateSession(Long id) {
-        Session toActivate = sessionRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Session not found"));
-
-        List<Session> all = sessionRepository.findAll();
-        for (Session session : all) {
-            if (session.isActive()) {
-                session.setActive(false);
-                sessionRepository.save(session);
-            }
-        }
-        toActivate.setActive(true);
-        return sessionRepository.save(toActivate);
-    }
-
-    @Override
     public Session updateSession(Long id, SessionDTO dto) {
         Session session = sessionRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Session not found"));
@@ -65,6 +50,8 @@ public class SessionServiceImpl implements SessionService {
         }
         session.setName(dto.getName());
         session.setYear(dto.getYear());
+        session.setStartDate(dto.getStartDate());
+        session.setEndDate(dto.getEndDate());
         return sessionRepository.save(session);
     }
 
@@ -74,5 +61,16 @@ public class SessionServiceImpl implements SessionService {
             throw new ResourceNotFoundException("Session not found");
         }
         sessionRepository.deleteById(id);
+    }
+
+    @Override
+    public List<Session> getActiveSessionsToday() {
+        LocalDate today = LocalDate.now();
+        return sessionRepository.findByStartDateLessThanEqualAndEndDateGreaterThanEqual(today, today);
+    }
+
+    @Override
+    public List<Session> getSessionsByYear(String year) {
+        return sessionRepository.findByYear(year);
     }
 }

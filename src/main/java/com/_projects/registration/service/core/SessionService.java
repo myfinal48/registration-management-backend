@@ -8,7 +8,8 @@ public interface SessionService {
     Session createSession(SessionDTO dto);
     List<Session> getAllSessions();
     Session getSessionById(Long id);
-    Session activateSession(Long id);
     Session updateSession(Long id, SessionDTO dto);
     void deleteSession(Long id);
+    List<Session> getActiveSessionsToday();
+    List<Session> getSessionsByYear(String year);
 }
