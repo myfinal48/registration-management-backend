@@ -1,0 +1,12 @@
+package com._projects.registration.service.core;
+
+import com._projects.registration.dto.core.SessionDTO;
+import com._projects.registration.model.core.Session;
+import java.util.List;
+
+public interface SessionService {
+    Session createSession(SessionDTO dto);
+    List<Session> getAllSessions();
+    Session getSessionById(Long id);
+    Session activateSession(Long id);
+}
