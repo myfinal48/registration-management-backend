@@ -6,6 +6,9 @@ import com._projects.registration.dto.auth.RegisterRequest;
 import com._projects.registration.model.security.User;
 import com._projects.registration.repository.security.UserRepository;
 import lombok.RequiredArgsConstructor;
+import com._projects.registration.service.audit.AuditLogService;
+import com._projects.registration.dto.audit.AuditLogRequestDTO;
+import com._projects.registration.model.audit.ActionType;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.AuthenticationException;
@@ -20,6 +23,7 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
     private final AuthenticationManager authenticationManager;
+    private final AuditLogService auditLogService;
 
     /**
      * Registers a new user.
@@ -75,6 +79,18 @@ public class AuthService {
         // If authentication is successful, find the user by email
         var user = userRepository.findByEmail(request.getEmail()) // Find by email
                 .orElseThrow(() -> new IllegalStateException("User not found after successful authentication")); // Should not happen
+
+
+        // Connection logging
+        AuditLogRequestDTO logDto = new AuditLogRequestDTO();
+        logDto.setUserId(user.getId());
+        logDto.setUserRole(user.getRole().name());
+        logDto.setActionType(ActionType.CONNEXION);
+        logDto.setTarget(null); // No specific target for a connection
+        logDto.setTargetId(null);
+        logDto.setSuccess(true);
+        logDto.setDetails("Connexion réussie");
+        auditLogService.log(logDto);
 
         // Generate JWT token
         var jwtToken = jwtService.generateToken(user);
