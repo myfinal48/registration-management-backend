@@ -34,6 +34,12 @@ public class MajorServiceImpl implements MajorService {
     @Override
     public Major updateMajor(Long id, MajorDTO majorDTO) {
         Major existing = majorRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Major Not Found"));
+        if (majorRepository.existsByNameAndIdNot(majorDTO.getName(), id)) {
+            throw new BadRequestException("A major with this name already exists");
+        }
+        if (majorRepository.existsByCodeAndIdNot(majorDTO.getCode(), id)) {
+            throw new BadRequestException("A major with this code already exists");
+        }
         existing.setName(majorDTO.getName());
         existing.setDescription(majorDTO.getDescription());
         existing.setCode(majorDTO.getCode());
