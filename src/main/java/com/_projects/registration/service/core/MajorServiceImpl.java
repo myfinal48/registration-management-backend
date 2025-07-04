@@ -48,6 +48,9 @@ public class MajorServiceImpl implements MajorService {
 
     @Override
     public void deleteMajor(Long id) {
+        if (!majorRepository.existsById(id)) {
+            throw new ResourceNotFoundException("Major Not Found");
+        }
         majorRepository.deleteById(id);
     }
 
