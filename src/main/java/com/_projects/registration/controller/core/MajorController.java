@@ -6,6 +6,7 @@ import com._projects.registration.service.core.MajorService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 import java.util.List;
+import jakarta.validation.Valid;
 
 @RestController
 @RequestMapping("${api.prefix}/majors")
@@ -24,12 +25,12 @@ public class MajorController {
     }
 
     @PostMapping
-    public Major createMajor(@RequestBody MajorDTO majorDTO) {
+    public Major createMajor(@Valid @RequestBody MajorDTO majorDTO) {
         return majorService.createMajor(majorDTO);
     }
 
     @PutMapping("/{id}")
-    public Major updateMajor(@PathVariable Long id, @RequestBody MajorDTO majorDTO) {
+    public Major updateMajor(@PathVariable Long id, @Valid @RequestBody MajorDTO majorDTO) {
         return majorService.updateMajor(id, majorDTO);
     }
 
