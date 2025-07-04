@@ -18,7 +18,7 @@ import com._projects.registration.model.core.StepRegistration;
 import java.util.Map;
 
 @RestController
-@RequestMapping("/steps")
+@RequestMapping("/api/v1/steps")
 @RequiredArgsConstructor
 @PreAuthorize("hasRole('CANDIDATE')")
 public class StepRegistrationController {
@@ -26,65 +26,65 @@ public class StepRegistrationController {
     private final StepRegistrationService service;
     private final ObjectMapper objectMapper;
 
-    @PostMapping("/1")
+    @PostMapping("/api/v1/1")
     public ResponseEntity<?> saveStep1(@Valid @RequestBody Step1DTO dto, @AuthenticationPrincipal User user) {
         StepRegistration saved = service.saveOrUpdateStep(user.getId(), 1, objectMapper.convertValue(dto, Map.class));
         return ResponseEntity.ok(saved);
     }
 
-    @PostMapping("/2")
+    @PostMapping("/api/v1/2")
     public ResponseEntity<?> saveStep2(@Valid @RequestBody Step2DTO dto, @AuthenticationPrincipal User user) {
         StepRegistration saved = service.saveOrUpdateStep(user.getId(), 2, objectMapper.convertValue(dto, Map.class));
         return ResponseEntity.ok(saved);
     }
 
-    @PostMapping("/3")
+    @PostMapping("/api/v1/3")
     public ResponseEntity<?> saveStep3(@Valid @RequestBody Step3DTO dto, @AuthenticationPrincipal User user) {
         StepRegistration saved = service.saveOrUpdateStep(user.getId(), 3, objectMapper.convertValue(dto, Map.class));
         return ResponseEntity.ok(saved);
     }
 
-    @PostMapping("/4")
+    @PostMapping("/api/v1/4")
     public ResponseEntity<?> saveStep4(@Valid @RequestBody Step4DTO dto, @AuthenticationPrincipal User user) {
         StepRegistration saved = service.saveOrUpdateStep(user.getId(), 4, objectMapper.convertValue(dto, Map.class));
         return ResponseEntity.ok(saved);
     }
 
-    @GetMapping("/{number}")
+    @GetMapping("/api/v1/{number}")
     public ResponseEntity<?> getStep(@PathVariable int number, @AuthenticationPrincipal User user) {
         return ResponseEntity.ok(service.getStepByUserAndNumber(user.getId(), number));
     }
 
-    @GetMapping("/progress")
+    @GetMapping("/api/v1/progress")
     public ResponseEntity<?> getProgress(@AuthenticationPrincipal User user) {
         return ResponseEntity.ok(service.getProgress(user.getId()));
     }
 
-    @GetMapping("/{number}/can-modify")
+    @GetMapping("/api/v1/{number}/can-modify")
     public ResponseEntity<Boolean> canModifyStep(@PathVariable int number, @AuthenticationPrincipal User user) {
         boolean canModify = service.canModifyStep(user.getId(), number);
         return ResponseEntity.ok(canModify);
     }
 
-    @PutMapping("/1")
+    @PutMapping("/api/v1/1")
     public ResponseEntity<?> updateStep1(@Valid @RequestBody Step1DTO dto, @AuthenticationPrincipal User user) {
         StepRegistration updated = service.updateStep(user.getId(), 1, objectMapper.convertValue(dto, Map.class));
         return ResponseEntity.ok(updated);
     }
 
-    @PutMapping("/2")
+    @PutMapping("/api/v1/2")
     public ResponseEntity<?> updateStep2(@Valid @RequestBody Step2DTO dto, @AuthenticationPrincipal User user) {
         StepRegistration updated = service.updateStep(user.getId(), 2, objectMapper.convertValue(dto, Map.class));
         return ResponseEntity.ok(updated);
     }
 
-    @PutMapping("/3")
+    @PutMapping("/api/v1/3")
     public ResponseEntity<?> updateStep3(@Valid @RequestBody Step3DTO dto, @AuthenticationPrincipal User user) {
         StepRegistration updated = service.updateStep(user.getId(), 3, objectMapper.convertValue(dto, Map.class));
         return ResponseEntity.ok(updated);
     }
 
-    @PutMapping("/4")
+    @PutMapping("/api/v1/4")
     public ResponseEntity<?> updateStep4(@Valid @RequestBody Step4DTO dto, @AuthenticationPrincipal User user) {
         StepRegistration updated = service.updateStep(user.getId(), 4, objectMapper.convertValue(dto, Map.class));
         return ResponseEntity.ok(updated);

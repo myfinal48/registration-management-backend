@@ -5,6 +5,8 @@ import jakarta.persistence.*;
 import lombok.Data;
 import com._projects.registration.model.security.User;
 import com.fasterxml.jackson.annotation.JsonManagedReference;
+import lombok.NoArgsConstructor;
+import lombok.AllArgsConstructor;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -12,6 +14,8 @@ import java.util.List;
 
 @Entity
 @Data
+@NoArgsConstructor
+@AllArgsConstructor
 public class CandidateApplication {
     @Id
     @GeneratedValue
