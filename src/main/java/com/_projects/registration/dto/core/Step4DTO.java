@@ -6,7 +6,15 @@ import lombok.Data;
 @Data
 public class Step4DTO {
     @NotNull
-    private Long primaryMajorId;
+    private String email;
     @NotNull
-    private Long secondaryMajorId;
+    private String phone;
+    @NotNull
+    private String address;
+    @NotNull
+    private String city;
+    @NotNull
+    private String country;
+    @NotNull
+    private String emergencyContact;
 } 

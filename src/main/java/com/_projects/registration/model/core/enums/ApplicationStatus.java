@@ -5,5 +5,7 @@ public enum ApplicationStatus {
     SUBMITTED,
     APPROVED,
     REJECTED,
-    UNDER_REVIEW
+    UNDER_REVIEW,
+    PENDING_PAYMENT,
+    PAID
 }

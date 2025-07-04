@@ -28,7 +28,6 @@ public class Step1DTO {
     @NotBlank
     private String nationality;
 
-    @NotBlank
-    @Pattern(regexp = "CNI|Passport|BirthCertificate", message = "ID type must be CNI, Passport or BirthCertificate")
-    private String idType;
+    @NotNull
+    private IdTypeEnum idType;
 } 

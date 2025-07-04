@@ -28,4 +28,6 @@ public class CandidateApplication {
     @OneToMany(mappedBy = "application", cascade = CascadeType.ALL)
     @JsonManagedReference
     private List<StepRegistration> steps = new ArrayList<>();
+    private Long primaryMajorId;
+    private Long secondaryMajorId;
 }
