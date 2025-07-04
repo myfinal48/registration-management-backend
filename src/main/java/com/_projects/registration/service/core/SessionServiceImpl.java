@@ -26,6 +26,9 @@ public class SessionServiceImpl implements SessionService {
         if (sessionRepository.existsByName(dto.getName())) {
             throw new BadRequestException("A session with this name already exists");
         }
+        if (dto.getStartDate() != null && dto.getEndDate() != null && !dto.getStartDate().isBefore(dto.getEndDate())) {
+            throw new BadRequestException("Start date must be before end date");
+        }
         Session session = toEntity(dto);
         return sessionRepository.save(session);
     }
@@ -45,8 +48,11 @@ public class SessionServiceImpl implements SessionService {
     public Session updateSession(Long id, SessionDTO dto) {
         Session session = sessionRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Session not found"));
-        if (sessionRepository.findAll().stream().anyMatch(s -> !s.getId().equals(id) && s.getName().equalsIgnoreCase(dto.getName()))) {
+        if (sessionRepository.existsByNameAndIdNot(dto.getName(), id)) {
             throw new BadRequestException("A session with this name already exists");
+        }
+        if (dto.getStartDate() != null && dto.getEndDate() != null && !dto.getStartDate().isBefore(dto.getEndDate())) {
+            throw new BadRequestException("Start date must be before end date");
         }
         session.setName(dto.getName());
         session.setYear(dto.getYear());

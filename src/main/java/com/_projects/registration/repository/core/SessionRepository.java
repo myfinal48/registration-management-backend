@@ -10,6 +10,7 @@ import java.util.List;
 @Repository
 public interface SessionRepository extends JpaRepository<Session, Long> {
     boolean existsByName(String name);
+    boolean existsByNameAndIdNot(String name, Long id);
     List<Session> findByStartDateLessThanEqualAndEndDateGreaterThanEqual(LocalDate today1, LocalDate today2);
     List<Session> findByYear(String year);
 }

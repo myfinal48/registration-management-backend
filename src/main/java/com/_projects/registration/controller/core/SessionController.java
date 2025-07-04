@@ -4,12 +4,11 @@ import com._projects.registration.dto.core.SessionDTO;
 import com._projects.registration.model.core.Session;
 import com._projects.registration.service.core.SessionService;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.security.access.prepost.PreAuthorize;
+import jakarta.validation.Valid;
 
 import java.util.List;
-import java.util.Map;
 
 @RestController
 @RequestMapping("${api.prefix}/sessions")
@@ -19,7 +18,8 @@ public class SessionController {
     private SessionService sessionService;
 
     @PostMapping
-    public Session createSession(@RequestBody SessionDTO dto) {
+    @PreAuthorize("hasRole('ADMIN')")
+    public Session createSession(@Valid @RequestBody SessionDTO dto) {
         return sessionService.createSession(dto);
     }
 
@@ -34,11 +34,13 @@ public class SessionController {
     }
 
     @PutMapping("/{id}")
-    public Session updateSession(@PathVariable Long id, @RequestBody SessionDTO dto) {
+    @PreAuthorize("hasRole('ADMIN')")
+    public Session updateSession(@PathVariable Long id, @Valid @RequestBody SessionDTO dto) {
         return sessionService.updateSession(id, dto);
     }
 
     @DeleteMapping("/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
     public void deleteSession(@PathVariable Long id) {
         sessionService.deleteSession(id);
     }
