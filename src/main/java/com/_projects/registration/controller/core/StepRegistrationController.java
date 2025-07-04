@@ -17,7 +17,7 @@ import com._projects.registration.model.core.StepRegistration;
 import java.util.Map;
 
 @RestController
-@RequestMapping("/api/v1/steps")
+@RequestMapping("${api.prefix}/steps")
 @RequiredArgsConstructor
 @PreAuthorize("hasRole('CANDIDATE')")
 public class StepRegistrationController {
