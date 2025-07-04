@@ -56,8 +56,8 @@ public class User implements UserDetails {
     @Column(nullable = false)
     private Role role;
 
-    @Column(name = "local_date_time" , nullable = true)
-    private LocalDateTime localDateTime;
+    @Column(name = "last_login" , nullable = true)
+    private LocalDateTime lastLogin;
 
     // --- UserDetails Implementation ---
 
