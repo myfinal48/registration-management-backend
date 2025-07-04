@@ -9,6 +9,9 @@ import lombok.RequiredArgsConstructor;
 import com._projects.registration.service.audit.AuditLogService;
 import com._projects.registration.dto.audit.AuditLogRequestDTO;
 import com._projects.registration.model.audit.ActionType;
+
+import java.time.LocalDateTime;
+
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.AuthenticationException;
@@ -80,7 +83,8 @@ public class AuthService {
         var user = userRepository.findByEmail(request.getEmail()) // Find by email
                 .orElseThrow(() -> new IllegalStateException("User not found after successful authentication")); // Should not happen
 
-
+        user.setLastLogin(LocalDateTime.now());
+        userRepository.save(user);
         // Connection logging
         AuditLogRequestDTO logDto = new AuditLogRequestDTO();
         logDto.setUserId(user.getId());
