@@ -14,6 +14,7 @@ import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 
+import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
 
@@ -54,6 +55,9 @@ public class User implements UserDetails {
     @Enumerated(EnumType.STRING) // Store enum names (ADMIN, USER) in the DB
     @Column(nullable = false)
     private Role role;
+
+    @Column(name = "local_date_time" , nullable = true)
+    private LocalDateTime localDateTime;
 
     // --- UserDetails Implementation ---
 
