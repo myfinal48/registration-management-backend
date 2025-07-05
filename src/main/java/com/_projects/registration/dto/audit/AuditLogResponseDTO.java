@@ -13,6 +13,7 @@ import java.time.LocalDateTime;
 @AllArgsConstructor
 public class AuditLogResponseDTO {
     private Long id;
+    private Long userId;
     private String userFirstName;
     private String userLastName;
     private String userRole;

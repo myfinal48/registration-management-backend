@@ -5,7 +5,6 @@ import com._projects.registration.dto.audit.AuditLogResponseDTO;
 import com._projects.registration.dto.audit.AuditLogFilterDTO;
 import com._projects.registration.model.audit.AuditLog;
 import com._projects.registration.repository.audit.AuditLogRepository;
-import com._projects.registration.repository.audit.AuditLogSpecification;
 import com._projects.registration.mapper.audit.AuditLogMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -29,24 +28,30 @@ public class AuditLogServiceImpl implements AuditLogService {
 
     @Override
     public List<AuditLogResponseDTO> getAllLogs() {
-        return auditLogRepository.findAll()
-                .stream()
-                .map(auditLogMapper::toResponseDto)
-                .collect(Collectors.toList());
+        return auditLogRepository.findAllAuditLogsWithUserData();
     }
 
     @Override
     public AuditLogResponseDTO getAuditLogById(Long id) {
-        AuditLog log = auditLogRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Audit log not found with id: " + id));
-        return auditLogMapper.toResponseDto(log);
+        AuditLogResponseDTO dto = auditLogRepository.findAuditLogWithUserDataById(id);
+        if (dto == null) {
+            throw new RuntimeException("Audit log not found with id: " + id);
+        }
+        return dto;
     }
 
     @Override
     public List<AuditLogResponseDTO> search(AuditLogFilterDTO filter) {
-        return auditLogRepository.findAll(AuditLogSpecification.withFilters(filter))
-                .stream()
-                .map(auditLogMapper::toResponseDto)
+        List<AuditLogResponseDTO> results = auditLogRepository.findAllAuditLogsWithUserData();
+        
+        // Appliquer les filtres en Java
+        return results.stream()
+                .filter(log -> filter.getUserId() == null || filter.getUserId().equals(log.getUserId()))
+                .filter(log -> filter.getUserRole() == null || filter.getUserRole().equals(log.getUserRole()))
+                .filter(log -> filter.getActionType() == null || filter.getActionType().equals(log.getActionType()))
+                .filter(log -> filter.getSuccess() == null || filter.getSuccess().equals(log.getSuccess()))
+                .filter(log -> filter.getFrom() == null || !log.getTimestamp().isBefore(filter.getFrom()))
+                .filter(log -> filter.getTo() == null || !log.getTimestamp().isAfter(filter.getTo()))
                 .collect(Collectors.toList());
     }
 } 
