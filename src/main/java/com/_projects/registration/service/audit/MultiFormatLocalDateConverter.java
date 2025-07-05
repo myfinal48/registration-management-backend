@@ -19,11 +19,21 @@ public class MultiFormatLocalDateConverter implements Converter<String, LocalDat
 
     @Override
     public LocalDate convert(String source) {
+        if (source == null || source.trim().isEmpty()) {
+            throw new IllegalArgumentException("La date ne peut pas être vide");
+        }
+        
+        String trimmedSource = source.trim();
+        
         for (DateTimeFormatter formatter : FORMATTERS) {
             try {
-                return LocalDate.parse(source, formatter);
+                return LocalDate.parse(trimmedSource, formatter);
             } catch (Exception ignored) {}
         }
-        throw new IllegalArgumentException("Date format not supported: " + source);
+        
+        throw new IllegalArgumentException(
+            "Format de date non supporté: " + source + 
+            ". Formats acceptés: yyyy-MM-dd, yyyy/MM/dd, dd-MM-yyyy, dd/MM/yyyy"
+        );
     }
 } 

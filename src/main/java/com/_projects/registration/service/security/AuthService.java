@@ -89,11 +89,11 @@ public class AuthService {
         AuditLogRequestDTO logDto = new AuditLogRequestDTO();
         logDto.setUserId(user.getId());
         logDto.setUserRole(user.getRole().name());
-        logDto.setActionType(ActionType.CONNEXION);
+        logDto.setActionType(ActionType.LOGIN);
         logDto.setTarget(null); // No specific target for a connection
         logDto.setTargetId(null);
         logDto.setSuccess(true);
-        logDto.setDetails("Connexion réussie");
+        logDto.setDetails("Successful login");
         auditLogService.log(logDto);
 
         // Generate JWT token

@@ -39,13 +39,27 @@ public class AuditLogMapper {
         dto.setSuccess(log.getSuccess());
         dto.setDetails(log.getDetails());
 
-        // Récupérer les infos utilisateur
+        // Gérer les informations utilisateur (y compris les utilisateurs supprimés)
         if (log.getUserId() != null) {
-            userRepository.findById(log.getUserId()).ifPresent(user -> {
-                dto.setUserFirstName(user.getFirstName());
-                dto.setUserLastName(user.getLastName());
-                dto.setUserRole(user.getRole().name());
-            });
+            userRepository.findById(log.getUserId()).ifPresentOrElse(
+                user -> {
+                    // Utilisateur existe encore
+                    dto.setUserFirstName(user.getFirstName());
+                    dto.setUserLastName(user.getLastName());
+                    dto.setUserRole(user.getRole().name());
+                },
+                () -> {
+                    // Utilisateur supprimé - utiliser les données stockées dans le log
+                    dto.setUserFirstName("[Utilisateur supprimé]");
+                    dto.setUserLastName("");
+                    dto.setUserRole(log.getUserRole() != null ? log.getUserRole() : "[Rôle inconnu]");
+                }
+            );
+        } else {
+            // Pas d'userId - cas d'un log système ou anonyme
+            dto.setUserFirstName("[Système]");
+            dto.setUserLastName("");
+            dto.setUserRole(log.getUserRole() != null ? log.getUserRole() : "[Rôle inconnu]");
         }
         return dto;
     }
