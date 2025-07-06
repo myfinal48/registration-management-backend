@@ -21,7 +21,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import java.util.List;
 
 @RestController
-@RequestMapping("/api/v1/documents")
+@RequestMapping("${api.prefix}/documents")
 @RequiredArgsConstructor
 public class DocumentController {
 
