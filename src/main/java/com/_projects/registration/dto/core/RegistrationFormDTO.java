@@ -12,5 +12,4 @@ import lombok.AllArgsConstructor;
 public class RegistrationFormDTO {
     @Valid @NotNull private Step1DTO personalInfo;
     @Valid @NotNull private Step3DTO education;
-    @Valid @NotNull private Step4DTO majorChoices;
 }

@@ -89,7 +89,6 @@ public class StepRegistrationServiceImpl implements StepRegistrationService {
     public void saveCompleteForm(Long userId, RegistrationFormDTO form) {
         saveOrUpdateStep(userId, 1, objectMapper.convertValue(form.getPersonalInfo(), Map.class));
         saveOrUpdateStep(userId, 3, objectMapper.convertValue(form.getEducation(), Map.class));
-        saveOrUpdateStep(userId, 4, objectMapper.convertValue(form.getMajorChoices(), Map.class));
     }
 
     @Override

@@ -36,4 +36,6 @@ public class CandidateApplication {
     private String appealResponse;
     private java.time.LocalDateTime appealResponseDate;
     private boolean appealResolved = false;
+    private String primaryMajor;
+    private String secondaryMajor;
 }
