@@ -50,13 +50,17 @@ public class DocumentController {
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<UploadedDocument> validate(
             @PathVariable Long id,
-            @RequestParam DocumentStatus status) {
-        return ResponseEntity.ok(documentService.validate(id, status));
+            @RequestParam DocumentStatus status,
+            @RequestParam(required = false) String comment) {
+        if (status == DocumentStatus.REJECTED && (comment == null || comment.isBlank())) {
+            return ResponseEntity.badRequest().body(null);
+        }
+        return ResponseEntity.ok(documentService.validate(id, status, comment));
     }
 
     @GetMapping("/{id}/download")
-    public ResponseEntity<Resource> downloadDocument(@PathVariable Long id, @AuthenticationPrincipal User user) {
-        UploadedDocument doc = documentService.getById(id, user.getId());
+    public ResponseEntity<Resource> downloadDocument(@PathVariable Long id) {
+        UploadedDocument doc = documentService.getById(id);
         Resource file = fileStorageService.getFileAsResource(doc.getFilePath());
         return ResponseEntity.ok()
                 .contentType(MediaType.parseMediaType(doc.getMimeType()))
@@ -66,13 +70,13 @@ public class DocumentController {
 
     @DeleteMapping("/{id}")
     public ResponseEntity<?> deleteDocument(@PathVariable Long id, @AuthenticationPrincipal User user) {
-        UploadedDocument doc = documentService.getById(id, user.getId());
-        if (doc.getStatus() == com._projects.registration.model.core.enums.DocumentStatus.EN_ATTENTE ||
-                doc.getStatus() == com._projects.registration.model.core.enums.DocumentStatus.REFUSE) {
-            documentService.delete(id, user.getId());
+        UploadedDocument doc = documentService.getById(id);
+        if (doc.getStatus() == com._projects.registration.model.core.enums.DocumentStatus.PENDING ||
+                doc.getStatus() == com._projects.registration.model.core.enums.DocumentStatus.REJECTED) {
+            documentService.delete(id);
             return ResponseEntity.noContent().build();
         } else {
-            return ResponseEntity.status(403).body("Le document validé ne peut pas être supprimé.");
+            return ResponseEntity.status(403).body("A validated document cannot be deleted.");
         }
     }
 }

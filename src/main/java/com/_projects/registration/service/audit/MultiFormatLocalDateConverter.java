@@ -20,7 +20,7 @@ public class MultiFormatLocalDateConverter implements Converter<String, LocalDat
     @Override
     public LocalDate convert(String source) {
         if (source == null || source.trim().isEmpty()) {
-            throw new IllegalArgumentException("La date ne peut pas être vide");
+            throw new IllegalArgumentException("Date cannot be empty");
         }
         
         String trimmedSource = source.trim();
@@ -32,8 +32,8 @@ public class MultiFormatLocalDateConverter implements Converter<String, LocalDat
         }
         
         throw new IllegalArgumentException(
-            "Format de date non supporté: " + source + 
-            ". Formats acceptés: yyyy-MM-dd, yyyy/MM/dd, dd-MM-yyyy, dd/MM/yyyy"
+            "Unsupported date format: " + source + 
+            ". Accepted formats: yyyy-MM-dd, yyyy/MM/dd, dd-MM-yyyy, dd/MM/yyyy"
         );
     }
 } 

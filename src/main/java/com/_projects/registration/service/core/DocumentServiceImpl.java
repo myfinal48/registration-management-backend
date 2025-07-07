@@ -25,26 +25,26 @@ public class DocumentServiceImpl implements DocumentService {
     @Override
     public UploadedDocument upload(MultipartFile file, DocumentType type, Long userId) {
         if (file.isEmpty() || file.getSize() > 5_000_000) {
-            throw new IllegalArgumentException("Fichier invalide ou trop volumineux");
+            throw new IllegalArgumentException("Invalid or too large file");
         }
         String contentType = file.getContentType();
         if (contentType == null) {
-            throw new IllegalArgumentException("Impossible de déterminer le type du fichier.");
+            throw new IllegalArgumentException("Unable to determine file type.");
         }
         String filename = file.getOriginalFilename();
         switch (type) {
             case DIPLOME_BAC, DIPLOME_SUP, ACTE_NAISSANCE:
                 if (!contentType.equals("application/pdf") && (filename == null || !filename.toLowerCase().endsWith(".pdf"))) {
-                    throw new IllegalArgumentException("Le fichier doit être un PDF");
+                    throw new IllegalArgumentException("The file must be a PDF");
                 }
                 break;
             case CNI_RECTO, CNI_VERSO, PHOTO_IDENTITE:
                 if (!(contentType.equals("image/jpeg") || contentType.equals("image/png")) && (filename == null || !(filename.toLowerCase().endsWith(".jpg") || filename.toLowerCase().endsWith(".jpeg") || filename.toLowerCase().endsWith(".png")))) {
-                    throw new IllegalArgumentException("Le fichier doit être une image JPG ou PNG");
+                    throw new IllegalArgumentException("The file must be a JPG or PNG image");
                 }
                 break;
             default:
-                throw new IllegalArgumentException("Type de document non supporté");
+                throw new IllegalArgumentException("Unsupported document type");
         }
         CandidateApplication app = appRepo.findByUserId(userId).orElseGet(() -> {
             CandidateApplication newApp = new CandidateApplication();
@@ -53,9 +53,9 @@ public class DocumentServiceImpl implements DocumentService {
         });
         UploadedDocument existing = docRepo.findByApplicationUserIdAndType(userId, type).orElse(null);
         if (existing != null) {
-            if (existing.getStatus() == DocumentStatus.VALIDE) {
-                throw new IllegalStateException("Le document est déjà validé et ne peut être modifié");
-            } else if (existing.getStatus() == DocumentStatus.EN_ATTENTE) {
+            if (existing.getStatus() == DocumentStatus.VALIDATED) {
+                throw new IllegalStateException("The document is already validated and cannot be modified");
+            } else if (existing.getStatus() == DocumentStatus.PENDING) {
                 docRepo.delete(existing);
             }
         }
@@ -67,7 +67,7 @@ public class DocumentServiceImpl implements DocumentService {
         doc.setFilePath(path);
         doc.setMimeType(file.getContentType());
         doc.setSize(file.getSize());
-        doc.setStatus(DocumentStatus.EN_ATTENTE);
+        doc.setStatus(DocumentStatus.PENDING);
         return docRepo.save(doc);
     }
 
@@ -81,7 +81,7 @@ public class DocumentServiceImpl implements DocumentService {
         UploadedDocument doc = docRepo.findById(documentId).orElseThrow();
         doc.setStatus(status);
         doc.setValidatedAt(java.time.LocalDateTime.now());
-        if (status == DocumentStatus.REFUSE) {
+        if (status == DocumentStatus.REJECTED) {
             doc.setValidationComment(comment);
         } else {
             doc.setValidationComment(null);

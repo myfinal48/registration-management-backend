@@ -43,6 +43,12 @@ public class StepRegistrationController {
         return ResponseEntity.ok(saved);
     }
 
+    @PostMapping("/2")
+    public ResponseEntity<?> saveStep2(@Valid @RequestBody com._projects.registration.dto.core.Step2DTO dto, @AuthenticationPrincipal com._projects.registration.model.security.User user) {
+        StepRegistration saved = service.saveOrUpdateStep(user.getId(), 2, objectMapper.convertValue(dto, java.util.Map.class));
+        return ResponseEntity.ok(saved);
+    }
+
     @GetMapping("/{number}")
     public ResponseEntity<?> getStep(@PathVariable int number, @AuthenticationPrincipal User user) {
         return ResponseEntity.ok(service.getStepByUserAndNumber(user.getId(), number));
@@ -74,6 +80,24 @@ public class StepRegistrationController {
     @PutMapping("/4")
     public ResponseEntity<?> updateStep4(@Valid @RequestBody Step4DTO dto, @AuthenticationPrincipal User user) {
         StepRegistration updated = service.updateStep(user.getId(), 4, objectMapper.convertValue(dto, Map.class));
+        return ResponseEntity.ok(updated);
+    }
+
+    @PutMapping("/2")
+    public ResponseEntity<?> updateStep2(@Valid @RequestBody com._projects.registration.dto.core.Step2DTO dto, @AuthenticationPrincipal com._projects.registration.model.security.User user) {
+        StepRegistration updated = service.updateStep(user.getId(), 2, objectMapper.convertValue(dto, java.util.Map.class));
+        return ResponseEntity.ok(updated);
+    }
+
+    @PostMapping("/5")
+    public ResponseEntity<?> saveStep5(@Valid @RequestBody com._projects.registration.dto.core.Step5DTO dto, @AuthenticationPrincipal com._projects.registration.model.security.User user) {
+        StepRegistration saved = service.saveOrUpdateStep(user.getId(), 5, objectMapper.convertValue(dto, java.util.Map.class));
+        return ResponseEntity.ok(saved);
+    }
+
+    @PutMapping("/5")
+    public ResponseEntity<?> updateStep5(@Valid @RequestBody com._projects.registration.dto.core.Step5DTO dto, @AuthenticationPrincipal com._projects.registration.model.security.User user) {
+        StepRegistration updated = service.updateStep(user.getId(), 5, objectMapper.convertValue(dto, java.util.Map.class));
         return ResponseEntity.ok(updated);
     }
 }

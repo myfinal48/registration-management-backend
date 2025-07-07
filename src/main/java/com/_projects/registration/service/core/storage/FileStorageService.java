@@ -41,7 +41,7 @@ public class FileStorageService {
             );
             return cleanFileName;
         } catch (Exception e) {
-            throw new RuntimeException("Erreur lors de l'enregistrement du fichier dans MinIO", e);
+            throw new RuntimeException("Error while saving file to MinIO", e);
         }
     }
 
@@ -55,7 +55,7 @@ public class FileStorageService {
             );
             return new InputStreamResource(inputStream);
         } catch (Exception e) {
-            throw new RuntimeException("Erreur de lecture du fichier depuis MinIO: " + filePath, e);
+            throw new RuntimeException("Error reading file from MinIO: " + filePath, e);
         }
     }
 }
