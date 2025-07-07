@@ -35,7 +35,7 @@ public class ApplicationFinalizationService {
         boolean allStepsValid = stepRepo.findByApplicationId(app.getId())
                 .stream().allMatch(s -> s.getStatus() == StepStatus.VALIDATED);
         boolean allDocsValid = documentRepo.findByApplicationUserId(userId)
-                .stream().allMatch(d -> d.getStatus() == DocumentStatus.VALIDATED);
+                .stream().allMatch(d -> d.getStatus() == DocumentStatus.APPROVED);
         if (!allStepsValid || !allDocsValid) {
             throw new ApiException("Cannot submit: steps or documents not validated", HttpStatus.BAD_REQUEST, null);
         }

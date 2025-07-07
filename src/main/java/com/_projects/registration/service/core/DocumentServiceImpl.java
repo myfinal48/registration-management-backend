@@ -53,7 +53,7 @@ public class DocumentServiceImpl implements DocumentService {
         });
         UploadedDocument existing = docRepo.findByApplicationUserIdAndType(userId, type).orElse(null);
         if (existing != null) {
-            if (existing.getStatus() == DocumentStatus.VALIDATED) {
+            if (existing.getStatus() == DocumentStatus.APPROVED) {
                 throw new IllegalStateException("The document is already validated and cannot be modified");
             } else if (existing.getStatus() == DocumentStatus.PENDING) {
                 docRepo.delete(existing);
