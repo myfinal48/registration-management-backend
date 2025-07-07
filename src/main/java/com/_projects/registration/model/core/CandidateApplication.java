@@ -30,4 +30,10 @@ public class CandidateApplication {
     private List<StepRegistration> steps = new ArrayList<>();
     private Long primaryMajorId;
     private Long secondaryMajorId;
+    private boolean appealRequested = false;
+    private String appealReason;
+    private java.time.LocalDateTime appealDate;
+    private String appealResponse;
+    private java.time.LocalDateTime appealResponseDate;
+    private boolean appealResolved = false;
 }
