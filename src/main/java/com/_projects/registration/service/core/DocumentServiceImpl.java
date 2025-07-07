@@ -4,16 +4,13 @@ import com._projects.registration.model.core.CandidateApplication;
 import com._projects.registration.model.core.UploadedDocument;
 import com._projects.registration.model.core.enums.DocumentStatus;
 import com._projects.registration.model.core.enums.DocumentType;
-import com._projects.registration.model.core.DocumentHistory;
 import com._projects.registration.repository.core.CandidateApplicationRepository;
 import com._projects.registration.repository.core.UploadedDocumentRepository;
-import com._projects.registration.repository.core.DocumentHistoryRepository;
 import com._projects.registration.service.core.storage.FileStorageService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.time.LocalDateTime;
 import java.util.List;
 
 @Service
@@ -24,7 +21,6 @@ public class DocumentServiceImpl implements DocumentService {
     private final CandidateApplicationRepository appRepo;
     private final FileStorageService fileStorageService;
     private final com._projects.registration.repository.security.UserRepository userRepo;
-    private final DocumentHistoryRepository historyRepo;
 
     @Override
     public UploadedDocument upload(MultipartFile file, DocumentType type, Long userId) {
@@ -60,19 +56,6 @@ public class DocumentServiceImpl implements DocumentService {
             if (existing.getStatus() == DocumentStatus.VALIDE) {
                 throw new IllegalStateException("Le document est déjà validé et ne peut être modifié");
             } else if (existing.getStatus() == DocumentStatus.EN_ATTENTE) {
-                // Archivage avant suppression
-                DocumentHistory history = new DocumentHistory();
-                history.setOriginalDocumentId(existing.getId());
-                history.setUserId(userId);
-                history.setFileName(existing.getFileName());
-                history.setFilePath(existing.getFilePath());
-                history.setMimeType(existing.getMimeType());
-                history.setSize(existing.getSize());
-                history.setType(existing.getType());
-                history.setStatus(existing.getStatus());
-                history.setArchivedAt(LocalDateTime.now());
-                history.setReason("Remplacement lors d'un nouvel upload");
-                historyRepo.save(history);
                 docRepo.delete(existing);
             }
         }
@@ -94,40 +77,25 @@ public class DocumentServiceImpl implements DocumentService {
     }
 
     @Override
-    public UploadedDocument validate(Long documentId, DocumentStatus status) {
+    public UploadedDocument validate(Long documentId, DocumentStatus status, String comment) {
         UploadedDocument doc = docRepo.findById(documentId).orElseThrow();
         doc.setStatus(status);
+        doc.setValidatedAt(java.time.LocalDateTime.now());
+        if (status == DocumentStatus.REFUSE) {
+            doc.setValidationComment(comment);
+        } else {
+            doc.setValidationComment(null);
+        }
         return docRepo.save(doc);
     }
 
     @Override
-    public UploadedDocument getById(Long id, Long userId) {
-        UploadedDocument doc = docRepo.findById(id).orElseThrow();
-        if (!doc.getApplication().getUser().getId().equals(userId)) {
-            throw new com._projects.registration.exceptions.BadRequestException("Accès refusé : ce document ne vous appartient pas.");
-        }
-        return doc;
+    public UploadedDocument getById(Long id) {
+        return docRepo.findById(id).orElseThrow();
     }
 
     @Override
-    public void delete(Long id, Long userId) {
-        UploadedDocument doc = docRepo.findById(id).orElseThrow();
-        if (!doc.getApplication().getUser().getId().equals(userId)) {
-            throw new com._projects.registration.exceptions.BadRequestException("Suppression refusée : ce document ne vous appartient pas.");
-        }
-        // Archivage avant suppression
-        DocumentHistory history = new DocumentHistory();
-        history.setOriginalDocumentId(doc.getId());
-        history.setUserId(userId);
-        history.setFileName(doc.getFileName());
-        history.setFilePath(doc.getFilePath());
-        history.setMimeType(doc.getMimeType());
-        history.setSize(doc.getSize());
-        history.setType(doc.getType());
-        history.setStatus(doc.getStatus());
-        history.setArchivedAt(LocalDateTime.now());
-        history.setReason("Suppression par l'utilisateur");
-        historyRepo.save(history);
+    public void delete(Long id) {
         docRepo.deleteById(id);
     }
 }
