@@ -6,6 +6,10 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
+import com._projects.registration.dto.core.SubmitAppealRequestDTO;
+import com._projects.registration.dto.core.RespondToAppealRequestDTO;
+import com._projects.registration.response.ApiResponse;
+import jakarta.validation.Valid;
 
 @RestController
 @RequestMapping("${api.prefix}/appeals")
@@ -15,18 +19,19 @@ public class AppealController {
 
     @PostMapping("/submit")
     @PreAuthorize("hasRole('CANDIDATE')")
-    public ResponseEntity<?> submitAppeal(@AuthenticationPrincipal com._projects.registration.model.security.User user,
-                                          @RequestParam String reason) {
-        appealService.submitAppeal(user.getId(), reason);
-        return ResponseEntity.ok("Appeal submitted successfully.");
+    public ResponseEntity<ApiResponse> submitAppeal(
+            @AuthenticationPrincipal com._projects.registration.model.security.User user,
+            @Valid @RequestBody SubmitAppealRequestDTO requestDTO) {
+        appealService.submitAppeal(user.getId(), requestDTO.getReason());
+        return ResponseEntity.ok(new ApiResponse("Appeal submitted successfully.", null));
     }
 
     @PostMapping("/{applicationId}/respond")
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<?> respondToAppeal(@PathVariable Long applicationId,
-                                             @RequestParam String response,
-                                             @RequestParam boolean approved) {
-        appealService.respondToAppeal(applicationId, response, approved);
-        return ResponseEntity.ok("Appeal response processed.");
+    public ResponseEntity<ApiResponse> respondToAppeal(
+            @PathVariable Long applicationId,
+            @Valid @RequestBody RespondToAppealRequestDTO requestDTO) {
+        appealService.respondToAppeal(applicationId, requestDTO.getResponse(), requestDTO.isApproved());
+        return ResponseEntity.ok(new ApiResponse("Appeal response processed.", null));
     }
 } 
