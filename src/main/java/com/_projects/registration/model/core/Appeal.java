@@ -1,0 +1,30 @@
+package com._projects.registration.model.core;
+
+import jakarta.persistence.*;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+import lombok.AllArgsConstructor;
+import java.time.LocalDateTime;
+
+@Entity
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+public class Appeal {
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "application_id")
+    private CandidateApplication application;
+
+    @Column(nullable = false, length = 500)
+    private String reason;
+
+    private LocalDateTime appealDate;
+    private String response;
+    private LocalDateTime responseDate;
+    private boolean resolved = false;
+    private boolean approved;
+} 

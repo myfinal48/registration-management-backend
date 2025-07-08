@@ -3,9 +3,15 @@ package com._projects.registration.service.core;
 import com._projects.registration.model.core.CandidateApplication;
 import com._projects.registration.model.core.enums.ApplicationStatus;
 import com._projects.registration.repository.core.CandidateApplicationRepository;
+import com._projects.registration.repository.core.AppealRepository;
+import com._projects.registration.model.core.Appeal;
+import com._projects.registration.dto.core.AppealResponseDTO;
 import lombok.RequiredArgsConstructor;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 import java.time.LocalDateTime;
 
@@ -13,37 +19,61 @@ import java.time.LocalDateTime;
 @RequiredArgsConstructor
 public class AppealService {
     private final CandidateApplicationRepository applicationRepo;
+    private final AppealRepository appealRepo;
+    private static final Logger logger = LoggerFactory.getLogger(AppealService.class);
 
-    public void submitAppeal(Long userId, String reason) {
+    @Transactional
+    public AppealResponseDTO submitAppeal(Long userId, String reason) {
         CandidateApplication app = applicationRepo.findByUserId(userId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Application not found"));
         if (app.getApplicationStatus() != ApplicationStatus.REJECTED) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Appeal is only allowed for rejected applications");
         }
-        if (app.isAppealRequested()) {
+        boolean alreadyAppealed = app.getAppeals().stream().anyMatch(a -> !a.isResolved());
+        if (alreadyAppealed) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "An appeal has already been submitted for this application");
         }
-        app.setAppealRequested(true);
-        app.setAppealReason(reason);
-        app.setAppealDate(LocalDateTime.now());
-        app.setAppealResolved(false);
-        applicationRepo.save(app);
+        Appeal appeal = new Appeal();
+        appeal.setApplication(app);
+        appeal.setReason(reason);
+        appeal.setAppealDate(LocalDateTime.now());
+        appeal.setResolved(false);
+        appeal.setApproved(false);
+        appealRepo.save(appeal);
+        logger.info("Appeal submitted for application {} by user {}", app.getId(), userId);
+        return toDTO(appeal);
     }
 
-    public void respondToAppeal(Long applicationId, String response, boolean approved) {
+    @Transactional
+    public AppealResponseDTO respondToAppeal(Long applicationId, String response, boolean approved) {
         CandidateApplication app = applicationRepo.findById(applicationId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Application not found"));
-        if (!app.isAppealRequested() || app.isAppealResolved()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "No pending appeal to respond to");
-        }
-        app.setAppealResponse(response);
-        app.setAppealResponseDate(LocalDateTime.now());
-        app.setAppealResolved(true);
+        Appeal appeal = app.getAppeals().stream().filter(a -> !a.isResolved()).findFirst()
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "No pending appeal to respond to"));
+        appeal.setResponse(response);
+        appeal.setResponseDate(LocalDateTime.now());
+        appeal.setResolved(true);
+        appeal.setApproved(approved);
         if (approved) {
             app.setApplicationStatus(ApplicationStatus.ACCEPTED);
         } else {
             app.setApplicationStatus(ApplicationStatus.REJECTED);
         }
+        appealRepo.save(appeal);
         applicationRepo.save(app);
+        logger.info("Appeal {} responded for application {}: approved={}", appeal.getId(), app.getId(), approved);
+        return toDTO(appeal);
+    }
+
+    private AppealResponseDTO toDTO(Appeal appeal) {
+        AppealResponseDTO dto = new AppealResponseDTO();
+        dto.setId(appeal.getId());
+        dto.setReason(appeal.getReason());
+        dto.setAppealDate(appeal.getAppealDate());
+        dto.setResponse(appeal.getResponse());
+        dto.setResponseDate(appeal.getResponseDate());
+        dto.setResolved(appeal.isResolved());
+        dto.setApproved(appeal.isApproved());
+        return dto;
     }
 } 

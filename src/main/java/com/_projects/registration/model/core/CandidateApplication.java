@@ -11,6 +11,7 @@ import lombok.AllArgsConstructor;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import com._projects.registration.model.core.Appeal;
 
 @Entity
 @Data
@@ -30,12 +31,9 @@ public class CandidateApplication {
     private List<StepRegistration> steps = new ArrayList<>();
     private Long primaryMajorId;
     private Long secondaryMajorId;
-    private boolean appealRequested = false;
-    private String appealReason;
-    private java.time.LocalDateTime appealDate;
-    private String appealResponse;
-    private java.time.LocalDateTime appealResponseDate;
-    private boolean appealResolved = false;
+    @OneToMany(mappedBy = "application", cascade = CascadeType.ALL, orphanRemoval = true)
+    @JsonManagedReference
+    private List<Appeal> appeals = new ArrayList<>();
     private String primaryMajor;
     private String secondaryMajor;
 }

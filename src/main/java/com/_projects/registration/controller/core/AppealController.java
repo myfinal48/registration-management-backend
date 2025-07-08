@@ -10,6 +10,7 @@ import com._projects.registration.dto.core.SubmitAppealRequestDTO;
 import com._projects.registration.dto.core.RespondToAppealRequestDTO;
 import com._projects.registration.response.ApiResponse;
 import jakarta.validation.Valid;
+import com._projects.registration.dto.core.AppealResponseDTO;
 
 @RestController
 @RequestMapping("${api.prefix}/appeals")
@@ -22,8 +23,8 @@ public class AppealController {
     public ResponseEntity<ApiResponse> submitAppeal(
             @AuthenticationPrincipal com._projects.registration.model.security.User user,
             @Valid @RequestBody SubmitAppealRequestDTO requestDTO) {
-        appealService.submitAppeal(user.getId(), requestDTO.getReason());
-        return ResponseEntity.ok(new ApiResponse("Appeal submitted successfully.", null));
+        AppealResponseDTO dto = appealService.submitAppeal(user.getId(), requestDTO.getReason());
+        return ResponseEntity.ok(new ApiResponse("Appeal submitted successfully.", dto));
     }
 
     @PostMapping("/{applicationId}/respond")
@@ -31,7 +32,7 @@ public class AppealController {
     public ResponseEntity<ApiResponse> respondToAppeal(
             @PathVariable Long applicationId,
             @Valid @RequestBody RespondToAppealRequestDTO requestDTO) {
-        appealService.respondToAppeal(applicationId, requestDTO.getResponse(), requestDTO.isApproved());
-        return ResponseEntity.ok(new ApiResponse("Appeal response processed.", null));
+        AppealResponseDTO dto = appealService.respondToAppeal(applicationId, requestDTO.getResponse(), requestDTO.isApproved());
+        return ResponseEntity.ok(new ApiResponse("Appeal response processed.", dto));
     }
 } 
