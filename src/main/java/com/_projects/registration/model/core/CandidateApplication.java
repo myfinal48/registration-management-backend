@@ -12,6 +12,7 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import com._projects.registration.model.core.Appeal;
+import com._projects.registration.model.core.Major;
 
 @Entity
 @Data
@@ -29,11 +30,13 @@ public class CandidateApplication {
     @OneToMany(mappedBy = "application", cascade = CascadeType.ALL)
     @JsonManagedReference
     private List<StepRegistration> steps = new ArrayList<>();
-    private Long primaryMajorId;
-    private Long secondaryMajorId;
+    @ManyToOne
+    @JoinColumn(name = "primary_major_id")
+    private Major primaryMajor;
+    @ManyToOne
+    @JoinColumn(name = "secondary_major_id")
+    private Major secondaryMajor;
     @OneToMany(mappedBy = "application", cascade = CascadeType.ALL, orphanRemoval = true)
     @JsonManagedReference
     private List<Appeal> appeals = new ArrayList<>();
-    private String primaryMajor;
-    private String secondaryMajor;
 }

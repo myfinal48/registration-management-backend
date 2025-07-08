@@ -19,6 +19,10 @@ public class Appeal {
     @JoinColumn(name = "application_id")
     private CandidateApplication application;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "step_id")
+    private StepRegistration step;
+
     @Column(nullable = false, length = 500)
     private String reason;
 

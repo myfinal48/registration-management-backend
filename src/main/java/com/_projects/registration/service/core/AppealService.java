@@ -23,7 +23,7 @@ public class AppealService {
     private static final Logger logger = LoggerFactory.getLogger(AppealService.class);
 
     @Transactional
-    public AppealResponseDTO submitAppeal(Long userId, String reason) {
+    public AppealResponseDTO submitAppeal(Long userId, String reason, Long stepId, java.util.List<Long> documentIds) {
         CandidateApplication app = applicationRepo.findByUserId(userId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Application not found"));
         if (app.getApplicationStatus() != ApplicationStatus.REJECTED) {
@@ -39,6 +39,11 @@ public class AppealService {
         appeal.setAppealDate(LocalDateTime.now());
         appeal.setResolved(false);
         appeal.setApproved(false);
+        if (stepId != null) {
+            var step = app.getSteps().stream().filter(s -> s.getId().equals(stepId)).findFirst()
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Step not found for this application"));
+            appeal.setStep(step);
+        }
         appealRepo.save(appeal);
         logger.info("Appeal submitted for application {} by user {}", app.getId(), userId);
         return toDTO(appeal);

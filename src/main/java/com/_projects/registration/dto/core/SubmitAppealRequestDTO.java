@@ -9,4 +9,8 @@ public class SubmitAppealRequestDTO {
     @NotBlank
     @Size(min = 5, max = 500)
     private String reason;
+
+    private java.util.List<Long> documentIds;
+
+    private Long stepId;
 } 

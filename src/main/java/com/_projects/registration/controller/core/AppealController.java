@@ -23,7 +23,12 @@ public class AppealController {
     public ResponseEntity<ApiResponse> submitAppeal(
             @AuthenticationPrincipal com._projects.registration.model.security.User user,
             @Valid @RequestBody SubmitAppealRequestDTO requestDTO) {
-        AppealResponseDTO dto = appealService.submitAppeal(user.getId(), requestDTO.getReason());
+        AppealResponseDTO dto = appealService.submitAppeal(
+            user.getId(),
+            requestDTO.getReason(),
+            requestDTO.getStepId(),
+            requestDTO.getDocumentIds()
+        );
         return ResponseEntity.ok(new ApiResponse("Appeal submitted successfully.", dto));
     }
 
