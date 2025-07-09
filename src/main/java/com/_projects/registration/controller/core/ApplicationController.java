@@ -21,7 +21,7 @@ public class ApplicationController {
     public ResponseEntity<?> submitApplication(@AuthenticationPrincipal com._projects.registration.model.security.User user) {
         Long userId = user.getId();
         try {
-            service.submitApplication(userId);
+            service.submitApplication(userId, user);
             return ResponseEntity.ok("Application submitted successfully!");
         } catch (ApiException e) {
             if (e.getStatus() == HttpStatus.CONFLICT) {
