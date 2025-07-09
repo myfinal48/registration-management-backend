@@ -71,4 +71,4 @@ public class ApplicationController {
     public ResponseEntity<?> getById(@PathVariable Long id) {
         return ResponseEntity.ok(service.getById(id));
     }
-} 
+}

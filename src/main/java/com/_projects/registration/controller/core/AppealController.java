@@ -52,4 +52,4 @@ public class AppealController {
     public ResponseEntity<?> getById(@PathVariable Long id) {
         return ResponseEntity.ok(appealService.getById(id));
     }
-} 
+}

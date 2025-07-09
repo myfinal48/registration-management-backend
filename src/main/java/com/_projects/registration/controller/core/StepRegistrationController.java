@@ -92,4 +92,17 @@ public class StepRegistrationController {
         return ResponseEntity.ok("Application submitted successfully");
     }
 
+    @PutMapping("/{number}/approve")
+    public ResponseEntity<?> approveStep(@PathVariable int number, @AuthenticationPrincipal User user) {
+        StepRegistration updated = service.approveStep(user.getId(), number);
+        return ResponseEntity.ok(updated);
+    }
+
+    @PutMapping("/{number}/reject")
+    public ResponseEntity<?> rejectStep(@PathVariable int number, @RequestBody Map<String, String> body, @AuthenticationPrincipal User user) {
+        String reason = body.get("reason");
+        StepRegistration updated = service.rejectStep(user.getId(), number, reason);
+        return ResponseEntity.ok(updated);
+    }
+
 }
