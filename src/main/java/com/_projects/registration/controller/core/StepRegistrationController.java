@@ -27,20 +27,20 @@ public class StepRegistrationController {
 
     @PostMapping("/1")
     public ResponseEntity<?> saveStep1(@Valid @RequestBody Step1DTO dto, @AuthenticationPrincipal User user) {
-        StepRegistration saved = service.saveOrUpdateStep(user.getId(), 1, objectMapper.convertValue(dto, Map.class));
+        StepRegistration saved = service.saveOrUpdateStep(user.getId(), 1, objectMapper.convertValue(dto, Map.class), user);
         return ResponseEntity.ok(saved);
     }
 
     @PostMapping("/3")
     public ResponseEntity<?> saveStep3(@Valid @RequestBody Step3DTO dto, @AuthenticationPrincipal User user) {
-        StepRegistration saved = service.saveOrUpdateStep(user.getId(), 3, objectMapper.convertValue(dto, Map.class));
+        StepRegistration saved = service.saveOrUpdateStep(user.getId(), 3, objectMapper.convertValue(dto, Map.class), user);
         return ResponseEntity.ok(saved);
     }
 
 
     @PostMapping("/2")
     public ResponseEntity<?> saveStep2(@Valid @RequestBody com._projects.registration.dto.core.Step2DTO dto, @AuthenticationPrincipal com._projects.registration.model.security.User user) {
-        StepRegistration saved = service.saveOrUpdateStep(user.getId(), 2, objectMapper.convertValue(dto, java.util.Map.class));
+        StepRegistration saved = service.saveOrUpdateStep(user.getId(), 2, objectMapper.convertValue(dto, java.util.Map.class), user);
         return ResponseEntity.ok(saved);
     }
 
@@ -62,19 +62,19 @@ public class StepRegistrationController {
 
     @PutMapping("/1")
     public ResponseEntity<?> updateStep1(@Valid @RequestBody Step1DTO dto, @AuthenticationPrincipal User user) {
-        StepRegistration updated = service.updateStep(user.getId(), 1, objectMapper.convertValue(dto, Map.class));
+        StepRegistration updated = service.updateStep(user.getId(), 1, objectMapper.convertValue(dto, Map.class), user);
         return ResponseEntity.ok(updated);
     }
 
     @PutMapping("/3")
     public ResponseEntity<?> updateStep3(@Valid @RequestBody Step3DTO dto, @AuthenticationPrincipal User user) {
-        StepRegistration updated = service.updateStep(user.getId(), 3, objectMapper.convertValue(dto, Map.class));
+        StepRegistration updated = service.updateStep(user.getId(), 3, objectMapper.convertValue(dto, Map.class), user);
         return ResponseEntity.ok(updated);
     }
 
     @PutMapping("/2")
     public ResponseEntity<?> updateStep2(@Valid @RequestBody com._projects.registration.dto.core.Step2DTO dto, @AuthenticationPrincipal com._projects.registration.model.security.User user) {
-        StepRegistration updated = service.updateStep(user.getId(), 2, objectMapper.convertValue(dto, java.util.Map.class));
+        StepRegistration updated = service.updateStep(user.getId(), 2, objectMapper.convertValue(dto, java.util.Map.class), user);
         return ResponseEntity.ok(updated);
     }
     @GetMapping("/submission-status")
