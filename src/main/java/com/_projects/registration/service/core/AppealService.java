@@ -14,6 +14,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 import java.time.LocalDateTime;
+import com._projects.registration.service.audit.AuditLogService;
+import com._projects.registration.dto.audit.AuditLogRequestDTO;
+import com._projects.registration.model.audit.ActionType;
+import com._projects.registration.model.security.User;
 
 @Service
 @RequiredArgsConstructor
@@ -21,9 +25,15 @@ public class AppealService {
     private final CandidateApplicationRepository applicationRepo;
     private final AppealRepository appealRepo;
     private static final Logger logger = LoggerFactory.getLogger(AppealService.class);
+    private final AuditLogService auditLogService;
 
     @Transactional
     public AppealResponseDTO submitAppeal(Long userId, String reason, Long stepId, java.util.List<Long> documentIds) {
+        return submitAppeal(userId, reason, stepId, documentIds, null);
+    }
+
+    @Transactional
+    public AppealResponseDTO submitAppeal(Long userId, String reason, Long stepId, java.util.List<Long> documentIds, User user) {
         CandidateApplication app = applicationRepo.findByUserId(userId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Application not found"));
         if (app.getApplicationStatus() != ApplicationStatus.REJECTED) {
@@ -46,11 +56,30 @@ public class AppealService {
         }
         appealRepo.save(appeal);
         logger.info("Appeal submitted for application {} by user {}", app.getId(), userId);
+        // Audit log
+        try {
+            AuditLogRequestDTO logDto = new AuditLogRequestDTO();
+            logDto.setUserId(user != null ? user.getId() : userId);
+            logDto.setUserRole(user != null ? user.getRole().name() : app.getUser().getRole().name());
+            logDto.setActionType(ActionType.APPEAL);
+            logDto.setTarget("Appeal");
+            logDto.setTargetId(appeal.getId());
+            logDto.setSuccess(true);
+            logDto.setDetails("Appeal submitted");
+            auditLogService.log(logDto);
+        } catch (Exception e) {
+            System.err.println("Erreur lors du logging d'audit (soumission recours): " + e.getMessage());
+        }
         return toDTO(appeal);
     }
 
     @Transactional
     public AppealResponseDTO respondToAppeal(Long applicationId, String response, boolean approved) {
+        return respondToAppeal(applicationId, response, approved, null);
+    }
+
+    @Transactional
+    public AppealResponseDTO respondToAppeal(Long applicationId, String response, boolean approved, User user) {
         CandidateApplication app = applicationRepo.findById(applicationId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Application not found"));
         Appeal appeal = app.getAppeals().stream().filter(a -> !a.isResolved()).findFirst()
@@ -67,6 +96,20 @@ public class AppealService {
         appealRepo.save(appeal);
         applicationRepo.save(app);
         logger.info("Appeal {} responded for application {}: approved={}", appeal.getId(), app.getId(), approved);
+        // Audit log
+        try {
+            AuditLogRequestDTO logDto = new AuditLogRequestDTO();
+            logDto.setUserId(user != null ? user.getId() : app.getUser().getId());
+            logDto.setUserRole(user != null ? user.getRole().name() : app.getUser().getRole().name());
+            logDto.setActionType(ActionType.APPEAL);
+            logDto.setTarget("Appeal");
+            logDto.setTargetId(appeal.getId());
+            logDto.setSuccess(true);
+            logDto.setDetails("Appeal response processed: approved=" + approved);
+            auditLogService.log(logDto);
+        } catch (Exception e) {
+            System.err.println("Erreur lors du logging d'audit (réponse recours): " + e.getMessage());
+        }
         return toDTO(appeal);
     }
 
