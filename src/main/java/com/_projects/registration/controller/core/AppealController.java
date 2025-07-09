@@ -42,13 +42,13 @@ public class AppealController {
     }
 
     @GetMapping
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'AGENT')")
     public ResponseEntity<?> getAll() {
         return ResponseEntity.ok(appealService.getAll());
     }
 
     @GetMapping("/{id}")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'AGENT')")
     public ResponseEntity<?> getById(@PathVariable Long id) {
         return ResponseEntity.ok(appealService.getById(id));
     }

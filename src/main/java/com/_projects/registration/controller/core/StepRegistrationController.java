@@ -44,16 +44,19 @@ public class StepRegistrationController {
     }
 
     @GetMapping("/{number}")
+    @PreAuthorize("hasAnyRole('ADMIN', 'AGENT', 'CANDIDATE')")
     public ResponseEntity<?> getStep(@PathVariable int number, @AuthenticationPrincipal User user) {
         return ResponseEntity.ok(service.getStepByUserAndNumber(user.getId(), number));
     }
 
     @GetMapping("/progress")
+    @PreAuthorize("hasAnyRole('ADMIN', 'AGENT', 'CANDIDATE')")
     public ResponseEntity<?> getProgress(@AuthenticationPrincipal User user) {
         return ResponseEntity.ok(service.getProgress(user.getId()));
     }
 
     @GetMapping("/{number}/can-modify")
+    @PreAuthorize("hasAnyRole('ADMIN', 'AGENT', 'CANDIDATE')")
     public ResponseEntity<Boolean> canModifyStep(@PathVariable int number, @AuthenticationPrincipal User user) {
         boolean canModify = service.canModifyStep(user.getId(), number);
         return ResponseEntity.ok(canModify);

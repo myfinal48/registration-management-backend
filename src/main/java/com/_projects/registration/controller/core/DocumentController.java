@@ -41,6 +41,7 @@ public class DocumentController {
     }
 
     @GetMapping("/user")
+    @PreAuthorize("hasAnyRole('ADMIN', 'AGENT', 'CANDIDATE')")
     public ResponseEntity<List<UploadedDocument>> getUserDocuments(@AuthenticationPrincipal User user) {
         Long userId = user.getId();
         return ResponseEntity.ok(documentService.getDocumentsByUser(userId));
@@ -66,6 +67,7 @@ public class DocumentController {
     }
 
     @GetMapping("/{id}/download")
+    @PreAuthorize("hasAnyRole('ADMIN', 'AGENT', 'CANDIDATE')")
     public ResponseEntity<Resource> downloadDocument(@PathVariable Long id) {
         UploadedDocument doc = documentService.getById(id);
         Resource file = fileStorageService.getFileAsResource(doc.getFilePath());
