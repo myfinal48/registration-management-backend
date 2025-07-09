@@ -6,6 +6,7 @@ import com._projects.registration.repository.core.CandidateApplicationRepository
 import com._projects.registration.repository.core.AppealRepository;
 import com._projects.registration.model.core.Appeal;
 import com._projects.registration.dto.core.AppealResponseDTO;
+import com._projects.registration.dto.core.AppealAdminResponseDTO;
 import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -70,9 +71,31 @@ public class AppealService {
         return toDTO(appeal);
     }
 
+    public java.util.List<AppealAdminResponseDTO> getAll() {
+        return appealRepo.findAll().stream().map(this::toAdminDTO).toList();
+    }
+
+    public AppealAdminResponseDTO getById(Long id) {
+        return appealRepo.findById(id).map(this::toAdminDTO).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Appeal not found"));
+    }
+
     private AppealResponseDTO toDTO(Appeal appeal) {
         AppealResponseDTO dto = new AppealResponseDTO();
         dto.setId(appeal.getId());
+        dto.setReason(appeal.getReason());
+        dto.setAppealDate(appeal.getAppealDate());
+        dto.setResponse(appeal.getResponse());
+        dto.setResponseDate(appeal.getResponseDate());
+        dto.setResolved(appeal.isResolved());
+        dto.setApproved(appeal.isApproved());
+        return dto;
+    }
+
+    private AppealAdminResponseDTO toAdminDTO(Appeal appeal) {
+        AppealAdminResponseDTO dto = new AppealAdminResponseDTO();
+        dto.setId(appeal.getId());
+        dto.setApplicationId(appeal.getApplication() != null ? appeal.getApplication().getId() : null);
+        dto.setStepId(appeal.getStep() != null ? appeal.getStep().getId() : null);
         dto.setReason(appeal.getReason());
         dto.setAppealDate(appeal.getAppealDate());
         dto.setResponse(appeal.getResponse());

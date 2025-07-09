@@ -124,6 +124,34 @@ public class StepRegistrationServiceImpl implements StepRegistrationService {
         return stepRepo.save(step);
     }
 
+    @Override
+    public StepRegistration approveStep(Long userId, int stepNumber) {
+        CandidateApplication application = applicationRepo.findByUserId(userId).orElseThrow();
+        StepRegistration step = stepRepo.findByApplicationAndStepNumber(application, stepNumber)
+                .orElseThrow(() -> new StepRegistrationException("Step not found", null));
+        step.setStatus(StepStatus.VALIDATED);
+        step.setLastModifiedDate(LocalDateTime.now());
+        return stepRepo.save(step);
+    }
+
+    @Override
+    public StepRegistration rejectStep(Long userId, int stepNumber, String reason) {
+        CandidateApplication application = applicationRepo.findByUserId(userId).orElseThrow();
+        StepRegistration step = stepRepo.findByApplicationAndStepNumber(application, stepNumber)
+                .orElseThrow(() -> new StepRegistrationException("Step not found", null));
+        step.setStatus(StepStatus.REJECTED);
+        step.setLastModifiedDate(LocalDateTime.now());
+        // Ajout de la raison dans les données de l'étape (optionnel)
+        try {
+            Map<String, Object> data = objectMapper.readValue(step.getData(), Map.class);
+            data.put("rejectionReason", reason);
+            step.setData(objectMapper.writeValueAsString(data));
+        } catch (Exception e) {
+            // Si erreur, on ignore la raison mais on rejette quand même
+        }
+        return stepRepo.save(step);
+    }
+
     private CandidateApplication getOrCreateApplication(Long userId, boolean createIfAbsent) {
         return applicationRepo.findByUserId(userId).orElseGet(() -> {
             if (!createIfAbsent) throw new StepRegistrationException("Candidate application not found for userId: " + userId, null);

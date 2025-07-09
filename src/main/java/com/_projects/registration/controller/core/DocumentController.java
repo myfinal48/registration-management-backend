@@ -58,6 +58,13 @@ public class DocumentController {
         return ResponseEntity.ok(documentService.validate(id, status, comment));
     }
 
+    @PatchMapping("/{id}/reject")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<UploadedDocument> rejectDocument(@PathVariable Long id, @RequestParam String reason) {
+        UploadedDocument doc = documentService.validate(id, com._projects.registration.model.core.enums.DocumentStatus.REJECTED, reason);
+        return ResponseEntity.ok(doc);
+    }
+
     @GetMapping("/{id}/download")
     public ResponseEntity<Resource> downloadDocument(@PathVariable Long id) {
         UploadedDocument doc = documentService.getById(id);
