@@ -5,6 +5,7 @@ import com._projects.registration.dto.core.PaymentDTO;
 
 public interface PaymentService {
     String createPaymentSession(Long userId);
+    String createPaymentSession(Long userId, Long customAmount);
     void handlePaymentSuccess(String sessionId);
     boolean isPaymentCompleted(Long userId);
     PaymentDTO getPaymentByUserId(Long userId);

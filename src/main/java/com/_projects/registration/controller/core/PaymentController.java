@@ -52,6 +52,16 @@ public class PaymentController {
         return ResponseEntity.ok(paymentService.getPaymentByUserId(user.getId()));
     }
 
+    @PostMapping("/create-session/{amount}")
+    @Operation(summary = "Create payment session with custom amount", description = "Creates a Stripe payment session with specified amount")
+    @ApiResponse(responseCode = "200", description = "Payment session URL created successfully")
+    public ResponseEntity<String> createPaymentSessionWithAmount(
+            @PathVariable Long amount,
+            @Parameter(hidden = true) @AuthenticationPrincipal User user) {
+        String sessionUrl = paymentService.createPaymentSession(user.getId(), amount);
+        return ResponseEntity.ok(sessionUrl);
+    }
+
     @DeleteMapping("/current")
     @Operation(summary = "Delete current user's payment", description = "Deletes payment session for the current user")
     @ApiResponse(responseCode = "200", description = "Payment deleted successfully")
