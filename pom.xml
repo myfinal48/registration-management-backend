@@ -28,6 +28,7 @@
 	</scm>
 	<properties>
 		<java.version>21</java.version>
+		<stripe.version>24.16.0</stripe.version>
 	</properties>
 	<dependencies>
 		<dependency>
@@ -150,7 +151,7 @@
 		<dependency>
 			<groupId>com.stripe</groupId>
 			<artifactId>stripe-java</artifactId>
-			<version>24.16.0</version>
+			<version>${stripe.version}</version>
 		</dependency>
 
 	</dependencies>

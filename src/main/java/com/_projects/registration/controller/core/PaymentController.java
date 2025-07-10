@@ -12,6 +12,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 import com._projects.registration.model.security.User;
+import jakarta.validation.constraints.Min;
 
 @RestController
 @RequestMapping("${api.prefix}/payment")
@@ -56,7 +57,7 @@ public class PaymentController {
     @Operation(summary = "Create payment session with custom amount", description = "Creates a Stripe payment session with specified amount")
     @ApiResponse(responseCode = "200", description = "Payment session URL created successfully")
     public ResponseEntity<String> createPaymentSessionWithAmount(
-            @PathVariable Long amount,
+            @PathVariable @Min(5000) Long amount,
             @Parameter(hidden = true) @AuthenticationPrincipal User user) {
         String sessionUrl = paymentService.createPaymentSession(user.getId(), amount);
         return ResponseEntity.ok(sessionUrl);
