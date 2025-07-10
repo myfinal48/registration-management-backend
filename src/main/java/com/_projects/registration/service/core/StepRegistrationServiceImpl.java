@@ -1,18 +1,25 @@
 package com._projects.registration.service.core;
 
+import com._projects.registration.dto.audit.AuditLogRequestDTO;
 import com._projects.registration.dto.core.RegistrationFormDTO;
+import com._projects.registration.dto.core.SubmissionStatusDTO;
+import com._projects.registration.exceptions.ApiException;
+import com._projects.registration.model.audit.ActionType;
 import com._projects.registration.model.core.CandidateApplication;
 import com._projects.registration.model.core.StepRegistration;
+import com._projects.registration.model.core.enums.DocumentStatus;
 import com._projects.registration.model.core.enums.StepStatus;
 import com._projects.registration.model.core.enums.ApplicationStatus;
 import com._projects.registration.repository.core.CandidateApplicationRepository;
 import com._projects.registration.repository.core.StepRegistrationRepository;
 import com._projects.registration.repository.security.UserRepository;
+import com._projects.registration.service.audit.AuditLogService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import com._projects.registration.exceptions.StepRegistrationException;
 import com._projects.registration.exceptions.StepModificationNotAllowedException;
@@ -29,6 +36,9 @@ public class StepRegistrationServiceImpl implements StepRegistrationService {
     private final CandidateApplicationRepository applicationRepo;
     private final UserRepository userRepo;
     private final ObjectMapper objectMapper;
+    private final PaymentService paymentService;
+    private final DocumentService documentService;
+    private final AuditLogService auditLogService;
 
     @Override
     public StepRegistration saveOrUpdateStep(Long userId, int stepNumber, Map<String, Object> data) {
@@ -122,6 +132,82 @@ public class StepRegistrationServiceImpl implements StepRegistrationService {
             throw new StepRegistrationException("JSON serialization error", e);
         }
         return stepRepo.save(step);
+    }
+
+    @Override
+    public boolean isReadyForSubmission(Long userId) {
+        return getSubmissionStatus(userId).isReadyForSubmission();
+    }
+
+
+    @Override
+    public SubmissionStatusDTO getSubmissionStatus(Long userId) {
+        try {
+            CandidateApplication application = applicationRepo.findByUserId(userId)
+                    .orElse(null);
+
+            if (application == null) {
+                return new SubmissionStatusDTO(false, false, false, false, "No application found");
+            }
+
+            // Check all steps are validated
+            List<StepRegistration> steps = stepRepo.findByApplicationId(application.getId());
+            boolean allStepsValidated = steps.stream()
+                    .allMatch(step -> step.getStatus() == StepStatus.VALIDATED);
+
+            // Check all documents are approved
+            boolean allDocsApproved = documentService.getDocumentsByUser(userId)
+                    .stream()
+                    .allMatch(doc -> doc.getStatus() == DocumentStatus.APPROVED);
+
+            // Check payment is completed
+            boolean paymentCompleted = paymentService.isPaymentCompleted(userId);
+
+            boolean readyForSubmission = allStepsValidated && allDocsApproved && paymentCompleted;
+
+            String message = readyForSubmission ? "Ready for submission" :
+                    "Missing: " +
+                            (!allStepsValidated ? "steps validation " : "") +
+                            (!allDocsApproved ? "documents approval " : "") +
+                            (!paymentCompleted ? "payment completion" : "");
+
+            return new SubmissionStatusDTO(allStepsValidated, allDocsApproved, paymentCompleted, readyForSubmission, message);
+        } catch (Exception e) {
+            logger.error("Error checking submission status for userId: {}", userId, e);
+            return new SubmissionStatusDTO(false, false, false, false, "Error checking status");
+        }
+    }
+
+    @Override
+    public void submitApplication(Long userId) {
+        if (!isReadyForSubmission(userId)) {
+            throw new ApiException("Application not ready for submission. Ensure all steps are validated, documents approved, and payment completed.",
+                    HttpStatus.BAD_REQUEST, null);
+        }
+
+        CandidateApplication application = applicationRepo.findByUserId(userId)
+                .orElseThrow(() -> new ApiException("Application not found", HttpStatus.NOT_FOUND, null));
+
+        if (application.getApplicationStatus() == ApplicationStatus.SUBMITTED) {
+            throw new ApiException("Application already submitted", HttpStatus.CONFLICT, null);
+        }
+
+        // Update application status
+        application.setApplicationStatus(ApplicationStatus.SUBMITTED);
+        application.setSubmissionDate(LocalDateTime.now());
+        applicationRepo.save(application);
+
+        // Log the submission action
+        AuditLogRequestDTO auditLog = new AuditLogRequestDTO();
+        auditLog.setUserId(userId);
+        auditLog.setActionType(ActionType.APPLICATION_SUBMITTED);
+        auditLog.setTarget("APPLICATION");
+        auditLog.setTargetId(application.getId());
+        auditLog.setSuccess(true);
+        auditLog.setDetails("Application submitted successfully");
+        auditLogService.log(auditLog);
+
+        logger.info("Application submitted successfully for userId: {}", userId);
     }
 
     private CandidateApplication getOrCreateApplication(Long userId, boolean createIfAbsent) {

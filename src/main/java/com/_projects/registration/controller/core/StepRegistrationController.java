@@ -1,5 +1,6 @@
 package com._projects.registration.controller.core;
 
+import com._projects.registration.dto.core.SubmissionStatusDTO;
 import com._projects.registration.service.core.StepRegistrationService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -75,6 +76,23 @@ public class StepRegistrationController {
     public ResponseEntity<?> updateStep2(@Valid @RequestBody com._projects.registration.dto.core.Step2DTO dto, @AuthenticationPrincipal com._projects.registration.model.security.User user) {
         StepRegistration updated = service.updateStep(user.getId(), 2, objectMapper.convertValue(dto, java.util.Map.class));
         return ResponseEntity.ok(updated);
+    }
+    @GetMapping("/ready-for-submission")
+    public ResponseEntity<Boolean> isReadyForSubmission(@AuthenticationPrincipal User user) {
+        boolean ready = service.isReadyForSubmission(user.getId());
+        return ResponseEntity.ok(ready);
+    }
+
+    @GetMapping("/submission-status")
+    public ResponseEntity<SubmissionStatusDTO> getSubmissionStatus(@AuthenticationPrincipal User user) {
+        SubmissionStatusDTO status = service.getSubmissionStatus(user.getId());
+        return ResponseEntity.ok(status);
+    }
+
+    @PostMapping("/submit")
+    public ResponseEntity<String> submitApplication(@AuthenticationPrincipal User user) {
+        service.submitApplication(user.getId());
+        return ResponseEntity.ok("Application submitted successfully");
     }
 
 }
