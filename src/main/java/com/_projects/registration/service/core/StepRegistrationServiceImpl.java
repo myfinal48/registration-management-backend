@@ -32,6 +32,15 @@ public class StepRegistrationServiceImpl implements StepRegistrationService {
 
     @Override
     public StepRegistration saveOrUpdateStep(Long userId, int stepNumber, Map<String, Object> data) {
+        if (userId == null || userId <= 0) {
+            throw new StepRegistrationException("Invalid userId", null);
+        }
+        if (stepNumber <= 0) {
+            throw new StepRegistrationException("Invalid step number", null);
+        }
+        if (data == null) {
+            throw new StepRegistrationException("Step data cannot be null", null);
+        }
         if (!canModifyStep(userId, stepNumber)) {
             throw new StepModificationNotAllowedException(
                 "Step " + stepNumber + " cannot be updated because it is already validated/rejected or the application is approved/submitted");
@@ -53,6 +62,10 @@ public class StepRegistrationServiceImpl implements StepRegistrationService {
         } else {
             application = applicationRepo.findByUserId(userId).orElseThrow();
         }
+        // Authorization check: l'utilisateur doit être propriétaire de l'application
+        if (!application.getUser().getId().equals(userId)) {
+            throw new StepRegistrationException("User is not authorized to modify this application", null);
+        }
         StepRegistration step = stepRepo.findByApplicationAndStepNumber(application, stepNumber)
                 .orElse(new StepRegistration(stepNumber, application));
         step.setStatus(StepStatus.IN_PROGRESS);
@@ -67,52 +80,98 @@ public class StepRegistrationServiceImpl implements StepRegistrationService {
 
     @Override
     public StepRegistration getStepByUserAndNumber(Long userId, int stepNumber) {
+        if (userId == null || userId <= 0) {
+            throw new StepRegistrationException("Invalid userId", null);
+        }
+        if (stepNumber <= 0) {
+            throw new StepRegistrationException("Invalid step number", null);
+        }
         CandidateApplication application = getOrCreateApplication(userId, false);
+        // Authorization check
+        if (!application.getUser().getId().equals(userId)) {
+            throw new StepRegistrationException("User is not authorized to access this application", null);
+        }
         return stepRepo.findByApplicationAndStepNumber(application, stepNumber).orElse(null);
     }
 
     @Override
     public boolean checkAllStepsValidated(Long userId) {
+        if (userId == null || userId <= 0) {
+            throw new StepRegistrationException("Invalid userId", null);
+        }
         CandidateApplication application = getOrCreateApplication(userId, false);
+        if (!application.getUser().getId().equals(userId)) {
+            throw new StepRegistrationException("User is not authorized to access this application", null);
+        }
         List<StepRegistration> steps = stepRepo.findByApplicationId(application.getId());
         return steps.stream().allMatch(e -> e.getStatus() == StepStatus.VALIDATED);
     }
 
     @Override
     public List<StepStatus> getProgress(Long userId) {
+        if (userId == null || userId <= 0) {
+            throw new StepRegistrationException("Invalid userId", null);
+        }
         CandidateApplication application = getOrCreateApplication(userId, false);
+        if (!application.getUser().getId().equals(userId)) {
+            throw new StepRegistrationException("User is not authorized to access this application", null);
+        }
         List<StepRegistration> steps = stepRepo.findByApplicationId(application.getId());
         return steps.stream().map(StepRegistration::getStatus).toList();
     }
 
     @Override
     public void saveCompleteForm(Long userId, RegistrationFormDTO form) {
+        if (userId == null || userId <= 0) {
+            throw new StepRegistrationException("Invalid userId", null);
+        }
+        if (form == null) {
+            throw new StepRegistrationException("Registration form cannot be null", null);
+        }
         saveOrUpdateStep(userId, 1, objectMapper.convertValue(form.getPersonalInfo(), Map.class));
         saveOrUpdateStep(userId, 3, objectMapper.convertValue(form.getEducation(), Map.class));
     }
 
     @Override
     public boolean canModifyStep(Long userId, int stepNumber) {
+        if (userId == null || userId <= 0) {
+            throw new StepRegistrationException("Invalid userId", null);
+        }
+        if (stepNumber <= 0) {
+            throw new StepRegistrationException("Invalid step number", null);
+        }
         CandidateApplication application = applicationRepo.findByUserId(userId).orElse(null);
-
         if (application == null) return stepNumber == 1;
-
+        if (!application.getUser().getId().equals(userId)) {
+            throw new StepRegistrationException("User is not authorized to modify this application", null);
+        }
         if (application.getApplicationStatus() == ApplicationStatus.APPROVED ||
                 application.getApplicationStatus() == ApplicationStatus.SUBMITTED) {
             return false;
         }
-
         StepRegistration step = stepRepo.findByApplicationAndStepNumber(application, stepNumber).orElse(null);
         return step == null || (step.getStatus() != StepStatus.VALIDATED && step.getStatus() != StepStatus.REJECTED);
     }
 
     @Override
     public StepRegistration updateStep(Long userId, int stepNumber, Map<String, Object> data) {
+        if (userId == null || userId <= 0) {
+            throw new StepRegistrationException("Invalid userId", null);
+        }
+        if (stepNumber <= 0) {
+            throw new StepRegistrationException("Invalid step number", null);
+        }
+        if (data == null) {
+            throw new StepRegistrationException("Step data cannot be null", null);
+        }
         if (!canModifyStep(userId, stepNumber)) {
             throw new StepModificationNotAllowedException(
                 "Step " + stepNumber + " cannot be updated because it is already validated/rejected or the application is approved/submitted");
         }
         CandidateApplication application = applicationRepo.findByUserId(userId).orElseThrow();
+        if (!application.getUser().getId().equals(userId)) {
+            throw new StepRegistrationException("User is not authorized to modify this application", null);
+        }
         StepRegistration step = stepRepo.findByApplicationAndStepNumber(application, stepNumber)
                 .orElseThrow(() -> new StepRegistrationException("Step not found", null));
         step.setLastModifiedDate(LocalDateTime.now());
