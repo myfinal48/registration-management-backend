@@ -77,19 +77,6 @@ public class DocumentServiceImpl implements DocumentService {
     }
 
     @Override
-    public UploadedDocument validate(Long documentId, DocumentStatus status, String comment) {
-        UploadedDocument doc = docRepo.findById(documentId).orElseThrow();
-        doc.setStatus(status);
-        doc.setValidatedAt(java.time.LocalDateTime.now());
-        if (status == DocumentStatus.REJECTED) {
-            doc.setValidationComment(comment);
-        } else {
-            doc.setValidationComment(null);
-        }
-        return docRepo.save(doc);
-    }
-
-    @Override
     public UploadedDocument getById(Long id) {
         return docRepo.findById(id).orElseThrow();
     }

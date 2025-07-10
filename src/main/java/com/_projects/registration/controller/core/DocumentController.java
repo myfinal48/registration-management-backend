@@ -47,25 +47,6 @@ public class DocumentController {
         return ResponseEntity.ok(documentService.getDocumentsByUser(userId));
     }
 
-    @PatchMapping("/{id}/valider")
-    @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<UploadedDocument> validate(
-            @PathVariable Long id,
-            @RequestParam DocumentStatus status,
-            @RequestParam(required = false) String comment) {
-        if (status == DocumentStatus.REJECTED && (comment == null || comment.isBlank())) {
-            return ResponseEntity.badRequest().body(null);
-        }
-        return ResponseEntity.ok(documentService.validate(id, status, comment));
-    }
-
-    @PatchMapping("/{id}/reject")
-    @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<UploadedDocument> rejectDocument(@PathVariable Long id, @RequestParam String reason) {
-        UploadedDocument doc = documentService.validate(id, com._projects.registration.model.core.enums.DocumentStatus.REJECTED, reason);
-        return ResponseEntity.ok(doc);
-    }
-
     @GetMapping("/{id}/download")
     @PreAuthorize("hasAnyRole('ADMIN', 'AGENT', 'CANDIDATE')")
     public ResponseEntity<Resource> downloadDocument(@PathVariable Long id) {

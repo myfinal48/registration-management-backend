@@ -14,7 +14,4 @@ public interface StepRegistrationService {
     void saveCompleteForm(Long userId, RegistrationFormDTO form);
     boolean canModifyStep(Long userId, int stepNumber);
     StepRegistration updateStep(Long userId, int stepNumber, Map<String, Object> data);
-
-    StepRegistration approveStep(Long userId, int stepNumber);
-    StepRegistration rejectStep(Long userId, int stepNumber, String reason);
 }
