@@ -1,0 +1,12 @@
+package com._projects.registration.service.core;
+
+import com._projects.registration.model.core.Payment;
+import com._projects.registration.dto.core.PaymentDTO;
+
+public interface PaymentService {
+    String createPaymentSession(Long userId);
+    void handlePaymentSuccess(String sessionId);
+    boolean isPaymentCompleted(Long userId);
+    PaymentDTO getPaymentByUserId(Long userId);
+    void deletePaymentByUserId(Long userId);
+}

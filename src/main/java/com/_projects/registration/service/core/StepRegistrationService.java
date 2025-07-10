@@ -1,6 +1,7 @@
 package com._projects.registration.service.core;
 
 import com._projects.registration.dto.core.RegistrationFormDTO;
+import com._projects.registration.dto.core.SubmissionStatusDTO;
 import com._projects.registration.model.core.StepRegistration;
 import com._projects.registration.model.core.enums.StepStatus;
 import java.util.List;
@@ -14,4 +15,9 @@ public interface StepRegistrationService {
     void saveCompleteForm(Long userId, RegistrationFormDTO form);
     boolean canModifyStep(Long userId, int stepNumber);
     StepRegistration updateStep(Long userId, int stepNumber, Map<String, Object> data);
+    boolean isReadyForSubmission(Long userId);
+
+    void submitApplication(Long userId);
+
+    SubmissionStatusDTO getSubmissionStatus(Long userId);
 }
