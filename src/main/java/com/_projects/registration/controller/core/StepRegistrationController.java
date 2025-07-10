@@ -77,12 +77,6 @@ public class StepRegistrationController {
         StepRegistration updated = service.updateStep(user.getId(), 2, objectMapper.convertValue(dto, java.util.Map.class));
         return ResponseEntity.ok(updated);
     }
-    @GetMapping("/ready-for-submission")
-    public ResponseEntity<Boolean> isReadyForSubmission(@AuthenticationPrincipal User user) {
-        boolean ready = service.isReadyForSubmission(user.getId());
-        return ResponseEntity.ok(ready);
-    }
-
     @GetMapping("/submission-status")
     public ResponseEntity<SubmissionStatusDTO> getSubmissionStatus(@AuthenticationPrincipal User user) {
         SubmissionStatusDTO status = service.getSubmissionStatus(user.getId());
