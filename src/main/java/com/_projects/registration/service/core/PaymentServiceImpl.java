@@ -35,6 +35,10 @@ public class PaymentServiceImpl implements PaymentService {
 
     @Override
     public String createPaymentSession(Long userId) {
+        return createPaymentSession(userId, paymentAmount);
+    }
+
+    public String createPaymentSession(Long userId, Long customAmount) {
         Stripe.apiKey = stripeApiKey;
         
         CandidateApplication app = applicationRepo.findByUserId(userId)
@@ -49,6 +53,8 @@ public class PaymentServiceImpl implements PaymentService {
             throw new ApiException("Payment session already exists", HttpStatus.CONFLICT, null);
         }
         
+        Long finalAmount = customAmount != null ? customAmount : paymentAmount;
+        
         try {
             SessionCreateParams params = SessionCreateParams.builder()
                 .setMode(SessionCreateParams.Mode.PAYMENT)
@@ -58,7 +64,7 @@ public class PaymentServiceImpl implements PaymentService {
                     .setQuantity(1L)
                     .setPriceData(SessionCreateParams.LineItem.PriceData.builder()
                         .setCurrency(currency)
-                        .setUnitAmount(paymentAmount)
+                        .setUnitAmount(finalAmount)
                         .setProductData(SessionCreateParams.LineItem.PriceData.ProductData.builder()
                             .setName("Registration Fee")
                             .build())
@@ -71,7 +77,7 @@ public class PaymentServiceImpl implements PaymentService {
             Payment payment = new Payment();
             payment.setApplication(app);
             payment.setStripeSessionId(session.getId());
-            payment.setAmount(paymentAmount);
+            payment.setAmount(finalAmount);
             payment.setCurrency(currency);
             payment.setStatus("pending");
             payment.setCreatedDate(LocalDateTime.now());
