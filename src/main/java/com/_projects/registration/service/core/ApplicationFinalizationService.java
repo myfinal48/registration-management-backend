@@ -72,4 +72,17 @@ public class ApplicationFinalizationService {
 
         log.info("All steps reset to IN_PROGRESS for userId {}", userId);
     }
+
+    public List<CandidateApplication> getAllByStatus(String status) {
+        return applicationRepo.findByApplicationStatus(
+            com._projects.registration.model.core.enums.ApplicationStatus.valueOf(status));
+    }
+
+    public List<CandidateApplication> getAll() {
+        return applicationRepo.findAll();
+    }
+
+    public CandidateApplication getById(Long id) {
+        return applicationRepo.findById(id).orElse(null);
+    }
 } 
