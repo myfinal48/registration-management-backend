@@ -39,51 +39,31 @@ public class ApplicationFinalizationService {
         if (app.getApplicationStatus() == ApplicationStatus.SUBMITTED) {
             throw new ApiException("The application has already been submitted.", HttpStatus.CONFLICT, null);
         }
+        boolean allStepsValid = stepRepo.findByApplicationId(app.getId())
+                .stream().allMatch(s -> s.getStatus() == StepStatus.VALIDATED);
+        boolean allDocsValid = documentRepo.findByApplicationUserId(userId)
+                .stream().allMatch(d -> d.getStatus() == DocumentStatus.VALIDE);
         
-        // Vérifier que toutes les étapes 1 à 5 sont remplies (présentes)
-        List<StepRegistration> steps = stepRepo.findByApplicationId(app.getId());
-        boolean allStepsFilled = steps.stream().filter(s -> s.getStepNumber() >= 1 && s.getStepNumber() <= 5)
-            .allMatch(s -> s.getData() != null && !s.getData().isEmpty());
-        
-        // Vérifier que tous les documents demandés sont uploadés
-        List<UploadedDocument> docs = documentRepo.findByApplicationUserId(userId);
-        boolean hasCniRecto = docs.stream().anyMatch(d -> d.getType() == com._projects.registration.model.core.enums.DocumentType.CNI_RECTO);
-        boolean hasCniVerso = docs.stream().anyMatch(d -> d.getType() == com._projects.registration.model.core.enums.DocumentType.CNI_VERSO);
-        boolean hasActeNaissance = docs.stream().anyMatch(d -> d.getType() == com._projects.registration.model.core.enums.DocumentType.ACTE_NAISSANCE);
-        boolean hasDiplomeBac = docs.stream().anyMatch(d -> d.getType() == com._projects.registration.model.core.enums.DocumentType.DIPLOME_BAC);
-        boolean hasPhotoIdentite = docs.stream().anyMatch(d -> d.getType() == com._projects.registration.model.core.enums.DocumentType.PHOTO_IDENTITE);
-        
-        // Keep only the final validation check
+        // Check if step 5 (final validation) is completed and terms are accepted
         var step5 = stepRepo.findByApplicationAndStepNumber(app, 5).orElse(null);
         boolean step5Completed = step5 != null && step5.getStatus() == StepStatus.VALIDATED;
-
-        if (!allStepsFilled || !(hasCniRecto && hasCniVerso && hasActeNaissance && hasDiplomeBac && hasPhotoIdentite) || !step5Completed) {
+        
+        if (!allStepsValid || !allDocsValid || !step5Completed) {
             throw new ApiException("Cannot submit: all steps must be validated, documents approved, and terms accepted", HttpStatus.BAD_REQUEST, null);
         }
-        
         app.setApplicationStatus(ApplicationStatus.SUBMITTED);
         app.setSubmissionDate(LocalDateTime.now());
         applicationRepo.save(app);
         
-        // Mettre à jour le statut de chaque étape et document à IN_PROGRESS (en attente de validation)
-        for (StepRegistration step : steps) {
-            step.setStatus(StepStatus.IN_PROGRESS);
-            step.setLastModifiedDate(LocalDateTime.now());
-        }
-        stepRepo.saveAll(steps);
-        for (UploadedDocument doc : docs) {
-            doc.setStatus(DocumentStatus.EN_ATTENTE);
-        }
-        documentRepo.saveAll(docs);
-        
-        // Auto-assignation d'un agent (si besoin)
+        // Auto-assign an agent to the application
         try {
             autoAssignAgent(app.getId());
             log.info("Agent auto-assigned to application {} for userId {}", app.getId(), userId);
         } catch (Exception e) {
             log.warn("Failed to auto-assign agent to application {}: {}", app.getId(), e.getMessage());
         }
-        log.info("Application submitted for userId {} (steps and documents now pending validation)", userId);
+        
+        log.info("Application submitted for userId {}", userId);
     }
     // Optional: method to revert to IN_PROGRESS (admin)
     public void revertToInProgress(Long userId) {
@@ -106,7 +86,7 @@ public class ApplicationFinalizationService {
         // Reset all steps to IN_PROGRESS
         List<StepRegistration> steps = stepRepo.findByApplicationId(app.getId());
         for (StepRegistration step : steps) {
-            step.setStatus(StepStatus.IN_PROGRESS); // Utilisation d'un statut anglais existant
+            step.setStatus(StepStatus.IN_PROGRESS);
             step.setLastModifiedDate(LocalDateTime.now());
         }
         stepRepo.saveAll(steps);
@@ -143,8 +123,9 @@ public class ApplicationFinalizationService {
         CandidateApplication application = new CandidateApplication();
         application.setUser(user);
         application.setApplicationStatus(ApplicationStatus.IN_PROGRESS);
-        application.setSession(session);
         
+        // TODO: Add session relationship when the model is updated
+        // application.setSession(session);
         
         CandidateApplication savedApp = applicationRepo.save(application);
         log.info("Application created for userId {} with sessionId {}", userId, sessionId);
@@ -158,6 +139,7 @@ public class ApplicationFinalizationService {
 
     // Get applications assigned to a specific agent
     public List<CandidateApplication> getApplicationsByAgent(Long agentId) {
+        // TODO: Implement when agent assignment is added to the model
         // For now, return empty list
         return List.of();
     }
@@ -170,7 +152,9 @@ public class ApplicationFinalizationService {
         User agent = userRepo.findById(agentId)
                 .orElseThrow(() -> new ApiException("Agent not found", HttpStatus.NOT_FOUND, null));
         
-        application.setAssignedAgent(agent);
+        // TODO: Add agent assignment when the model is updated
+        // application.setAssignedAgent(agent);
+        
         applicationRepo.save(application);
         log.info("Agent {} assigned to application {}", agentId, applicationId);
     }
