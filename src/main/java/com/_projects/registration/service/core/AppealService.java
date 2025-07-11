@@ -15,6 +15,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 import java.time.LocalDateTime;
+import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -77,6 +78,13 @@ public class AppealService {
 
     public AppealAdminResponseDTO getById(Long id) {
         return appealRepo.findById(id).map(this::toAdminDTO).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Appeal not found"));
+    }
+
+    // Get appeals for a specific candidate
+    public List<AppealResponseDTO> getAppealsByCandidate(Long userId) {
+        return appealRepo.findByApplicationUserId(userId).stream()
+                .map(this::toDTO)
+                .toList();
     }
 
     private AppealResponseDTO toDTO(Appeal appeal) {

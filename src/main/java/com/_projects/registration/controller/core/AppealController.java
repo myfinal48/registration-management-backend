@@ -52,4 +52,12 @@ public class AppealController {
     public ResponseEntity<?> getById(@PathVariable Long id) {
         return ResponseEntity.ok(appealService.getById(id));
     }
+
+    // GET /appeals/mine - Get candidate's own appeals
+    @GetMapping("/mine")
+    @PreAuthorize("hasRole('CANDIDATE')")
+    public ResponseEntity<?> getMyAppeals(@AuthenticationPrincipal com._projects.registration.model.security.User user) {
+        var appeals = appealService.getAppealsByCandidate(user.getId());
+        return ResponseEntity.ok(appeals);
+    }
 }

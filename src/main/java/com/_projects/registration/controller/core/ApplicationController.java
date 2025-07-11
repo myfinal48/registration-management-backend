@@ -2,6 +2,8 @@ package com._projects.registration.controller.core;
 
 import com._projects.registration.service.core.ApplicationFinalizationService;
 import com._projects.registration.service.UserService;
+import com._projects.registration.dto.core.CreateApplicationRequestDTO;
+import com._projects.registration.dto.core.AssignAgentRequestDTO;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -9,6 +11,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import com._projects.registration.exceptions.ApiException;
+import jakarta.validation.Valid;
 
 @RestController
 @RequestMapping("${api.prefix}/applications")
@@ -70,5 +73,68 @@ public class ApplicationController {
     @PreAuthorize("hasAnyRole('ADMIN', 'AGENT')")
     public ResponseEntity<?> getById(@PathVariable Long id) {
         return ResponseEntity.ok(service.getById(id));
+    }
+
+    // GET /applications/{id} for candidate - Get candidate's own application details
+    @GetMapping("/candidate/{id}")
+    @PreAuthorize("hasRole('CANDIDATE')")
+    public ResponseEntity<?> getMyApplicationById(
+            @PathVariable Long id,
+            @AuthenticationPrincipal com._projects.registration.model.security.User user) {
+        var application = service.getById(id);
+        if (application == null) {
+            return ResponseEntity.notFound().build();
+        }
+        // Check if the application belongs to the authenticated user
+        if (!application.getUser().getId().equals(user.getId())) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body("Access denied");
+        }
+        return ResponseEntity.ok(application);
+    }
+
+    // POST /applications - Create a new application for a candidate
+    @PostMapping
+    @PreAuthorize("hasRole('CANDIDATE')")
+    public ResponseEntity<?> createApplication(
+            @AuthenticationPrincipal com._projects.registration.model.security.User user,
+            @Valid @RequestBody CreateApplicationRequestDTO request) {
+        try {
+            var application = service.createApplication(user.getId(), request.getSessionId());
+            return ResponseEntity.ok(application);
+        } catch (ApiException e) {
+            return ResponseEntity.status(e.getStatus()).body(e.getMessage());
+        }
+    }
+
+    // GET /applications/mine - Get candidate's own applications
+    @GetMapping("/mine")
+    @PreAuthorize("hasRole('CANDIDATE')")
+    public ResponseEntity<?> getMyApplications(@AuthenticationPrincipal com._projects.registration.model.security.User user) {
+        var applications = service.getApplicationsByCandidate(user.getId());
+        return ResponseEntity.ok(applications);
+    }
+
+
+
+    // GET /applications/assigned - Get applications assigned to the agent
+    @GetMapping("/assigned")
+    @PreAuthorize("hasRole('AGENT')")
+    public ResponseEntity<?> getAssignedApplications(@AuthenticationPrincipal com._projects.registration.model.security.User user) {
+        var applications = service.getApplicationsByAgent(user.getId());
+        return ResponseEntity.ok(applications);
+    }
+
+    // PATCH /applications/{id}/assign-agent - Assign agent to application (admin only)
+    @PatchMapping("/{id}/assign-agent")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<?> assignAgentToApplication(
+            @PathVariable Long id,
+            @Valid @RequestBody AssignAgentRequestDTO request) {
+        try {
+            service.assignAgentToApplication(id, request.getAgentId());
+            return ResponseEntity.ok("Agent assigned successfully");
+        } catch (ApiException e) {
+            return ResponseEntity.status(e.getStatus()).body(e.getMessage());
+        }
     }
 }

@@ -6,4 +6,5 @@ import java.util.List;
 
 public interface AppealRepository extends JpaRepository<Appeal, Long> {
     List<Appeal> findByApplicationId(Long applicationId);
+    List<Appeal> findByApplicationUserId(Long userId);
 } 

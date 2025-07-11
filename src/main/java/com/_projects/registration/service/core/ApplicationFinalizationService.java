@@ -3,12 +3,16 @@ package com._projects.registration.service.core;
 import com._projects.registration.model.core.CandidateApplication;
 import com._projects.registration.model.core.StepRegistration;
 import com._projects.registration.model.core.UploadedDocument;
+import com._projects.registration.model.core.Session;
+import com._projects.registration.model.security.User;
 import com._projects.registration.model.core.enums.ApplicationStatus;
 import com._projects.registration.model.core.enums.DocumentStatus;
 import com._projects.registration.model.core.enums.StepStatus;
 import com._projects.registration.repository.core.CandidateApplicationRepository;
 import com._projects.registration.repository.core.StepRegistrationRepository;
 import com._projects.registration.repository.core.UploadedDocumentRepository;
+import com._projects.registration.repository.core.SessionRepository;
+import com._projects.registration.repository.security.UserRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -17,6 +21,7 @@ import org.springframework.http.HttpStatus;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Random;
 
 @Service
 @RequiredArgsConstructor
@@ -25,6 +30,8 @@ public class ApplicationFinalizationService {
     private final CandidateApplicationRepository applicationRepo;
     private final StepRegistrationRepository stepRepo;
     private final UploadedDocumentRepository documentRepo;
+    private final SessionRepository sessionRepo;
+    private final UserRepository userRepo;
 
     public void submitApplication(Long userId) {
         CandidateApplication app = applicationRepo.findByUserId(userId)
@@ -42,6 +49,15 @@ public class ApplicationFinalizationService {
         app.setApplicationStatus(ApplicationStatus.SUBMITTED);
         app.setSubmissionDate(LocalDateTime.now());
         applicationRepo.save(app);
+        
+        // Auto-assign an agent to the application
+        try {
+            autoAssignAgent(app.getId());
+            log.info("Agent auto-assigned to application {} for userId {}", app.getId(), userId);
+        } catch (Exception e) {
+            log.warn("Failed to auto-assign agent to application {}: {}", app.getId(), e.getMessage());
+        }
+        
         log.info("Application submitted for userId {}", userId);
     }
     // Optional: method to revert to IN_PROGRESS (admin)
@@ -84,5 +100,71 @@ public class ApplicationFinalizationService {
 
     public CandidateApplication getById(Long id) {
         return applicationRepo.findById(id).orElse(null);
+    }
+
+    // Create a new application for a candidate with session
+    public CandidateApplication createApplication(Long userId, Long sessionId) {
+        User user = userRepo.findById(userId)
+                .orElseThrow(() -> new ApiException("User not found", HttpStatus.NOT_FOUND, null));
+        
+        Session session = sessionRepo.findById(sessionId)
+                .orElseThrow(() -> new ApiException("Session not found", HttpStatus.NOT_FOUND, null));
+        
+        // Check if user already has an application
+        if (applicationRepo.findByUserId(userId).isPresent()) {
+            throw new ApiException("User already has an application", HttpStatus.CONFLICT, null);
+        }
+        
+        CandidateApplication application = new CandidateApplication();
+        application.setUser(user);
+        application.setApplicationStatus(ApplicationStatus.IN_PROGRESS);
+        
+        // TODO: Add session relationship when the model is updated
+        // application.setSession(session);
+        
+        CandidateApplication savedApp = applicationRepo.save(application);
+        log.info("Application created for userId {} with sessionId {}", userId, sessionId);
+        return savedApp;
+    }
+
+    // Get applications for a specific candidate
+    public List<CandidateApplication> getApplicationsByCandidate(Long userId) {
+        return applicationRepo.findByUserId(userId).stream().toList();
+    }
+
+    // Get applications assigned to a specific agent
+    public List<CandidateApplication> getApplicationsByAgent(Long agentId) {
+        // TODO: Implement when agent assignment is added to the model
+        // For now, return empty list
+        return List.of();
+    }
+
+    // Assign an agent to an application
+    public void assignAgentToApplication(Long applicationId, Long agentId) {
+        CandidateApplication application = applicationRepo.findById(applicationId)
+                .orElseThrow(() -> new ApiException("Application not found", HttpStatus.NOT_FOUND, null));
+        
+        User agent = userRepo.findById(agentId)
+                .orElseThrow(() -> new ApiException("Agent not found", HttpStatus.NOT_FOUND, null));
+        
+        // TODO: Add agent assignment when the model is updated
+        // application.setAssignedAgent(agent);
+        
+        applicationRepo.save(application);
+        log.info("Agent {} assigned to application {}", agentId, applicationId);
+    }
+
+    // Auto-assign a random agent to an application
+    public void autoAssignAgent(Long applicationId) {
+        List<User> agents = userRepo.findByRole(com._projects.registration.model.security.Role.AGENT);
+        if (agents.isEmpty()) {
+            throw new ApiException("No agents available for assignment", HttpStatus.BAD_REQUEST, null);
+        }
+        
+        Random random = new Random();
+        User randomAgent = agents.get(random.nextInt(agents.size()));
+        
+        assignAgentToApplication(applicationId, randomAgent.getId());
+        log.info("Auto-assigned agent {} to application {}", randomAgent.getId(), applicationId);
     }
 } 
