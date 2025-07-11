@@ -16,12 +16,11 @@ import com._projects.registration.model.security.User;
 import org.springframework.core.io.Resource;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
-import org.springframework.security.access.prepost.PreAuthorize;
 
 import java.util.List;
 
 @RestController
-@RequestMapping("${api.prefix}/documents")
+@RequestMapping("/documents")
 @RequiredArgsConstructor
 public class DocumentController {
 
@@ -41,14 +40,20 @@ public class DocumentController {
     }
 
     @GetMapping("/user")
-    @PreAuthorize("hasAnyRole('ADMIN', 'AGENT', 'CANDIDATE')")
     public ResponseEntity<List<UploadedDocument>> getUserDocuments(@AuthenticationPrincipal User user) {
         Long userId = user.getId();
         return ResponseEntity.ok(documentService.getDocumentsByUser(userId));
     }
 
+    @PatchMapping("/{id}/valider")
+    public ResponseEntity<UploadedDocument> validate(
+            @PathVariable Long id,
+            @RequestParam DocumentStatus status,
+            @RequestParam(required = false) String comment) {
+        return ResponseEntity.ok(documentService.validate(id, status, comment));
+    }
+
     @GetMapping("/{id}/download")
-    @PreAuthorize("hasAnyRole('ADMIN', 'AGENT', 'CANDIDATE')")
     public ResponseEntity<Resource> downloadDocument(@PathVariable Long id) {
         UploadedDocument doc = documentService.getById(id);
         Resource file = fileStorageService.getFileAsResource(doc.getFilePath());
@@ -61,12 +66,12 @@ public class DocumentController {
     @DeleteMapping("/{id}")
     public ResponseEntity<?> deleteDocument(@PathVariable Long id, @AuthenticationPrincipal User user) {
         UploadedDocument doc = documentService.getById(id);
-        if (doc.getStatus() == com._projects.registration.model.core.enums.DocumentStatus.PENDING ||
-                doc.getStatus() == com._projects.registration.model.core.enums.DocumentStatus.REJECTED) {
+        if (doc.getStatus() == com._projects.registration.model.core.enums.DocumentStatus.EN_ATTENTE ||
+                doc.getStatus() == com._projects.registration.model.core.enums.DocumentStatus.REFUSE) {
             documentService.delete(id);
             return ResponseEntity.noContent().build();
         } else {
-            return ResponseEntity.status(403).body("A validated document cannot be deleted.");
+            return ResponseEntity.status(403).body("Le document validé ne peut pas être supprimé.");
         }
     }
 }

@@ -10,6 +10,8 @@ import java.util.List;
 public interface DocumentService {
     UploadedDocument upload(MultipartFile file, DocumentType type, Long userId);
     List<UploadedDocument> getDocumentsByUser(Long userId);
+    UploadedDocument validate(Long documentId, DocumentStatus status, String comment);
+
     UploadedDocument getById(Long id);
     void delete(Long id);
 }

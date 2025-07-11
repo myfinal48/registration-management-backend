@@ -10,7 +10,6 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.io.InputStreamResource;
 import java.io.InputStream;
-import org.apache.commons.io.FilenameUtils;
 
 
 @Service
@@ -27,10 +26,7 @@ public class FileStorageService {
 
     public String saveFile(MultipartFile file, Long userId, String documentType) {
         try {
-            String originalName = file.getOriginalFilename();
-            String safeName = FilenameUtils.getName(originalName).replaceAll("[^a-zA-Z0-9._-]", "_");
-            if (safeName.length() > 100) safeName = safeName.substring(safeName.length() - 100);
-            String cleanFileName = documentType + "/user_" + userId + "/" + System.currentTimeMillis() + "_" + safeName;
+            String cleanFileName = documentType + "/user_" + userId + "/" + System.currentTimeMillis() + "_" + file.getOriginalFilename();
             minioClient.putObject(
                     PutObjectArgs.builder()
                             .bucket(bucketName)

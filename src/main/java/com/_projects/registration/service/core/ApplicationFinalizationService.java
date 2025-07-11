@@ -17,9 +17,6 @@ import org.springframework.http.HttpStatus;
 
 import java.time.LocalDateTime;
 import java.util.List;
-import com._projects.registration.dto.core.CandidateApplicationResponseDTO;
-import com._projects.registration.dto.core.MajorDTO;
-import com._projects.registration.dto.core.StepStatusDTO;
 
 @Service
 @RequiredArgsConstructor
@@ -38,7 +35,7 @@ public class ApplicationFinalizationService {
         boolean allStepsValid = stepRepo.findByApplicationId(app.getId())
                 .stream().allMatch(s -> s.getStatus() == StepStatus.VALIDATED);
         boolean allDocsValid = documentRepo.findByApplicationUserId(userId)
-                .stream().allMatch(d -> d.getStatus() == DocumentStatus.APPROVED);
+                .stream().allMatch(d -> d.getStatus() == DocumentStatus.VALIDE);
         if (!allStepsValid || !allDocsValid) {
             throw new ApiException("Cannot submit: steps or documents not validated", HttpStatus.BAD_REQUEST, null);
         }
@@ -74,53 +71,5 @@ public class ApplicationFinalizationService {
         stepRepo.saveAll(steps);
 
         log.info("All steps reset to IN_PROGRESS for userId {}", userId);
-    }
-
-    public java.util.List<CandidateApplicationResponseDTO> getAll() {
-        return applicationRepo.findAll().stream().map(this::toDTO).toList();
-    }
-
-    public java.util.List<CandidateApplicationResponseDTO> getAllByStatus(String status) {
-        com._projects.registration.model.core.enums.ApplicationStatus appStatus = com._projects.registration.model.core.enums.ApplicationStatus.valueOf(status);
-        return applicationRepo.findByApplicationStatus(appStatus).stream().map(this::toDTO).toList();
-    }
-
-    public CandidateApplicationResponseDTO getById(Long id) {
-        return applicationRepo.findById(id).map(this::toDTO).orElseThrow(() -> new RuntimeException("Application not found"));
-    }
-
-    private CandidateApplicationResponseDTO toDTO(CandidateApplication app) {
-        CandidateApplicationResponseDTO dto = new CandidateApplicationResponseDTO();
-        dto.setId(app.getId());
-        dto.setUserId(app.getUser() != null ? app.getUser().getId() : null);
-        dto.setUserEmail(app.getUser() != null ? app.getUser().getEmail() : null);
-        dto.setApplicationStatus(app.getApplicationStatus().name());
-        dto.setSubmissionDate(app.getSubmissionDate());
-        if (app.getPrimaryMajor() != null) {
-            MajorDTO majorDTO = new MajorDTO();
-            majorDTO.setId(app.getPrimaryMajor().getId());
-            majorDTO.setName(app.getPrimaryMajor().getName());
-            majorDTO.setCode(app.getPrimaryMajor().getCode());
-            majorDTO.setDescription(app.getPrimaryMajor().getDescription());
-            dto.setPrimaryMajor(majorDTO);
-        }
-        if (app.getSecondaryMajor() != null) {
-            MajorDTO majorDTO = new MajorDTO();
-            majorDTO.setId(app.getSecondaryMajor().getId());
-            majorDTO.setName(app.getSecondaryMajor().getName());
-            majorDTO.setCode(app.getSecondaryMajor().getCode());
-            majorDTO.setDescription(app.getSecondaryMajor().getDescription());
-            dto.setSecondaryMajor(majorDTO);
-        }
-        if (app.getSteps() != null) {
-            dto.setSteps(app.getSteps().stream().map(s -> {
-                StepStatusDTO sDto = new StepStatusDTO();
-                sDto.setStepNumber(s.getStepNumber());
-                sDto.setStatus(s.getStatus() != null ? s.getStatus().name() : null);
-                sDto.setLastModifiedDate(s.getLastModifiedDate());
-                return sDto;
-            }).toList());
-        }
-        return dto;
     }
 } 
