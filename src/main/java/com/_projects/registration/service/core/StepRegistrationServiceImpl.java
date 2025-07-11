@@ -39,6 +39,7 @@ public class StepRegistrationServiceImpl implements StepRegistrationService {
     private final PaymentService paymentService;
     private final DocumentService documentService;
     private final AuditLogService auditLogService;
+    private final StepValidationService stepValidationService;
 
     @Override
     public StepRegistration saveOrUpdateStep(Long userId, int stepNumber, Map<String, Object> data) {
@@ -190,7 +191,14 @@ public class StepRegistrationServiceImpl implements StepRegistrationService {
         } catch (JsonProcessingException e) {
             throw new StepRegistrationException("JSON serialization error", e);
         }
-        return stepRepo.save(step);
+        StepRegistration savedStep = stepRepo.save(step);
+        
+        // Auto-validate step 5 if this is step 5 and conditions are met
+        if (stepNumber == 5) {
+            stepValidationService.autoValidateStep5(userId);
+        }
+        
+        return savedStep;
     }
 
     @Override
@@ -216,7 +224,7 @@ public class StepRegistrationServiceImpl implements StepRegistrationService {
             // Check all documents are approved
             boolean allDocsApproved = documentService.getDocumentsByUser(userId)
                     .stream()
-                    .allMatch(doc -> doc.getStatus() == DocumentStatus.APPROVED);
+                    .allMatch(doc -> doc.getStatus() == DocumentStatus.VALIDE);
 
             // Check payment is completed
             boolean paymentCompleted = paymentService.isPaymentCompleted(userId);

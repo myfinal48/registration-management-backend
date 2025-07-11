@@ -17,7 +17,11 @@
 
 ### Remplissage et soumission
 - ✅ **POST /steps/{stepNumber}** - Remplissage des 5 étapes du dossier
-  - Étapes 1, 2, 3, 4, 5 implémentées
+  - **Étape 1** : Informations personnelles (nom, prénom, genre, date de naissance, nationalité)
+  - **Étape 2** : Coordonnées (téléphone, email, adresse)
+  - **Étape 3** : Formation (école précédente, niveau d'éducation, diplôme)
+  - **Étape 4** : Choix de formation (filières, motivation)
+  - **Étape 5** : Validation finale (documents, paiement, acceptation des conditions)
   - Endpoints: `StepRegistrationController.saveStep1()`, `saveStep2()`, `saveStep3()`, `saveStep4()`, `saveStep5()`
 
 - ✅ **POST /application/submit** - Soumission du dossier
@@ -60,10 +64,16 @@
 ### AppealService
 - ✅ `getAppealsByCandidate(Long userId)` - Recours du candidat
 
+### StepValidationService (nouveau)
+- ✅ `autoValidateStep5(Long userId)` - Validation automatique de l'étape 5
+- ✅ `isReadyForSubmission(Long userId)` - Vérification de la préparation à la soumission
+
 ## 📋 DTOs créés
 
 - ✅ `CreateApplicationRequestDTO` - Pour la création de candidature
 - ✅ `AssignAgentRequestDTO` - Pour l'affectation d'agent
+- ✅ `Step4DTO` - Choix de formation (filières, motivation)
+- ✅ `Step5DTO` - Validation finale (documents, paiement, conditions)
 
 ## 📋 Repositories étendus
 
@@ -78,6 +88,19 @@
 2. **Implémentation complète** - Une fois les relations ajoutées :
    - Compléter `getApplicationsByAgent()` dans `ApplicationFinalizationService`
    - Compléter `assignAgentToApplication()` dans `ApplicationFinalizationService`
+
+## 🎯 Fonctionnalités avancées ajoutées
+
+### Validation automatique de l'étape 5
+- ✅ **Validation conditionnelle** : L'étape 5 se valide automatiquement quand :
+  - Tous les documents sont uploadés et validés
+  - Le paiement est effectué
+  - Les conditions générales sont acceptées
+- ✅ **Dévalidation automatique** : L'étape 5 repasse en "IN_PROGRESS" si les conditions ne sont plus remplies
+
+### Contrôles de soumission renforcés
+- ✅ **Vérification complète** : La soumission vérifie maintenant l'étape 5 en plus des autres étapes
+- ✅ **Messages d'erreur détaillés** : Indication précise des éléments manquants
 
 ## 🎯 Endpoints complets implémentés
 
