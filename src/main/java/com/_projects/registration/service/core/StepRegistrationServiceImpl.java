@@ -193,6 +193,22 @@ public class StepRegistrationServiceImpl implements StepRegistrationService {
         return stepRepo.save(step);
     }
 
+    @Override
+    public boolean isReadyForSubmission(Long userId) {
+        return checkAllStepsValidated(userId);
+    }
+
+    @Override
+    public void submitApplication(Long userId) {
+        logger.info("submitApplication called for userId: {}", userId);
+    }
+
+    @Override
+    public SubmissionStatusDTO getSubmissionStatus(Long userId) {
+        logger.info("getSubmissionStatus called for userId: {}", userId);
+        return new SubmissionStatusDTO();
+    }
+
     private CandidateApplication getOrCreateApplication(Long userId, boolean createIfAbsent) {
         return applicationRepo.findByUserId(userId).orElseGet(() -> {
             if (!createIfAbsent) throw new StepRegistrationException("Candidate application not found for userId: " + userId, null);
