@@ -195,18 +195,78 @@ public class StepRegistrationServiceImpl implements StepRegistrationService {
 
     @Override
     public boolean isReadyForSubmission(Long userId) {
-        return checkAllStepsValidated(userId);
-    }
-
-    @Override
-    public void submitApplication(Long userId) {
-        logger.info("submitApplication called for userId: {}", userId);
+        return getSubmissionStatus(userId).isReadyForSubmission();
     }
 
     @Override
     public SubmissionStatusDTO getSubmissionStatus(Long userId) {
-        logger.info("getSubmissionStatus called for userId: {}", userId);
-        return new SubmissionStatusDTO();
+        try {
+            CandidateApplication application = applicationRepo.findByUserId(userId)
+                    .orElse(null);
+
+            if (application == null) {
+                return new SubmissionStatusDTO(false, false, false, false, "No application found");
+            }
+
+            // Check all steps are validated
+            List<StepRegistration> steps = stepRepo.findByApplicationId(application.getId());
+            boolean allStepsValidated = steps.stream()
+                    .allMatch(step -> step.getStatus() == StepStatus.VALIDATED);
+
+            // Check all documents are approved
+            boolean allDocsApproved = documentService.getDocumentsByUser(userId)
+                    .stream()
+                    .allMatch(doc -> doc.getStatus() == DocumentStatus.APPROVED);
+
+            // Check payment is completed
+            boolean paymentCompleted = paymentService.isPaymentCompleted(userId);
+
+            boolean readyForSubmission = allStepsValidated && allDocsApproved && paymentCompleted;
+
+            String message = readyForSubmission ? "Ready for submission" :
+                    "Missing: " +
+                            (!allStepsValidated ? "steps validation " : "") +
+                            (!allDocsApproved ? "documents approval " : "") +
+                            (!paymentCompleted ? "payment completion" : "");
+
+            return new SubmissionStatusDTO(allStepsValidated, allDocsApproved, paymentCompleted, readyForSubmission, message);
+        } catch (Exception e) {
+            logger.error("Error checking submission status for userId: {}", userId, e);
+            return new SubmissionStatusDTO(false, false, false, false, "Error checking status");
+        }
+    }
+
+    @Override
+    public void submitApplication(Long userId) {
+        if (!isReadyForSubmission(userId)) {
+            throw new ApiException("Application not ready for submission. Ensure all steps are validated, documents approved, and payment completed.",
+                    HttpStatus.BAD_REQUEST, null);
+        }
+
+        CandidateApplication application = applicationRepo.findByUserId(userId)
+                .orElseThrow(() -> new ApiException("Application not found", HttpStatus.NOT_FOUND, null));
+
+        if (application.getApplicationStatus() == ApplicationStatus.SUBMITTED) {
+            throw new ApiException("Application already submitted", HttpStatus.CONFLICT, null);
+        }
+
+        // Update application status
+        application.setApplicationStatus(ApplicationStatus.SUBMITTED);
+        application.setSubmissionDate(LocalDateTime.now());
+        applicationRepo.save(application);
+
+        // Log the submission action
+        AuditLogRequestDTO auditLog = new AuditLogRequestDTO();
+        auditLog.setUserId(userId);
+        auditLog.setActionType(ActionType.APPLICATION_SUBMITTED);
+        auditLog.setTarget("APPLICATION");
+        auditLog.setTargetId(application.getId());
+        auditLog.setSuccess(true);
+        auditLog.setDetails("Application submitted successfully");
+        auditLogService.log(auditLog);
+
+        logger.info("Application submitted successfully for userId: {}", userId);
+
     }
 
     private CandidateApplication getOrCreateApplication(Long userId, boolean createIfAbsent) {
