@@ -39,10 +39,12 @@ public class ApplicationFinalizationService {
         if (app.getApplicationStatus() == ApplicationStatus.SUBMITTED) {
             throw new ApiException("The application has already been submitted.", HttpStatus.CONFLICT, null);
         }
+        
         // Vérifier que toutes les étapes 1 à 5 sont remplies (présentes)
         List<StepRegistration> steps = stepRepo.findByApplicationId(app.getId());
         boolean allStepsFilled = steps.stream().filter(s -> s.getStepNumber() >= 1 && s.getStepNumber() <= 5)
             .allMatch(s -> s.getData() != null && !s.getData().isEmpty());
+        
         // Vérifier que tous les documents demandés sont uploadés
         List<UploadedDocument> docs = documentRepo.findByApplicationUserId(userId);
         boolean hasCniRecto = docs.stream().anyMatch(d -> d.getType() == com._projects.registration.model.core.enums.DocumentType.CNI_RECTO);
@@ -50,13 +52,19 @@ public class ApplicationFinalizationService {
         boolean hasActeNaissance = docs.stream().anyMatch(d -> d.getType() == com._projects.registration.model.core.enums.DocumentType.ACTE_NAISSANCE);
         boolean hasDiplomeBac = docs.stream().anyMatch(d -> d.getType() == com._projects.registration.model.core.enums.DocumentType.DIPLOME_BAC);
         boolean hasPhotoIdentite = docs.stream().anyMatch(d -> d.getType() == com._projects.registration.model.core.enums.DocumentType.PHOTO_IDENTITE);
-        // DIPLOME_SUP est optionnel
-        if (!(hasCniRecto && hasCniVerso && hasActeNaissance && hasDiplomeBac && hasPhotoIdentite)) {
-            throw new ApiException("Cannot submit: all required documents (CNI recto/verso, acte naissance, diplôme bac, photo identité) must be uploaded", HttpStatus.BAD_REQUEST, null);
+        
+        // Keep only the final validation check
+        var step5 = stepRepo.findByApplicationAndStepNumber(app, 5).orElse(null);
+        boolean step5Completed = step5 != null && step5.getStatus() == StepStatus.VALIDATED;
+
+        if (!allStepsFilled || !(hasCniRecto && hasCniVerso && hasActeNaissance && hasDiplomeBac && hasPhotoIdentite) || !step5Completed) {
+            throw new ApiException("Cannot submit: all steps must be validated, documents approved, and terms accepted", HttpStatus.BAD_REQUEST, null);
         }
+        
         app.setApplicationStatus(ApplicationStatus.SUBMITTED);
         app.setSubmissionDate(LocalDateTime.now());
         applicationRepo.save(app);
+        
         // Mettre à jour le statut de chaque étape et document à IN_PROGRESS (en attente de validation)
         for (StepRegistration step : steps) {
             step.setStatus(StepStatus.IN_PROGRESS);
@@ -67,6 +75,7 @@ public class ApplicationFinalizationService {
             doc.setStatus(DocumentStatus.EN_ATTENTE);
         }
         documentRepo.saveAll(docs);
+        
         // Auto-assignation d'un agent (si besoin)
         try {
             autoAssignAgent(app.getId());
