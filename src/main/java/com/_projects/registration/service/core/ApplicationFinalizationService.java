@@ -45,9 +45,14 @@ public class ApplicationFinalizationService {
             .allMatch(s -> s.getData() != null && !s.getData().isEmpty());
         // Vérifier que tous les documents demandés sont uploadés
         List<UploadedDocument> docs = documentRepo.findByApplicationUserId(userId);
-        boolean allDocsUploaded = !docs.isEmpty(); // À adapter si la liste des documents attendus est connue
-        if (!allStepsFilled || !allDocsUploaded) {
-            throw new ApiException("Cannot submit: all steps must be filled and all documents uploaded", HttpStatus.BAD_REQUEST, null);
+        boolean hasCniRecto = docs.stream().anyMatch(d -> d.getType() == com._projects.registration.model.core.enums.DocumentType.CNI_RECTO);
+        boolean hasCniVerso = docs.stream().anyMatch(d -> d.getType() == com._projects.registration.model.core.enums.DocumentType.CNI_VERSO);
+        boolean hasActeNaissance = docs.stream().anyMatch(d -> d.getType() == com._projects.registration.model.core.enums.DocumentType.ACTE_NAISSANCE);
+        boolean hasDiplomeBac = docs.stream().anyMatch(d -> d.getType() == com._projects.registration.model.core.enums.DocumentType.DIPLOME_BAC);
+        boolean hasPhotoIdentite = docs.stream().anyMatch(d -> d.getType() == com._projects.registration.model.core.enums.DocumentType.PHOTO_IDENTITE);
+        // DIPLOME_SUP est optionnel
+        if (!(hasCniRecto && hasCniVerso && hasActeNaissance && hasDiplomeBac && hasPhotoIdentite)) {
+            throw new ApiException("Cannot submit: all required documents (CNI recto/verso, acte naissance, diplôme bac, photo identité) must be uploaded", HttpStatus.BAD_REQUEST, null);
         }
         app.setApplicationStatus(ApplicationStatus.SUBMITTED);
         app.setSubmissionDate(LocalDateTime.now());
