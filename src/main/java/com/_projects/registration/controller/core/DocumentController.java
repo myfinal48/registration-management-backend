@@ -73,12 +73,15 @@ public class DocumentController {
         ByteArrayOutputStream baos = new ByteArrayOutputStream();
         try (ZipOutputStream zos = new ZipOutputStream(baos)) {
             for (var doc : docs) {
-                java.nio.file.Path path = java.nio.file.Paths.get(doc.getFilePath());
-                java.io.File file = path.toFile();
-                if (file.exists()) {
+                try {
+                    var resource = fileStorageService.getFileAsResource(doc.getFilePath());
                     zos.putNextEntry(new ZipEntry(doc.getFileName()));
-                    java.nio.file.Files.copy(file.toPath(), zos);
+                    var is = resource.getInputStream();
+                    is.transferTo(zos);
+                    is.close();
                     zos.closeEntry();
+                } catch (Exception e) {
+                    // Ignore missing or unreadable files
                 }
             }
         }
