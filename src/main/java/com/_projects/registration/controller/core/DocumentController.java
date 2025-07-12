@@ -18,6 +18,10 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 
 import java.util.List;
+import org.springframework.core.io.InputStreamResource;
+import java.io.ByteArrayOutputStream;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipOutputStream;
 
 @RestController
 @RequestMapping("/documents")
@@ -61,6 +65,28 @@ public class DocumentController {
                 .contentType(MediaType.parseMediaType(doc.getMimeType()))
                 .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + doc.getFileName() + "\"")
                 .body(file);
+    }
+
+    @GetMapping("/user/zip")
+    public ResponseEntity<InputStreamResource> downloadAllDocumentsAsZip(@AuthenticationPrincipal User user) throws Exception {
+        var docs = documentService.getDocumentsByUser(user.getId());
+        ByteArrayOutputStream baos = new ByteArrayOutputStream();
+        try (ZipOutputStream zos = new ZipOutputStream(baos)) {
+            for (var doc : docs) {
+                java.nio.file.Path path = java.nio.file.Paths.get(doc.getFilePath());
+                java.io.File file = path.toFile();
+                if (file.exists()) {
+                    zos.putNextEntry(new ZipEntry(doc.getFileName()));
+                    java.nio.file.Files.copy(file.toPath(), zos);
+                    zos.closeEntry();
+                }
+            }
+        }
+        InputStreamResource resource = new InputStreamResource(new java.io.ByteArrayInputStream(baos.toByteArray()));
+        return ResponseEntity.ok()
+                .header("Content-Disposition", "attachment; filename=documents.zip")
+                .contentType(org.springframework.http.MediaType.APPLICATION_OCTET_STREAM)
+                .body(resource);
     }
 
     @DeleteMapping("/{id}")
