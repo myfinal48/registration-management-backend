@@ -129,6 +129,7 @@ public class ApplicationFinalizationService {
         CandidateApplication application = new CandidateApplication();
         application.setUser(user);
         application.setApplicationStatus(ApplicationStatus.IN_PROGRESS);
+        application.setSession(session);
         
         
         CandidateApplication savedApp = applicationRepo.save(application);
@@ -155,6 +156,7 @@ public class ApplicationFinalizationService {
         User agent = userRepo.findById(agentId)
                 .orElseThrow(() -> new ApiException("Agent not found", HttpStatus.NOT_FOUND, null));
         
+        application.setAssignedAgent(agent);
         applicationRepo.save(application);
         log.info("Agent {} assigned to application {}", agentId, applicationId);
     }
