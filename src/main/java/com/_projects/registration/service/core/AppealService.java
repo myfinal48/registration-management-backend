@@ -4,6 +4,7 @@ import com._projects.registration.model.core.CandidateApplication;
 import com._projects.registration.model.core.enums.ApplicationStatus;
 import com._projects.registration.repository.core.CandidateApplicationRepository;
 import com._projects.registration.repository.core.AppealRepository;
+import com._projects.registration.repository.core.UploadedDocumentRepository;
 import com._projects.registration.model.core.Appeal;
 import com._projects.registration.dto.core.AppealResponseDTO;
 import com._projects.registration.dto.core.AppealAdminResponseDTO;
@@ -22,14 +23,37 @@ import java.util.List;
 public class AppealService {
     private final CandidateApplicationRepository applicationRepo;
     private final AppealRepository appealRepo;
+    private final UploadedDocumentRepository documentRepo;
     private static final Logger logger = LoggerFactory.getLogger(AppealService.class);
 
     @Transactional
     public AppealResponseDTO submitAppeal(Long userId, String reason, Long stepId, java.util.List<Long> documentIds) {
         CandidateApplication app = applicationRepo.findByUserId(userId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Application not found"));
-        if (app.getApplicationStatus() != ApplicationStatus.REJECTED) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Appeal is only allowed for rejected applications");
+        boolean canAppeal = false;
+        if (app.getApplicationStatus() == ApplicationStatus.REJECTED) {
+            canAppeal = true;
+        }
+        // Recours sur une étape rejetée
+        if (stepId != null) {
+            var step = app.getSteps().stream().filter(s -> s.getId().equals(stepId)).findFirst()
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Step not found for this application"));
+            if (step.getStatus() == com._projects.registration.model.core.enums.StepStatus.REJECTED) {
+                canAppeal = true;
+            }
+        }
+        // Recours sur un document rejeté
+        if (documentIds != null && !documentIds.isEmpty()) {
+            List<com._projects.registration.model.core.UploadedDocument> docs = documentRepo.findByApplicationUserId(userId);
+            boolean anyRejected = docs.stream()
+                .filter(d -> documentIds.contains(d.getId()))
+                .anyMatch(d -> d.getStatus() == com._projects.registration.model.core.enums.DocumentStatus.REFUSE);
+            if (anyRejected) {
+                canAppeal = true;
+            }
+        }
+        if (!canAppeal) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Appeal is only allowed for rejected application, step, or document");
         }
         boolean alreadyAppealed = app.getAppeals().stream().anyMatch(a -> !a.isResolved());
         if (alreadyAppealed) {
@@ -46,6 +70,7 @@ public class AppealService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Step not found for this application"));
             appeal.setStep(step);
         }
+        // TODO: lier les documents si besoin (selon le modèle)
         appealRepo.save(appeal);
         logger.info("Appeal submitted for application {} by user {}", app.getId(), userId);
         return toDTO(appeal);
