@@ -196,8 +196,7 @@ public class ApplicationFinalizationService {
                 stepRepo.save(step);
             }
         }
-        // Ne pas exiger tous les documents, la soumission est partielle selon le choix utilisateur
-        // Auto-assignation d'un agent (méthode robuste, round-robin)
+
         try {
             assignAgentRoundRobin(savedApp.getId());
             log.info("Agent auto-assigned to application {} for userId {}", savedApp.getId(), userId);
