@@ -27,17 +27,21 @@ public class SessionServiceImpl implements SessionService {
         return new Session(null, dto.getName(), dto.getYear(), dto.getStartDate(), dto.getEndDate(), dto.getRegistrationFee());
     }
 
+    private void validateSessionDatesAndOverlap(LocalDate startDate, LocalDate endDate, Long excludeSessionId) {
+        if (startDate != null && endDate != null && !startDate.isBefore(endDate)) {
+            throw new BadRequestException("Start date must be before end date");
+        }
+        if (sessionRepository.existsOverlappingSession(startDate, endDate, excludeSessionId)) {
+            throw new BadRequestException("There is already an active session during this period.");
+        }
+    }
+
     @Override
     public Session createSession(SessionDTO dto) {
         if (sessionRepository.existsByName(dto.getName())) {
             throw new BadRequestException("A session with this name already exists");
         }
-        if (dto.getStartDate() != null && dto.getEndDate() != null && !dto.getStartDate().isBefore(dto.getEndDate())) {
-            throw new BadRequestException("Start date must be before end date");
-        }
-        if (sessionRepository.existsOverlappingSession(dto.getStartDate(), dto.getEndDate(), null)) {
-            throw new BadRequestException("There is already an active session during this period.");
-        }
+        validateSessionDatesAndOverlap(dto.getStartDate(), dto.getEndDate(), null);
         if (dto.getRegistrationFee() == null) {
             dto.setRegistrationFee(0.0);
         }
@@ -106,12 +110,7 @@ public class SessionServiceImpl implements SessionService {
         if (sessionRepository.existsByNameAndIdNot(dto.getName(), id)) {
             throw new BadRequestException("A session with this name already exists");
         }
-        if (dto.getStartDate() != null && dto.getEndDate() != null && !dto.getStartDate().isBefore(dto.getEndDate())) {
-            throw new BadRequestException("Start date must be before end date");
-        }
-        if (sessionRepository.existsOverlappingSession(dto.getStartDate(), dto.getEndDate(), id)) {
-            throw new BadRequestException("There is already an active session during this period.");
-        }
+        validateSessionDatesAndOverlap(dto.getStartDate(), dto.getEndDate(), id);
         if (dto.getRegistrationFee() == null) {
             dto.setRegistrationFee(0.0);
         }
