@@ -18,7 +18,7 @@ public class SessionServiceImpl implements SessionService {
     private SessionRepository sessionRepository;
 
     private Session toEntity(SessionDTO dto) {
-        return new Session(null, dto.getName(), dto.getYear(), dto.getStartDate(), dto.getEndDate());
+        return new Session(null, dto.getName(), dto.getYear(), dto.getStartDate(), dto.getEndDate(), dto.getRegistrationFee());
     }
 
     @Override
@@ -28,6 +28,12 @@ public class SessionServiceImpl implements SessionService {
         }
         if (dto.getStartDate() != null && dto.getEndDate() != null && !dto.getStartDate().isBefore(dto.getEndDate())) {
             throw new BadRequestException("Start date must be before end date");
+        }
+        if (sessionRepository.existsOverlappingSession(dto.getStartDate(), dto.getEndDate(), null)) {
+            throw new BadRequestException("There is already an active session during this period.");
+        }
+        if (dto.getRegistrationFee() == null) {
+            dto.setRegistrationFee(0.0);
         }
         Session session = toEntity(dto);
         return sessionRepository.save(session);
@@ -54,10 +60,17 @@ public class SessionServiceImpl implements SessionService {
         if (dto.getStartDate() != null && dto.getEndDate() != null && !dto.getStartDate().isBefore(dto.getEndDate())) {
             throw new BadRequestException("Start date must be before end date");
         }
+        if (sessionRepository.existsOverlappingSession(dto.getStartDate(), dto.getEndDate(), id)) {
+            throw new BadRequestException("There is already an active session during this period.");
+        }
+        if (dto.getRegistrationFee() == null) {
+            dto.setRegistrationFee(0.0);
+        }
         session.setName(dto.getName());
         session.setYear(dto.getYear());
         session.setStartDate(dto.getStartDate());
         session.setEndDate(dto.getEndDate());
+        session.setRegistrationFee(dto.getRegistrationFee());
         return sessionRepository.save(session);
     }
 

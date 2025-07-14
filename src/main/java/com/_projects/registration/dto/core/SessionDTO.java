@@ -23,4 +23,6 @@ public class SessionDTO {
 
     @NotNull(message = "End date is required")
     private LocalDate endDate;
+
+    private Double registrationFee = 0.0;
 }

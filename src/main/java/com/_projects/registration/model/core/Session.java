@@ -26,4 +26,7 @@ public class Session {
 
     @Column(nullable = false)
     private LocalDate endDate;
+
+    @Column(nullable = false)
+    private Double registrationFee = 0.0;
 }
