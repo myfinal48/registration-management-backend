@@ -48,7 +48,7 @@ public class ApplicationFinalizationService {
                 .stream().allMatch(d -> d.getStatus() == DocumentStatus.VALIDATED);
         
         // Check if step 5 (final validation) is completed and terms are accepted
-        var step5 = stepRepo.findByApplicationAndStepNumber(app, 5).orElse(null);
+        StepRegistration step5 = stepRepo.findByApplicationAndStepNumber(app, 5).orElse(null);
         boolean step5Completed = step5 != null && step5.getStatus() == StepStatus.VALIDATED;
         
         if (!allStepsValid || !allDocsValid || !step5Completed) {
@@ -130,8 +130,8 @@ public class ApplicationFinalizationService {
         User agent = userRepo.findById(agentId)
                 .orElseThrow(() -> new ApiException("Agent not found", HttpStatus.NOT_FOUND, null));
         
-        // TODO: Add agent assignment when the model is updated
-        // application.setAssignedAgent(agent);
+        // Assign agent if the model supports it
+        application.setAssignedAgent(agent);
         
         applicationRepo.save(application);
         log.info("Agent {} assigned to application {}", agentId, applicationId);

@@ -71,6 +71,7 @@ public class DocumentController {
     public ResponseEntity<InputStreamResource> downloadAllDocumentsAsZip(@AuthenticationPrincipal User user) throws Exception {
         var docs = documentService.getDocumentsByUser(user.getId());
         ByteArrayOutputStream baos = new ByteArrayOutputStream();
+        java.util.List<String> missingFiles = new java.util.ArrayList<>();
         try (ZipOutputStream zos = new ZipOutputStream(baos)) {
             for (var doc : docs) {
                 try {
@@ -81,9 +82,18 @@ public class DocumentController {
                     is.close();
                     zos.closeEntry();
                 } catch (Exception e) {
-                    // Ignore missing or unreadable files
+                    // Logger l'erreur et ajouter le fichier à la liste des manquants
+                    org.slf4j.LoggerFactory.getLogger(DocumentController.class).warn("Missing or unreadable file: {}", doc.getFileName());
+                    missingFiles.add(doc.getFileName());
                 }
             }
+        }
+        if (!missingFiles.isEmpty()) {
+            throw new com._projects.registration.exceptions.ApiException(
+                "Some files are missing or unreadable: " + String.join(", ", missingFiles),
+                org.springframework.http.HttpStatus.NOT_FOUND,
+                null
+            );
         }
         InputStreamResource resource = new InputStreamResource(new java.io.ByteArrayInputStream(baos.toByteArray()));
         return ResponseEntity.ok()

@@ -80,18 +80,14 @@ public class ApplicationController {
     public ResponseEntity<?> createAndSubmitApplication(
             @AuthenticationPrincipal com._projects.registration.model.security.User user,
             @Valid @RequestBody CreateApplicationRequestDTO request) {
-        try {
-            // Créer l'application avec les nouvelles informations
-            var application = service.createAndSubmitApplication(
-                user.getId(),
-                request.getSessionId(),
-                request.getMajorId(),
-                request.getStepIds()
-            );
-            return ResponseEntity.ok(application);
-        } catch (ApiException e) {
-            return ResponseEntity.status(e.getStatus()).body(e.getMessage());
-        }
+        // Créer l'application avec les nouvelles informations
+        var application = service.createAndSubmitApplication(
+            user.getId(),
+            request.getSessionId(),
+            request.getMajorId(),
+            request.getStepIds()
+        );
+        return ResponseEntity.ok(application);
     }
 
     // GET /applications/mine - Get candidate's own applications
@@ -118,11 +114,7 @@ public class ApplicationController {
     public ResponseEntity<?> assignAgentToApplication(
             @PathVariable Long id,
             @RequestParam Long agentId) {
-        try {
-            service.assignAgentToApplication(id, agentId);
-            return ResponseEntity.ok("Agent assigned successfully");
-        } catch (ApiException e) {
-            return ResponseEntity.status(e.getStatus()).body(e.getMessage());
-        }
+        service.assignAgentToApplication(id, agentId);
+        return ResponseEntity.ok("Agent assigned successfully");
     }
 }

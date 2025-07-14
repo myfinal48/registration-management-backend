@@ -72,7 +72,7 @@ public class AppealService {
         }
         // TODO: lier les documents si besoin (selon le modèle)
         appealRepo.save(appeal);
-        logger.info("Appeal submitted for application {} by user {}", app.getId(), userId);
+        // logger.debug("Appeal submitted for application {} by user {}", app.getId(), userId); // Audit: log en debug si besoin
         return toDTO(appeal);
     }
 
