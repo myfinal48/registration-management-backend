@@ -53,9 +53,9 @@ public class DocumentServiceImpl implements DocumentService {
         });
         UploadedDocument existing = docRepo.findByApplicationUserIdAndType(userId, type).orElse(null);
         if (existing != null) {
-            if (existing.getStatus() == DocumentStatus.VALIDE) {
+            if (existing.getStatus() == DocumentStatus.VALIDATED) {
                 throw new IllegalStateException("Le document est déjà validé et ne peut être modifié");
-            } else if (existing.getStatus() == DocumentStatus.EN_ATTENTE) {
+            } else if (existing.getStatus() == DocumentStatus.PENDING) {
                 docRepo.delete(existing);
             }
         }
@@ -67,7 +67,7 @@ public class DocumentServiceImpl implements DocumentService {
         doc.setFilePath(path);
         doc.setMimeType(file.getContentType());
         doc.setSize(file.getSize());
-        doc.setStatus(DocumentStatus.EN_ATTENTE);
+        doc.setStatus(DocumentStatus.PENDING);
         return docRepo.save(doc);
     }
 
@@ -81,7 +81,7 @@ public class DocumentServiceImpl implements DocumentService {
         UploadedDocument doc = docRepo.findById(documentId).orElseThrow();
         doc.setStatus(status);
         doc.setValidatedAt(java.time.LocalDateTime.now());
-        if (status == DocumentStatus.REFUSE) {
+        if (status == DocumentStatus.REJECTED) {
             doc.setValidationComment(comment);
         } else {
             doc.setValidationComment(null);

@@ -45,7 +45,7 @@ public class ApplicationFinalizationService {
         boolean allStepsValid = stepRepo.findByApplicationId(app.getId())
                 .stream().allMatch(s -> s.getStatus() == StepStatus.VALIDATED);
         boolean allDocsValid = documentRepo.findByApplicationUserId(userId)
-                .stream().allMatch(d -> d.getStatus() == DocumentStatus.VALIDE);
+                .stream().allMatch(d -> d.getStatus() == DocumentStatus.VALIDATED);
         
         // Check if step 5 (final validation) is completed and terms are accepted
         var step5 = stepRepo.findByApplicationAndStepNumber(app, 5).orElse(null);

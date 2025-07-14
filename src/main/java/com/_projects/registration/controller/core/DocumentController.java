@@ -95,8 +95,8 @@ public class DocumentController {
     @DeleteMapping("/{id}")
     public ResponseEntity<?> deleteDocument(@PathVariable Long id, @AuthenticationPrincipal User user) {
         UploadedDocument doc = documentService.getById(id);
-        if (doc.getStatus() == com._projects.registration.model.core.enums.DocumentStatus.EN_ATTENTE ||
-                doc.getStatus() == com._projects.registration.model.core.enums.DocumentStatus.REFUSE) {
+        if (doc.getStatus() == com._projects.registration.model.core.enums.DocumentStatus.PENDING ||
+                doc.getStatus() == com._projects.registration.model.core.enums.DocumentStatus.REJECTED) {
             documentService.delete(id);
             return ResponseEntity.noContent().build();
         } else {

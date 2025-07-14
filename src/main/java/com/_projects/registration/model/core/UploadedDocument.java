@@ -29,7 +29,7 @@ public class UploadedDocument {
     private LocalDateTime uploadedAt = LocalDateTime.now();
 
     @Enumerated(EnumType.STRING)
-    private DocumentStatus status = DocumentStatus.EN_ATTENTE;
+    private DocumentStatus status = DocumentStatus.PENDING;
 
     @ManyToOne(optional = false)
     private CandidateApplication application;

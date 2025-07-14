@@ -47,7 +47,7 @@ public class AppealService {
             List<com._projects.registration.model.core.UploadedDocument> docs = documentRepo.findByApplicationUserId(userId);
             boolean anyRejected = docs.stream()
                 .filter(d -> documentIds.contains(d.getId()))
-                .anyMatch(d -> d.getStatus() == com._projects.registration.model.core.enums.DocumentStatus.REFUSE);
+                .anyMatch(d -> d.getStatus() == com._projects.registration.model.core.enums.DocumentStatus.REJECTED);
             if (anyRejected) {
                 canAppeal = true;
             }

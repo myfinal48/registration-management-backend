@@ -42,7 +42,7 @@ public class StepValidationService {
         
         boolean allDocumentsUploaded = !documents.isEmpty();
         boolean allDocumentsValidated = documents.stream()
-                .allMatch(doc -> doc.getStatus() == DocumentStatus.VALIDE);
+                .allMatch(doc -> doc.getStatus() == DocumentStatus.VALIDATED);
         
         // Check if payment is completed
         boolean paymentCompleted = paymentService.isPaymentCompleted(userId);
@@ -92,7 +92,7 @@ public class StepValidationService {
         List<com._projects.registration.model.core.UploadedDocument> documents = 
                 documentRepo.findByApplicationUserId(userId);
         boolean allDocumentsValidated = documents.stream()
-                .allMatch(doc -> doc.getStatus() == DocumentStatus.VALIDE);
+                .allMatch(doc -> doc.getStatus() == DocumentStatus.VALIDATED);
 
         // Check if payment is completed
         boolean paymentCompleted = paymentService.isPaymentCompleted(userId);
