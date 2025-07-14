@@ -3,7 +3,6 @@ package com._projects.registration.controller.core;
 import com._projects.registration.service.core.ApplicationFinalizationService;
 import com._projects.registration.service.UserService;
 import com._projects.registration.dto.core.CreateApplicationRequestDTO;
-import com._projects.registration.dto.core.AssignAgentRequestDTO;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;

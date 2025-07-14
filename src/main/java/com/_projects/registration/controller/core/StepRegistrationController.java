@@ -44,18 +44,6 @@ public class StepRegistrationController {
         return ResponseEntity.ok(saved);
     }
 
-    @PostMapping("/4")
-    public ResponseEntity<?> saveStep4(@Valid @RequestBody java.util.Map<String, Object> dto, @AuthenticationPrincipal User user) {
-        StepRegistration saved = service.saveOrUpdateStep(user.getId(), 4, dto);
-        return ResponseEntity.ok(saved);
-    }
-
-    @PostMapping("/5")
-    public ResponseEntity<?> saveStep5(@Valid @RequestBody java.util.Map<String, Object> dto, @AuthenticationPrincipal User user) {
-        StepRegistration saved = service.saveOrUpdateStep(user.getId(), 5, dto);
-        return ResponseEntity.ok(saved);
-    }
-
     @GetMapping("/{number}")
     @PreAuthorize("hasAnyRole('ADMIN', 'AGENT', 'CANDIDATE')")
     public ResponseEntity<?> getStep(@PathVariable int number, @AuthenticationPrincipal User user) {
@@ -90,18 +78,6 @@ public class StepRegistrationController {
     @PutMapping("/2")
     public ResponseEntity<?> updateStep2(@Valid @RequestBody com._projects.registration.dto.core.Step2DTO dto, @AuthenticationPrincipal com._projects.registration.model.security.User user) {
         StepRegistration updated = service.updateStep(user.getId(), 2, objectMapper.convertValue(dto, java.util.Map.class));
-        return ResponseEntity.ok(updated);
-    }
-
-    @PutMapping("/4")
-    public ResponseEntity<?> updateStep4(@Valid @RequestBody java.util.Map<String, Object> dto, @AuthenticationPrincipal User user) {
-        StepRegistration updated = service.updateStep(user.getId(), 4, dto);
-        return ResponseEntity.ok(updated);
-    }
-
-    @PutMapping("/5")
-    public ResponseEntity<?> updateStep5(@Valid @RequestBody java.util.Map<String, Object> dto, @AuthenticationPrincipal User user) {
-        StepRegistration updated = service.updateStep(user.getId(), 5, dto);
         return ResponseEntity.ok(updated);
     }
     @GetMapping("/submission-status")
