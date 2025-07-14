@@ -8,7 +8,7 @@ import java.util.List;
 import java.util.Map;
 
 public interface StepRegistrationService {
-    StepRegistration saveOrUpdateStep(Long userId, int stepNumber, Map<String, Object> data);
+    StepRegistration saveOrUpdateStep(Long userId, int stepNumber, Map<String, Object> data, Long agentId);
     StepRegistration getStepByUserAndNumber(Long userId, int stepNumber);
     boolean checkAllStepsValidated(Long userId);
     List<StepStatus> getProgress(Long userId);
