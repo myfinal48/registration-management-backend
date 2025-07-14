@@ -110,31 +110,6 @@ public class ApplicationFinalizationService {
         return applicationRepo.findById(id).orElse(null);
     }
 
-    // Create a new application for a candidate with session
-    public CandidateApplication createApplication(Long userId, Long sessionId) {
-        User user = userRepo.findById(userId)
-                .orElseThrow(() -> new ApiException("User not found", HttpStatus.NOT_FOUND, null));
-        
-        Session session = sessionRepo.findById(sessionId)
-                .orElseThrow(() -> new ApiException("Session not found", HttpStatus.NOT_FOUND, null));
-        
-        // Check if user already has an application
-        if (applicationRepo.findByUserId(userId).isPresent()) {
-            throw new ApiException("User already has an application", HttpStatus.CONFLICT, null);
-        }
-        
-        CandidateApplication application = new CandidateApplication();
-        application.setUser(user);
-        application.setApplicationStatus(ApplicationStatus.IN_PROGRESS);
-        
-        // TODO: Add session relationship when the model is updated
-        // application.setSession(session);
-        
-        CandidateApplication savedApp = applicationRepo.save(application);
-        log.info("Application created for userId {} with sessionId {}", userId, sessionId);
-        return savedApp;
-    }
-
     // Get applications for a specific candidate
     public List<CandidateApplication> getApplicationsByCandidate(Long userId) {
         return applicationRepo.findByUserId(userId).stream().toList();
