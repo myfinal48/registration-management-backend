@@ -1,6 +1,7 @@
 package com._projects.registration.controller.core;
 
 import com._projects.registration.dto.core.MajorDTO;
+import com._projects.registration.dto.core.MajorStatusUpdateDTO;
 import com._projects.registration.model.core.Major;
 import com._projects.registration.service.core.MajorService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -43,4 +44,14 @@ public class MajorController {
         majorService.deleteMajor(id);
     }
 
+    @GetMapping("/active")
+    public List<Major> getActiveMajors() {
+        return majorService.getActiveMajors();
+    }
+
+    @PatchMapping("/{id}/status")
+    @PreAuthorize("hasRole('ADMIN')")
+    public Major setMajorStatus(@PathVariable Long id, @RequestBody MajorStatusUpdateDTO dto) {
+        return majorService.setMajorStatus(id, dto.isActive());
+    }
 }

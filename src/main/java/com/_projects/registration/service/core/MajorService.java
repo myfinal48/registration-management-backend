@@ -10,4 +10,6 @@ public interface MajorService {
     void deleteMajor(Long id);
     Major getMajorById(Long id);
     List<Major> getAllMajors();
+    List<Major> getActiveMajors();
+    Major setMajorStatus(Long id, boolean isActive);
 }

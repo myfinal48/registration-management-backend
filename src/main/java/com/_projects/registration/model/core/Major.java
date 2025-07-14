@@ -23,4 +23,6 @@ public class Major {
     private String description;
     @Column(unique = true, nullable = false)
     private String code;
+    @Column(nullable = false)
+    private boolean isActive = true;
 }

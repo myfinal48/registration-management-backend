@@ -16,7 +16,7 @@ public class MajorServiceImpl implements MajorService {
     private MajorRepository majorRepository;
 
     private Major toEntity(MajorDTO dto) {
-        return new Major(null, dto.getName(), dto.getDescription(), dto.getCode());
+        return new Major(null, dto.getName(), dto.getDescription(), dto.getCode(), dto.isActive());
     }
 
     @Override
@@ -43,6 +43,7 @@ public class MajorServiceImpl implements MajorService {
         existing.setName(majorDTO.getName());
         existing.setDescription(majorDTO.getDescription());
         existing.setCode(majorDTO.getCode());
+        existing.setActive(majorDTO.isActive());
         return majorRepository.save(existing);
     }
 
@@ -62,5 +63,17 @@ public class MajorServiceImpl implements MajorService {
     @Override
     public List<Major> getAllMajors() {
         return majorRepository.findAll();
+    }
+
+    @Override
+    public Major setMajorStatus(Long id, boolean isActive) {
+        Major major = majorRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Major Not Found"));
+        major.setActive(isActive);
+        return majorRepository.save(major);
+    }
+
+    @Override
+    public List<Major> getActiveMajors() {
+        return majorRepository.findByIsActiveTrue();
     }
 }
