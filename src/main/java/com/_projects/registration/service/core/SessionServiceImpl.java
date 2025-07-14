@@ -14,6 +14,7 @@ import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.math.BigDecimal;
 
 @Service
 public class SessionServiceImpl implements SessionService {
@@ -43,7 +44,7 @@ public class SessionServiceImpl implements SessionService {
         }
         validateSessionDatesAndOverlap(dto.getStartDate(), dto.getEndDate(), null);
         if (dto.getRegistrationFee() == null) {
-            dto.setRegistrationFee(0.0);
+            dto.setRegistrationFee(BigDecimal.ZERO);
         }
         Session session = toEntity(dto);
         Session savedSession = sessionRepository.save(session);
@@ -112,7 +113,7 @@ public class SessionServiceImpl implements SessionService {
         }
         validateSessionDatesAndOverlap(dto.getStartDate(), dto.getEndDate(), id);
         if (dto.getRegistrationFee() == null) {
-            dto.setRegistrationFee(0.0);
+            dto.setRegistrationFee(BigDecimal.ZERO);
         }
         session.setName(dto.getName());
         session.setYear(dto.getYear());

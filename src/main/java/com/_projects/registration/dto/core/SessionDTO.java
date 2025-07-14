@@ -5,6 +5,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import java.time.LocalDate;
+import java.math.BigDecimal;
 
 @Data
 @NoArgsConstructor
@@ -24,5 +25,5 @@ public class SessionDTO {
     @NotNull(message = "End date is required")
     private LocalDate endDate;
 
-    private Double registrationFee = 0.0;
+    private BigDecimal registrationFee = BigDecimal.ZERO;
 }
