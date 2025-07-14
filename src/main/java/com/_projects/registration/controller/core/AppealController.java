@@ -27,8 +27,7 @@ public class AppealController {
             user.getId(),
             requestDTO.getReason(),
             requestDTO.getStepId(),
-            requestDTO.getDocumentIds(),
-            user
+            requestDTO.getDocumentIds()
         );
         return ResponseEntity.ok(new ApiResponse("Appeal submitted successfully.", dto));
     }
@@ -37,9 +36,8 @@ public class AppealController {
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<ApiResponse> respondToAppeal(
             @PathVariable Long applicationId,
-            @Valid @RequestBody RespondToAppealRequestDTO requestDTO,
-            @AuthenticationPrincipal com._projects.registration.model.security.User user) {
-        AppealResponseDTO dto = appealService.respondToAppeal(applicationId, requestDTO.getResponse(), requestDTO.isApproved(), user);
+            @Valid @RequestBody RespondToAppealRequestDTO requestDTO) {
+        AppealResponseDTO dto = appealService.respondToAppeal(applicationId, requestDTO.getResponse(), requestDTO.isApproved());
         return ResponseEntity.ok(new ApiResponse("Appeal response processed.", dto));
     }
 

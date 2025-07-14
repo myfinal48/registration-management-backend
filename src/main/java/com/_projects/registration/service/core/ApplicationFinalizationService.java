@@ -2,6 +2,10 @@ package com._projects.registration.service.core;
 
 import com._projects.registration.model.core.CandidateApplication;
 import com._projects.registration.model.core.StepRegistration;
+import com._projects.registration.model.core.UploadedDocument;
+import com._projects.registration.model.core.Session;
+import com._projects.registration.model.core.Major;
+import com._projects.registration.model.security.User;
 import com._projects.registration.model.core.enums.ApplicationStatus;
 import com._projects.registration.model.core.enums.DocumentStatus;
 import com._projects.registration.model.core.enums.StepStatus;
@@ -33,10 +37,6 @@ public class ApplicationFinalizationService {
     private final MajorRepository majorRepo;
 
     public void submitApplication(Long userId) {
-        submitApplication(userId, null);
-    }
-
-    public void submitApplication(Long userId, User user) {
         CandidateApplication app = applicationRepo.findByUserId(userId)
                 .orElseThrow(() -> new ApiException("Candidate not found", HttpStatus.NOT_FOUND, null));
         if (app.getApplicationStatus() == ApplicationStatus.SUBMITTED) {
@@ -67,20 +67,6 @@ public class ApplicationFinalizationService {
         }
         
         log.info("Application submitted for userId {}", userId);
-        // Audit log
-        try {
-            AuditLogRequestDTO logDto = new AuditLogRequestDTO();
-            logDto.setUserId(user != null ? user.getId() : userId);
-            logDto.setUserRole(user != null ? user.getRole().name() : app.getUser().getRole().name());
-            logDto.setActionType(ActionType.DOCUMENT_SUBMISSION);
-            logDto.setTarget("CandidateApplication");
-            logDto.setTargetId(app.getId());
-            logDto.setSuccess(true);
-            logDto.setDetails("Application submitted");
-            auditLogService.log(logDto);
-        } catch (Exception e) {
-            System.err.println("Erreur lors du logging d'audit (soumission dossier): " + e.getMessage());
-        }
     }
     // Optional: method to revert to IN_PROGRESS (admin)
     public void revertToInProgress(Long userId) {
@@ -196,8 +182,7 @@ public class ApplicationFinalizationService {
                 stepRepo.save(step);
             }
         }
-        // Ne pas exiger tous les documents, la soumission est partielle selon le choix utilisateur
-        // Auto-assignation d'un agent (méthode robuste, round-robin)
+
         try {
             assignAgentRoundRobin(savedApp.getId());
             log.info("Agent auto-assigned to application {} for userId {}", savedApp.getId(), userId);
