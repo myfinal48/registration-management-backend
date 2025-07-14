@@ -8,6 +8,9 @@ import com._projects.registration.model.core.enums.StepStatus;
 import com._projects.registration.repository.core.CandidateApplicationRepository;
 import com._projects.registration.repository.core.StepRegistrationRepository;
 import com._projects.registration.repository.core.UploadedDocumentRepository;
+import com._projects.registration.repository.core.SessionRepository;
+import com._projects.registration.repository.core.MajorRepository;
+import com._projects.registration.repository.security.UserRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -16,10 +19,7 @@ import org.springframework.http.HttpStatus;
 
 import java.time.LocalDateTime;
 import java.util.List;
-import com._projects.registration.service.audit.AuditLogService;
-import com._projects.registration.dto.audit.AuditLogRequestDTO;
-import com._projects.registration.model.audit.ActionType;
-import com._projects.registration.model.security.User;
+import java.util.Random;
 
 @Service
 @RequiredArgsConstructor
@@ -28,7 +28,9 @@ public class ApplicationFinalizationService {
     private final CandidateApplicationRepository applicationRepo;
     private final StepRegistrationRepository stepRepo;
     private final UploadedDocumentRepository documentRepo;
-    private final AuditLogService auditLogService;
+    private final SessionRepository sessionRepo;
+    private final UserRepository userRepo;
+    private final MajorRepository majorRepo;
 
     public void submitApplication(Long userId) {
         submitApplication(userId, null);
@@ -43,13 +45,27 @@ public class ApplicationFinalizationService {
         boolean allStepsValid = stepRepo.findByApplicationId(app.getId())
                 .stream().allMatch(s -> s.getStatus() == StepStatus.VALIDATED);
         boolean allDocsValid = documentRepo.findByApplicationUserId(userId)
-                .stream().allMatch(d -> d.getStatus() == DocumentStatus.VALIDE);
-        if (!allStepsValid || !allDocsValid) {
-            throw new ApiException("Cannot submit: steps or documents not validated", HttpStatus.BAD_REQUEST, null);
+                .stream().allMatch(d -> d.getStatus() == DocumentStatus.VALIDATED);
+        
+        // Check if step 5 (final validation) is completed and terms are accepted
+        StepRegistration step5 = stepRepo.findByApplicationAndStepNumber(app, 5).orElse(null);
+        boolean step5Completed = step5 != null && step5.getStatus() == StepStatus.VALIDATED;
+        
+        if (!allStepsValid || !allDocsValid || !step5Completed) {
+            throw new ApiException("Cannot submit: all steps must be validated, documents approved, and terms accepted", HttpStatus.BAD_REQUEST, null);
         }
         app.setApplicationStatus(ApplicationStatus.SUBMITTED);
         app.setSubmissionDate(LocalDateTime.now());
         applicationRepo.save(app);
+        
+        // Auto-assign an agent to the application
+        try {
+            autoAssignAgent(app.getId());
+            log.info("Agent auto-assigned to application {} for userId {}", app.getId(), userId);
+        } catch (Exception e) {
+            log.warn("Failed to auto-assign agent to application {}: {}", app.getId(), e.getMessage());
+        }
+        
         log.info("Application submitted for userId {}", userId);
         // Audit log
         try {
@@ -106,5 +122,105 @@ public class ApplicationFinalizationService {
 
     public CandidateApplication getById(Long id) {
         return applicationRepo.findById(id).orElse(null);
+    }
+
+    // Get applications for a specific candidate
+    public List<CandidateApplication> getApplicationsByCandidate(Long userId) {
+        return applicationRepo.findByUserId(userId).stream().toList();
+    }
+
+    // Get applications assigned to a specific agent
+    public List<CandidateApplication> getApplicationsByAgent(Long agentId) {
+        // TODO: Implement when agent assignment is added to the model
+        // For now, return empty list
+        return List.of();
+    }
+
+    // Assign an agent to an application
+    public void assignAgentToApplication(Long applicationId, Long agentId) {
+        CandidateApplication application = applicationRepo.findById(applicationId)
+                .orElseThrow(() -> new ApiException("Application not found", HttpStatus.NOT_FOUND, null));
+        
+        User agent = userRepo.findById(agentId)
+                .orElseThrow(() -> new ApiException("Agent not found", HttpStatus.NOT_FOUND, null));
+        
+        // Assign agent if the model supports it
+        application.setAssignedAgent(agent);
+        
+        applicationRepo.save(application);
+        log.info("Agent {} assigned to application {}", agentId, applicationId);
+    }
+
+    // Auto-assign a random agent to an application
+    public void autoAssignAgent(Long applicationId) {
+        List<User> agents = userRepo.findByRole(com._projects.registration.model.security.Role.AGENT);
+        if (agents.isEmpty()) {
+            throw new ApiException("No agents available for assignment", HttpStatus.BAD_REQUEST, null);
+        }
+        
+        Random random = new Random();
+        User randomAgent = agents.get(random.nextInt(agents.size()));
+        
+        assignAgentToApplication(applicationId, randomAgent.getId());
+        log.info("Auto-assigned agent {} to application {}", randomAgent.getId(), applicationId);
+    }
+
+    // Create and submit a new application for a candidate (fusion création + soumission)
+    public CandidateApplication createAndSubmitApplication(Long userId, Long sessionId, Long majorId, List<Long> stepIds) {
+        User user = userRepo.findById(userId)
+                .orElseThrow(() -> new ApiException("User not found", HttpStatus.NOT_FOUND, null));
+        Session session = sessionRepo.findById(sessionId)
+                .orElseThrow(() -> new ApiException("Session not found", HttpStatus.NOT_FOUND, null));
+        if (applicationRepo.findByUserId(userId).isPresent()) {
+            throw new ApiException("User already has an application", HttpStatus.CONFLICT, null);
+        }
+        CandidateApplication application = new CandidateApplication();
+        application.setUser(user);
+        application.setApplicationStatus(ApplicationStatus.SUBMITTED);
+        application.setSession(session);
+        application.setSubmissionDate(LocalDateTime.now());
+        Major major = null;
+        if (majorId != null) {
+            major = majorRepo.findById(majorId).orElseThrow(() -> new ApiException("Major not found", HttpStatus.NOT_FOUND, null));
+            application.setPrimaryMajor(major);
+        }
+        CandidateApplication savedApp = applicationRepo.save(application);
+        // Enregistrer les steps renseignés
+        if (stepIds != null) {
+            for (Long stepId : stepIds) {
+                StepRegistration step = new StepRegistration();
+                step.setApplication(savedApp);
+                step.setStepNumber(stepId.intValue());
+                step.setStatus(StepStatus.VALIDATED);
+                step.setLastModifiedDate(LocalDateTime.now());
+                stepRepo.save(step);
+            }
+        }
+        // Ne pas exiger tous les documents, la soumission est partielle selon le choix utilisateur
+        // Auto-assignation d'un agent (méthode robuste, round-robin)
+        try {
+            assignAgentRoundRobin(savedApp.getId());
+            log.info("Agent auto-assigned to application {} for userId {}", savedApp.getId(), userId);
+        } catch (Exception e) {
+            log.warn("Failed to auto-assign agent to application {}: {}", savedApp.getId(), e.getMessage());
+        }
+        log.info("Application created and submitted for userId {} (partial document submission allowed)", userId);
+        return savedApp;
+    }
+
+    // Nouvelle méthode d'assignation d'agent (round-robin)
+    private void assignAgentRoundRobin(Long applicationId) {
+        List<User> agents = userRepo.findByRole(com._projects.registration.model.security.Role.AGENT);
+        if (agents.isEmpty()) {
+            throw new ApiException("No agents available for assignment", HttpStatus.BAD_REQUEST, null);
+        }
+        // Sélectionner l'agent avec le moins d'applications assignées
+        User selectedAgent = agents.stream()
+            .min((a, b) -> Long.compare(
+                applicationRepo.countByAssignedAgent(a),
+                applicationRepo.countByAssignedAgent(b)))
+            .orElse(agents.get(0));
+        assignAgentToApplication(applicationId, selectedAgent.getId());
+        log.info("Round-robin assigned agent {} to application {}", selectedAgent.getId(), applicationId);
     }
 } 

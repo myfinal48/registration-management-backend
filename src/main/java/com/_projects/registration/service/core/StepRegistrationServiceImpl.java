@@ -39,6 +39,7 @@ public class StepRegistrationServiceImpl implements StepRegistrationService {
     private final PaymentService paymentService;
     private final DocumentService documentService;
     private final AuditLogService auditLogService;
+    private final StepValidationService stepValidationService;
 
     @Override
     public StepRegistration saveOrUpdateStep(Long userId, int stepNumber, Map<String, Object> data) {
@@ -190,12 +191,20 @@ public class StepRegistrationServiceImpl implements StepRegistrationService {
         } catch (JsonProcessingException e) {
             throw new StepRegistrationException("JSON serialization error", e);
         }
-        return stepRepo.save(step);
+        StepRegistration savedStep = stepRepo.save(step);
+        
+        // Auto-validate step 5 if this is step 5 and conditions are met
+        if (stepNumber == 5) {
+            stepValidationService.autoValidateStep5(userId);
+        }
+        
+        return savedStep;
     }
 
     @Override
     public boolean isReadyForSubmission(Long userId) {
-        return getSubmissionStatus(userId).isReadyForSubmission();
+        SubmissionStatusDTO status = getSubmissionStatus(userId);
+        return status.isAllStepsValidated() && status.isAllDocsApproved();
     }
 
     @Override
@@ -216,20 +225,14 @@ public class StepRegistrationServiceImpl implements StepRegistrationService {
             // Check all documents are approved
             boolean allDocsApproved = documentService.getDocumentsByUser(userId)
                     .stream()
-                    .allMatch(doc -> doc.getStatus() == DocumentStatus.VALIDE);
+                    .allMatch(doc -> doc.getStatus() == DocumentStatus.VALIDATED);
 
-            // Check payment is completed
-            boolean paymentCompleted = paymentService.isPaymentCompleted(userId);
-
-            boolean readyForSubmission = allStepsValidated && allDocsApproved && paymentCompleted;
-
+            boolean readyForSubmission = allStepsValidated && allDocsApproved;
             String message = readyForSubmission ? "Ready for submission" :
                     "Missing: " +
                             (!allStepsValidated ? "steps validation " : "") +
-                            (!allDocsApproved ? "documents approval " : "") +
-                            (!paymentCompleted ? "payment completion" : "");
-
-            return new SubmissionStatusDTO(allStepsValidated, allDocsApproved, paymentCompleted, readyForSubmission, message);
+                            (!allDocsApproved ? "documents approval " : "");
+            return new SubmissionStatusDTO(allStepsValidated, allDocsApproved, false, readyForSubmission, message);
         } catch (Exception e) {
             logger.error("Error checking submission status for userId: {}", userId, e);
             return new SubmissionStatusDTO(false, false, false, false, "Error checking status");
@@ -239,7 +242,7 @@ public class StepRegistrationServiceImpl implements StepRegistrationService {
     @Override
     public void submitApplication(Long userId) {
         if (!isReadyForSubmission(userId)) {
-            throw new ApiException("Application not ready for submission. Ensure all steps are validated, documents approved, and payment completed.",
+            throw new ApiException("Application not ready for submission. Ensure all steps are validated and documents approved.",
                     HttpStatus.BAD_REQUEST, null);
         }
 

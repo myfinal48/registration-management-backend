@@ -13,6 +13,7 @@ import java.util.ArrayList;
 import java.util.List;
 import com._projects.registration.model.core.Appeal;
 import com._projects.registration.model.core.Major;
+import com._projects.registration.model.core.Session;
 
 @Entity
 @Data
@@ -39,4 +40,11 @@ public class CandidateApplication {
     @OneToMany(mappedBy = "application", cascade = CascadeType.ALL, orphanRemoval = true)
     @JsonManagedReference
     private List<Appeal> appeals = new ArrayList<>();
+    @ManyToOne
+    @JoinColumn(name = "session_id")
+    private Session session;
+
+    @ManyToOne
+    @JoinColumn(name = "assigned_agent_id")
+    private User assignedAgent;
 }
