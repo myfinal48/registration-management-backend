@@ -19,7 +19,6 @@ public class ApplicationController {
     private final ApplicationFinalizationService service;
     private final UserService userService;
 
-    // Ancien endpoint /submit supprimé
     // Optional: endpoint for admin to revert to IN_PROGRESS
     @PostMapping("/revert/{userId}")
     @PreAuthorize("hasRole('ADMIN')")

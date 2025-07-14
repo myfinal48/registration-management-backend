@@ -14,6 +14,9 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import com._projects.registration.service.audit.AuditLogService;
+import com._projects.registration.dto.audit.AuditLogRequestDTO;
+import com._projects.registration.model.audit.ActionType;
 
 import java.time.LocalDateTime;
 
@@ -23,6 +26,7 @@ import java.time.LocalDateTime;
 public class PaymentServiceImpl implements PaymentService {
     private final PaymentRepository paymentRepo;
     private final CandidateApplicationRepository applicationRepo;
+    private final AuditLogService auditLogService;
     
     @Value("${stripe.api.key}")
     private String stripeApiKey;
@@ -99,6 +103,23 @@ public class PaymentServiceImpl implements PaymentService {
         paymentRepo.save(payment);
         
         log.info("Payment completed for session: {}", sessionId);
+        // Audit log
+        try {
+            CandidateApplication app = payment.getApplication();
+            Long userId = app != null && app.getUser() != null ? app.getUser().getId() : null;
+            String userRole = app != null && app.getUser() != null && app.getUser().getRole() != null ? app.getUser().getRole().name() : null;
+            AuditLogRequestDTO logDto = new AuditLogRequestDTO();
+            logDto.setUserId(userId);
+            logDto.setUserRole(userRole);
+            logDto.setActionType(ActionType.PAYMENT);
+            logDto.setTarget("Payment");
+            logDto.setTargetId(payment.getId());
+            logDto.setSuccess(true);
+            logDto.setDetails("Payment completed for session: " + sessionId);
+            auditLogService.log(logDto);
+        } catch (Exception e) {
+            System.err.println("Erreur lors du logging d'audit (paiement): " + e.getMessage());
+        }
     }
 
     @Override

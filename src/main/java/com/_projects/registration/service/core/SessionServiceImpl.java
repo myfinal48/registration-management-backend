@@ -5,6 +5,10 @@ import com._projects.registration.exceptions.BadRequestException;
 import com._projects.registration.exceptions.ResourceNotFoundException;
 import com._projects.registration.model.core.Session;
 import com._projects.registration.repository.core.SessionRepository;
+import com._projects.registration.service.audit.AuditLogService;
+import com._projects.registration.dto.audit.AuditLogRequestDTO;
+import com._projects.registration.model.audit.ActionType;
+import com._projects.registration.model.security.User;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -16,6 +20,8 @@ public class SessionServiceImpl implements SessionService {
 
     @Autowired
     private SessionRepository sessionRepository;
+    @Autowired
+    private AuditLogService auditLogService;
 
     private Session toEntity(SessionDTO dto) {
         return new Session(null, dto.getName(), dto.getYear(), dto.getStartDate(), dto.getEndDate());
@@ -30,7 +36,50 @@ public class SessionServiceImpl implements SessionService {
             throw new BadRequestException("Start date must be before end date");
         }
         Session session = toEntity(dto);
-        return sessionRepository.save(session);
+        Session savedSession = sessionRepository.save(session);
+        // Audit log
+        try {
+            AuditLogRequestDTO logDto = new AuditLogRequestDTO();
+            // Pas d'utilisateur authentifié ici, donc userId/userRole null
+            logDto.setUserId(null);
+            logDto.setUserRole(null);
+            logDto.setActionType(ActionType.SESSION_CREATION);
+            logDto.setTarget("Session");
+            logDto.setTargetId(savedSession.getId());
+            logDto.setSuccess(true);
+            logDto.setDetails("Session created: " + savedSession.getName());
+            auditLogService.log(logDto);
+        } catch (Exception e) {
+            System.err.println("Erreur lors du logging d'audit (création session): " + e.getMessage());
+        }
+        return savedSession;
+    }
+
+    @Override
+    public Session createSession(SessionDTO dto, User user) {
+        if (sessionRepository.existsByName(dto.getName())) {
+            throw new BadRequestException("A session with this name already exists");
+        }
+        if (dto.getStartDate() != null && dto.getEndDate() != null && !dto.getStartDate().isBefore(dto.getEndDate())) {
+            throw new BadRequestException("Start date must be before end date");
+        }
+        Session session = toEntity(dto);
+        Session savedSession = sessionRepository.save(session);
+        // Audit log
+        try {
+            AuditLogRequestDTO logDto = new AuditLogRequestDTO();
+            logDto.setUserId(user != null ? user.getId() : null);
+            logDto.setUserRole(user != null ? user.getRole().name() : null);
+            logDto.setActionType(ActionType.SESSION_CREATION);
+            logDto.setTarget("Session");
+            logDto.setTargetId(savedSession.getId());
+            logDto.setSuccess(true);
+            logDto.setDetails("Session created: " + savedSession.getName());
+            auditLogService.log(logDto);
+        } catch (Exception e) {
+            System.err.println("Erreur lors du logging d'audit (création session): " + e.getMessage());
+        }
+        return savedSession;
     }
 
     @Override
