@@ -216,7 +216,7 @@ public class StepRegistrationServiceImpl implements StepRegistrationService {
             // Check all documents are approved
             boolean allDocsApproved = documentService.getDocumentsByUser(userId)
                     .stream()
-                    .allMatch(doc -> doc.getStatus() == DocumentStatus.APPROVED);
+                    .allMatch(doc -> doc.getStatus() == DocumentStatus.VALIDE);
 
             // Check payment is completed
             boolean paymentCompleted = paymentService.isPaymentCompleted(userId);
