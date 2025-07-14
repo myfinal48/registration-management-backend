@@ -172,4 +172,58 @@ public class ApplicationFinalizationService {
         assignAgentToApplication(applicationId, randomAgent.getId());
         log.info("Auto-assigned agent {} to application {}", randomAgent.getId(), applicationId);
     }
+
+    // Create and submit a new application for a candidate (fusion création + soumission)
+    public CandidateApplication createAndSubmitApplication(Long userId, Long sessionId, Long majorId, List<Long> stepIds) {
+        User user = userRepo.findById(userId)
+                .orElseThrow(() -> new ApiException("User not found", HttpStatus.NOT_FOUND, null));
+        Session session = sessionRepo.findById(sessionId)
+                .orElseThrow(() -> new ApiException("Session not found", HttpStatus.NOT_FOUND, null));
+        if (applicationRepo.findByUserId(userId).isPresent()) {
+            throw new ApiException("User already has an application", HttpStatus.CONFLICT, null);
+        }
+        CandidateApplication application = new CandidateApplication();
+        application.setUser(user);
+        application.setApplicationStatus(ApplicationStatus.SUBMITTED);
+        application.setSession(session);
+        application.setSubmissionDate(LocalDateTime.now());
+        CandidateApplication savedApp = applicationRepo.save(application);
+        // Enregistrer les steps renseignés
+        if (stepIds != null) {
+            for (Long stepId : stepIds) {
+                StepRegistration step = new StepRegistration();
+                step.setApplication(savedApp);
+                step.setStepNumber(stepId.intValue());
+                step.setStatus(StepStatus.VALIDATED);
+                step.setLastModifiedDate(LocalDateTime.now());
+                stepRepo.save(step);
+            }
+        }
+        // Ne pas exiger tous les documents, la soumission est partielle selon le choix utilisateur
+        // Auto-assignation d'un agent (méthode robuste, round-robin)
+        try {
+            assignAgentRoundRobin(savedApp.getId());
+            log.info("Agent auto-assigned to application {} for userId {}", savedApp.getId(), userId);
+        } catch (Exception e) {
+            log.warn("Failed to auto-assign agent to application {}: {}", savedApp.getId(), e.getMessage());
+        }
+        log.info("Application created and submitted for userId {} (partial document submission allowed)", userId);
+        return savedApp;
+    }
+
+    // Nouvelle méthode d'assignation d'agent (round-robin)
+    private void assignAgentRoundRobin(Long applicationId) {
+        List<User> agents = userRepo.findByRole(com._projects.registration.model.security.Role.AGENT);
+        if (agents.isEmpty()) {
+            throw new ApiException("No agents available for assignment", HttpStatus.BAD_REQUEST, null);
+        }
+        // Sélectionner l'agent avec le moins d'applications assignées
+        User selectedAgent = agents.stream()
+            .min((a, b) -> Long.compare(
+                applicationRepo.countByAssignedAgent(a),
+                applicationRepo.countByAssignedAgent(b)))
+            .orElse(agents.get(0));
+        assignAgentToApplication(applicationId, selectedAgent.getId());
+        log.info("Round-robin assigned agent {} to application {}", selectedAgent.getId(), applicationId);
+    }
 } 

@@ -92,14 +92,20 @@ public class ApplicationController {
         return ResponseEntity.ok(application);
     }
 
-    // POST /applications - Create a new application for a candidate
+    // POST /applications - Create and submit a new application for a candidate
     @PostMapping
     @PreAuthorize("hasRole('CANDIDATE')")
-    public ResponseEntity<?> createApplication(
+    public ResponseEntity<?> createAndSubmitApplication(
             @AuthenticationPrincipal com._projects.registration.model.security.User user,
             @Valid @RequestBody CreateApplicationRequestDTO request) {
         try {
-            var application = service.createApplication(user.getId(), request.getSessionId());
+            // Créer l'application avec les nouvelles informations
+            var application = service.createAndSubmitApplication(
+                user.getId(),
+                request.getSessionId(),
+                request.getMajorId(),
+                request.getStepIds()
+            );
             return ResponseEntity.ok(application);
         } catch (ApiException e) {
             return ResponseEntity.status(e.getStatus()).body(e.getMessage());
@@ -129,9 +135,9 @@ public class ApplicationController {
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<?> assignAgentToApplication(
             @PathVariable Long id,
-            @Valid @RequestBody AssignAgentRequestDTO request) {
+            @RequestParam Long agentId) {
         try {
-            service.assignAgentToApplication(id, request.getAgentId());
+            service.assignAgentToApplication(id, agentId);
             return ResponseEntity.ok("Agent assigned successfully");
         } catch (ApiException e) {
             return ResponseEntity.status(e.getStatus()).body(e.getMessage());
