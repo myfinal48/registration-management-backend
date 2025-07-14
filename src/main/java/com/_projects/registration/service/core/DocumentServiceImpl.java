@@ -1,0 +1,150 @@
+package com._projects.registration.service.core;
+
+import com._projects.registration.model.core.CandidateApplication;
+import com._projects.registration.model.core.UploadedDocument;
+import com._projects.registration.model.core.enums.DocumentStatus;
+import com._projects.registration.model.core.enums.DocumentType;
+import com._projects.registration.repository.core.CandidateApplicationRepository;
+import com._projects.registration.repository.core.UploadedDocumentRepository;
+import com._projects.registration.service.core.storage.FileStorageService;
+import com._projects.registration.service.audit.AuditLogService;
+import com._projects.registration.dto.audit.AuditLogRequestDTO;
+import com._projects.registration.model.audit.ActionType;
+import com._projects.registration.model.security.User;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
+
+import java.util.List;
+
+@Service
+@RequiredArgsConstructor
+public class DocumentServiceImpl implements DocumentService {
+
+    private final UploadedDocumentRepository docRepo;
+    private final CandidateApplicationRepository appRepo;
+    private final FileStorageService fileStorageService;
+    private final com._projects.registration.repository.security.UserRepository userRepo;
+    private final AuditLogService auditLogService;
+
+    @Override
+    public UploadedDocument upload(MultipartFile file, DocumentType type, Long userId) {
+        if (file.isEmpty() || file.getSize() > 5_000_000) {
+            throw new IllegalArgumentException("Fichier invalide ou trop volumineux");
+        }
+        String contentType = file.getContentType();
+        if (contentType == null) {
+            throw new IllegalArgumentException("Impossible de déterminer le type du fichier.");
+        }
+        String filename = file.getOriginalFilename();
+        switch (type) {
+            case DIPLOME_BAC, DIPLOME_SUP, ACTE_NAISSANCE:
+                if (!contentType.equals("application/pdf") && (filename == null || !filename.toLowerCase().endsWith(".pdf"))) {
+                    throw new IllegalArgumentException("Le fichier doit être un PDF");
+                }
+                break;
+            case CNI_RECTO, CNI_VERSO, PHOTO_IDENTITE:
+                if (!(contentType.equals("image/jpeg") || contentType.equals("image/png")) && (filename == null || !(filename.toLowerCase().endsWith(".jpg") || filename.toLowerCase().endsWith(".jpeg") || filename.toLowerCase().endsWith(".png")))) {
+                    throw new IllegalArgumentException("Le fichier doit être une image JPG ou PNG");
+                }
+                break;
+            default:
+                throw new IllegalArgumentException("Type de document non supporté");
+        }
+        CandidateApplication app = appRepo.findByUserId(userId).orElseGet(() -> {
+            CandidateApplication newApp = new CandidateApplication();
+            newApp.setUser(userRepo.findById(userId).orElseThrow());
+            return appRepo.save(newApp);
+        });
+        UploadedDocument existing = docRepo.findByApplicationUserIdAndType(userId, type).orElse(null);
+        if (existing != null) {
+            if (existing.getStatus() == DocumentStatus.VALIDE) {
+                throw new IllegalStateException("Le document est déjà validé et ne peut être modifié");
+            } else if (existing.getStatus() == DocumentStatus.EN_ATTENTE) {
+                docRepo.delete(existing);
+            }
+        }
+        String path = fileStorageService.saveFile(file, userId, type.name());
+        UploadedDocument doc = new UploadedDocument();
+        doc.setApplication(app);
+        doc.setType(type);
+        doc.setFileName(file.getOriginalFilename());
+        doc.setFilePath(path);
+        doc.setMimeType(file.getContentType());
+        doc.setSize(file.getSize());
+        doc.setStatus(DocumentStatus.EN_ATTENTE);
+        return docRepo.save(doc);
+    }
+
+    @Override
+    public List<UploadedDocument> getDocumentsByUser(Long userId) {
+        return docRepo.findByApplicationUserId(userId);
+    }
+
+    public UploadedDocument validate(Long documentId, DocumentStatus status, String comment) {
+        UploadedDocument doc = docRepo.findById(documentId).orElseThrow();
+        doc.setStatus(status);
+        doc.setValidatedAt(java.time.LocalDateTime.now());
+        if (status == DocumentStatus.REFUSE) {
+            doc.setValidationComment(comment);
+        } else {
+            doc.setValidationComment(null);
+        }
+        UploadedDocument savedDoc = docRepo.save(doc);
+        // Audit log
+        try {
+            Long userId = doc.getApplication().getUser().getId();
+            AuditLogRequestDTO logDto = new AuditLogRequestDTO();
+            logDto.setUserId(userId);
+            logDto.setUserRole(doc.getApplication().getUser().getRole().name());
+            logDto.setActionType(ActionType.DOCUMENT_VALIDATION);
+            logDto.setTarget("UploadedDocument");
+            logDto.setTargetId(doc.getId());
+            logDto.setSuccess(true);
+            logDto.setDetails("Document " + status.name().toLowerCase());
+            auditLogService.log(logDto);
+        } catch (Exception e) {
+            System.err.println("Erreur lors du logging d'audit (validation document): " + e.getMessage());
+        }
+        return savedDoc;
+    }
+
+    public UploadedDocument validate(Long documentId, DocumentStatus status, String comment, User user) {
+        UploadedDocument doc = docRepo.findById(documentId).orElseThrow();
+        doc.setStatus(status);
+        doc.setValidatedAt(java.time.LocalDateTime.now());
+        if (status == DocumentStatus.REJECTED) {
+            doc.setValidationComment(comment);
+        } else {
+            doc.setValidationComment(null);
+        }
+        UploadedDocument savedDoc = docRepo.save(doc);
+        // Audit log
+        try {
+            Long userId = user != null ? user.getId() : null;
+            String userRole = user != null ? user.getRole().name() : null;
+            AuditLogRequestDTO logDto = new AuditLogRequestDTO();
+            logDto.setUserId(userId);
+            logDto.setUserRole(userRole);
+            logDto.setActionType(ActionType.DOCUMENT_VALIDATION);
+            logDto.setTarget("UploadedDocument");
+            logDto.setTargetId(doc.getId());
+            logDto.setSuccess(true);
+            logDto.setDetails("Document " + status.name().toLowerCase());
+            auditLogService.log(logDto);
+        } catch (Exception e) {
+            System.err.println("Erreur lors du logging d'audit (validation document): " + e.getMessage());
+        }
+        return savedDoc;
+    }
+
+    @Override
+    public UploadedDocument getById(Long id) {
+        return docRepo.findById(id).orElseThrow();
+    }
+
+    @Override
+    public void delete(Long id) {
+        docRepo.deleteById(id);
+    }
+}

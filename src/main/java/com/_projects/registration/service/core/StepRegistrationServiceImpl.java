@@ -1,0 +1,283 @@
+package com._projects.registration.service.core;
+
+import com._projects.registration.dto.audit.AuditLogRequestDTO;
+import com._projects.registration.dto.core.RegistrationFormDTO;
+import com._projects.registration.dto.core.SubmissionStatusDTO;
+import com._projects.registration.exceptions.ApiException;
+import com._projects.registration.model.audit.ActionType;
+import com._projects.registration.model.core.CandidateApplication;
+import com._projects.registration.model.core.StepRegistration;
+import com._projects.registration.model.core.enums.DocumentStatus;
+import com._projects.registration.model.core.enums.StepStatus;
+import com._projects.registration.model.core.enums.ApplicationStatus;
+import com._projects.registration.repository.core.CandidateApplicationRepository;
+import com._projects.registration.repository.core.StepRegistrationRepository;
+import com._projects.registration.repository.security.UserRepository;
+import com._projects.registration.service.audit.AuditLogService;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import lombok.RequiredArgsConstructor;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import com._projects.registration.exceptions.StepRegistrationException;
+import com._projects.registration.exceptions.StepModificationNotAllowedException;
+
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Map;
+
+@Service
+@RequiredArgsConstructor
+public class StepRegistrationServiceImpl implements StepRegistrationService {
+    private static final Logger logger = LoggerFactory.getLogger(StepRegistrationServiceImpl.class);
+    private final StepRegistrationRepository stepRepo;
+    private final CandidateApplicationRepository applicationRepo;
+    private final UserRepository userRepo;
+    private final ObjectMapper objectMapper;
+    private final PaymentService paymentService;
+    private final DocumentService documentService;
+    private final AuditLogService auditLogService;
+
+    @Override
+    public StepRegistration saveOrUpdateStep(Long userId, int stepNumber, Map<String, Object> data) {
+        if (userId == null || userId <= 0) {
+            throw new StepRegistrationException("Invalid userId", null);
+        }
+        if (stepNumber <= 0) {
+            throw new StepRegistrationException("Invalid step number", null);
+        }
+        if (data == null) {
+            throw new StepRegistrationException("Step data cannot be null", null);
+        }
+        if (!canModifyStep(userId, stepNumber)) {
+            throw new StepModificationNotAllowedException(
+                "Step " + stepNumber + " cannot be updated because it is already validated/rejected or the application is approved/submitted");
+        }
+        CandidateApplication application;
+        if (stepNumber == 1) {
+            application = applicationRepo.findByUserId(userId)
+                .orElseGet(() -> {
+                    logger.info("Creating new CandidateApplication for userId: {}", userId);
+                    var user = userRepo.findById(userId)
+                        .orElseThrow(() -> {
+                            logger.error("User not found for id: {}", userId);
+                            return new StepRegistrationException("User not found for id: " + userId, null);
+                        });
+                    CandidateApplication newApp = new CandidateApplication();
+                    newApp.setUser(user);
+                    return applicationRepo.save(newApp);
+                });
+        } else {
+            application = applicationRepo.findByUserId(userId).orElseThrow();
+        }
+        // Authorization check: l'utilisateur doit être propriétaire de l'application
+        if (!application.getUser().getId().equals(userId)) {
+            throw new StepRegistrationException("User is not authorized to modify this application", null);
+        }
+        StepRegistration step = stepRepo.findByApplicationAndStepNumber(application, stepNumber)
+                .orElse(new StepRegistration(stepNumber, application));
+        step.setStatus(StepStatus.IN_PROGRESS);
+        step.setLastModifiedDate(LocalDateTime.now());
+        try {
+            step.setData(objectMapper.writeValueAsString(data));
+        } catch (JsonProcessingException e) {
+            throw new StepRegistrationException("JSON serialization error", e);
+        }
+        return stepRepo.save(step);
+    }
+
+    @Override
+    public StepRegistration getStepByUserAndNumber(Long userId, int stepNumber) {
+        if (userId == null || userId <= 0) {
+            throw new StepRegistrationException("Invalid userId", null);
+        }
+        if (stepNumber <= 0) {
+            throw new StepRegistrationException("Invalid step number", null);
+        }
+        CandidateApplication application = getOrCreateApplication(userId, false);
+        // Authorization check
+        if (!application.getUser().getId().equals(userId)) {
+            throw new StepRegistrationException("User is not authorized to access this application", null);
+        }
+        return stepRepo.findByApplicationAndStepNumber(application, stepNumber).orElse(null);
+    }
+
+    @Override
+    public boolean checkAllStepsValidated(Long userId) {
+        if (userId == null || userId <= 0) {
+            throw new StepRegistrationException("Invalid userId", null);
+        }
+        CandidateApplication application = getOrCreateApplication(userId, false);
+        if (!application.getUser().getId().equals(userId)) {
+            throw new StepRegistrationException("User is not authorized to access this application", null);
+        }
+        List<StepRegistration> steps = stepRepo.findByApplicationId(application.getId());
+        return steps.stream().allMatch(e -> e.getStatus() == StepStatus.VALIDATED);
+    }
+
+    @Override
+    public List<StepStatus> getProgress(Long userId) {
+        if (userId == null || userId <= 0) {
+            throw new StepRegistrationException("Invalid userId", null);
+        }
+        CandidateApplication application = getOrCreateApplication(userId, false);
+        if (!application.getUser().getId().equals(userId)) {
+            throw new StepRegistrationException("User is not authorized to access this application", null);
+        }
+        List<StepRegistration> steps = stepRepo.findByApplicationId(application.getId());
+        return steps.stream().map(StepRegistration::getStatus).toList();
+    }
+
+    @Override
+    public void saveCompleteForm(Long userId, RegistrationFormDTO form) {
+        if (userId == null || userId <= 0) {
+            throw new StepRegistrationException("Invalid userId", null);
+        }
+        if (form == null) {
+            throw new StepRegistrationException("Registration form cannot be null", null);
+        }
+        saveOrUpdateStep(userId, 1, objectMapper.convertValue(form.getPersonalInfo(), Map.class));
+        saveOrUpdateStep(userId, 3, objectMapper.convertValue(form.getEducation(), Map.class));
+    }
+
+    @Override
+    public boolean canModifyStep(Long userId, int stepNumber) {
+        if (userId == null || userId <= 0) {
+            throw new StepRegistrationException("Invalid userId", null);
+        }
+        if (stepNumber <= 0) {
+            throw new StepRegistrationException("Invalid step number", null);
+        }
+        CandidateApplication application = applicationRepo.findByUserId(userId).orElse(null);
+        if (application == null) return stepNumber == 1;
+        if (!application.getUser().getId().equals(userId)) {
+            throw new StepRegistrationException("User is not authorized to modify this application", null);
+        }
+        if (application.getApplicationStatus() == ApplicationStatus.APPROVED ||
+                application.getApplicationStatus() == ApplicationStatus.SUBMITTED) {
+            return false;
+        }
+        StepRegistration step = stepRepo.findByApplicationAndStepNumber(application, stepNumber).orElse(null);
+        return step == null || (step.getStatus() != StepStatus.VALIDATED && step.getStatus() != StepStatus.REJECTED);
+    }
+
+    @Override
+    public StepRegistration updateStep(Long userId, int stepNumber, Map<String, Object> data) {
+        if (userId == null || userId <= 0) {
+            throw new StepRegistrationException("Invalid userId", null);
+        }
+        if (stepNumber <= 0) {
+            throw new StepRegistrationException("Invalid step number", null);
+        }
+        if (data == null) {
+            throw new StepRegistrationException("Step data cannot be null", null);
+        }
+        if (!canModifyStep(userId, stepNumber)) {
+            throw new StepModificationNotAllowedException(
+                "Step " + stepNumber + " cannot be updated because it is already validated/rejected or the application is approved/submitted");
+        }
+        CandidateApplication application = applicationRepo.findByUserId(userId).orElseThrow();
+        if (!application.getUser().getId().equals(userId)) {
+            throw new StepRegistrationException("User is not authorized to modify this application", null);
+        }
+        StepRegistration step = stepRepo.findByApplicationAndStepNumber(application, stepNumber)
+                .orElseThrow(() -> new StepRegistrationException("Step not found", null));
+        step.setLastModifiedDate(LocalDateTime.now());
+        try {
+            step.setData(objectMapper.writeValueAsString(data));
+        } catch (JsonProcessingException e) {
+            throw new StepRegistrationException("JSON serialization error", e);
+        }
+        return stepRepo.save(step);
+    }
+
+    @Override
+    public boolean isReadyForSubmission(Long userId) {
+        return getSubmissionStatus(userId).isReadyForSubmission();
+    }
+
+    @Override
+    public SubmissionStatusDTO getSubmissionStatus(Long userId) {
+        try {
+            CandidateApplication application = applicationRepo.findByUserId(userId)
+                    .orElse(null);
+
+            if (application == null) {
+                return new SubmissionStatusDTO(false, false, false, false, "No application found");
+            }
+
+            // Check all steps are validated
+            List<StepRegistration> steps = stepRepo.findByApplicationId(application.getId());
+            boolean allStepsValidated = steps.stream()
+                    .allMatch(step -> step.getStatus() == StepStatus.VALIDATED);
+
+            // Check all documents are approved
+            boolean allDocsApproved = documentService.getDocumentsByUser(userId)
+                    .stream()
+                    .allMatch(doc -> doc.getStatus() == DocumentStatus.VALIDE);
+
+            // Check payment is completed
+            boolean paymentCompleted = paymentService.isPaymentCompleted(userId);
+
+            boolean readyForSubmission = allStepsValidated && allDocsApproved && paymentCompleted;
+
+            String message = readyForSubmission ? "Ready for submission" :
+                    "Missing: " +
+                            (!allStepsValidated ? "steps validation " : "") +
+                            (!allDocsApproved ? "documents approval " : "") +
+                            (!paymentCompleted ? "payment completion" : "");
+
+            return new SubmissionStatusDTO(allStepsValidated, allDocsApproved, paymentCompleted, readyForSubmission, message);
+        } catch (Exception e) {
+            logger.error("Error checking submission status for userId: {}", userId, e);
+            return new SubmissionStatusDTO(false, false, false, false, "Error checking status");
+        }
+    }
+
+    @Override
+    public void submitApplication(Long userId) {
+        if (!isReadyForSubmission(userId)) {
+            throw new ApiException("Application not ready for submission. Ensure all steps are validated, documents approved, and payment completed.",
+                    HttpStatus.BAD_REQUEST, null);
+        }
+
+        CandidateApplication application = applicationRepo.findByUserId(userId)
+                .orElseThrow(() -> new ApiException("Application not found", HttpStatus.NOT_FOUND, null));
+
+        if (application.getApplicationStatus() == ApplicationStatus.SUBMITTED) {
+            throw new ApiException("Application already submitted", HttpStatus.CONFLICT, null);
+        }
+
+        // Update application status
+        application.setApplicationStatus(ApplicationStatus.SUBMITTED);
+        application.setSubmissionDate(LocalDateTime.now());
+        applicationRepo.save(application);
+
+        // Log the submission action
+        AuditLogRequestDTO auditLog = new AuditLogRequestDTO();
+        auditLog.setUserId(userId);
+        auditLog.setActionType(ActionType.APPLICATION_SUBMITTED);
+        auditLog.setTarget("APPLICATION");
+        auditLog.setTargetId(application.getId());
+        auditLog.setSuccess(true);
+        auditLog.setDetails("Application submitted successfully");
+        auditLogService.log(auditLog);
+
+        logger.info("Application submitted successfully for userId: {}", userId);
+
+    }
+
+    private CandidateApplication getOrCreateApplication(Long userId, boolean createIfAbsent) {
+        return applicationRepo.findByUserId(userId).orElseGet(() -> {
+            if (!createIfAbsent) throw new StepRegistrationException("Candidate application not found for userId: " + userId, null);
+            logger.info("Creating new CandidateApplication for userId: {}", userId);
+            var user = userRepo.findById(userId)
+                    .orElseThrow(() -> new StepRegistrationException("User not found for id: " + userId, null));
+            CandidateApplication app = new CandidateApplication();
+            app.setUser(user);
+            return applicationRepo.save(app);
+        });
+    }
+}

@@ -2,11 +2,13 @@ package com._projects.registration.controller.core;
 
 import com._projects.registration.dto.core.SessionDTO;
 import com._projects.registration.model.core.Session;
+import com._projects.registration.model.security.User;
 import com._projects.registration.service.core.SessionService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.security.access.prepost.PreAuthorize;
 import jakarta.validation.Valid;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 
 import java.util.List;
 
@@ -19,8 +21,8 @@ public class SessionController {
 
     @PostMapping
     @PreAuthorize("hasRole('ADMIN')")
-    public Session createSession(@Valid @RequestBody SessionDTO dto) {
-        return sessionService.createSession(dto);
+    public Session createSession(@Valid @RequestBody SessionDTO dto, @AuthenticationPrincipal User user) {
+        return sessionService.createSession(dto, user);
     }
 
     @GetMapping

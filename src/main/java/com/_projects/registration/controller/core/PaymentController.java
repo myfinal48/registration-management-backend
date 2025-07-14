@@ -1,0 +1,75 @@
+package com._projects.registration.controller.core;
+
+import com._projects.registration.service.core.PaymentService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.*;
+import com._projects.registration.model.security.User;
+import jakarta.validation.constraints.Min;
+
+@RestController
+@RequestMapping("${api.prefix}/payment")
+@RequiredArgsConstructor
+@PreAuthorize("hasRole('CANDIDATE')")
+@Tag(name = "Payment", description = "Payment management endpoints")
+@SecurityRequirement(name = "bearerAuth")
+public class PaymentController {
+    
+    private final PaymentService paymentService;
+
+    @PostMapping("/create-session")
+    @Operation(summary = "Create payment session", description = "Creates a Stripe payment session for registration fee")
+    @ApiResponse(responseCode = "200", description = "Payment session URL created successfully")
+    @ApiResponse(responseCode = "404", description = "Application not found")
+    @ApiResponse(responseCode = "500", description = "Payment session creation failed")
+    public ResponseEntity<String> createPaymentSession(
+            @Parameter(hidden = true) @AuthenticationPrincipal User user) {
+        String sessionUrl = paymentService.createPaymentSession(user.getId());
+        return ResponseEntity.ok(sessionUrl);
+    }
+
+    @GetMapping("/status")
+    @Operation(summary = "Get payment status", description = "Checks if payment has been completed for the user")
+    @ApiResponse(responseCode = "200", description = "Payment status retrieved successfully")
+    public ResponseEntity<Boolean> getPaymentStatus(
+            @Parameter(hidden = true) @AuthenticationPrincipal User user) {
+        boolean completed = paymentService.isPaymentCompleted(user.getId());
+        return ResponseEntity.ok(completed);
+    }
+
+    @GetMapping("/current")
+    @Operation(summary = "Get current user's payment", description = "Retrieves payment information for the current user")
+    @ApiResponse(responseCode = "200", description = "Payment information retrieved")
+    @ApiResponse(responseCode = "404", description = "No payment found")
+    public ResponseEntity<?> getCurrentPayment(
+            @Parameter(hidden = true) @AuthenticationPrincipal User user) {
+        return ResponseEntity.ok(paymentService.getPaymentByUserId(user.getId()));
+    }
+
+    @PostMapping("/create-session/{amount}")
+    @Operation(summary = "Create payment session with custom amount", description = "Creates a Stripe payment session with specified amount")
+    @ApiResponse(responseCode = "200", description = "Payment session URL created successfully")
+    public ResponseEntity<String> createPaymentSessionWithAmount(
+            @PathVariable @Min(5000) Long amount,
+            @Parameter(hidden = true) @AuthenticationPrincipal User user) {
+        String sessionUrl = paymentService.createPaymentSession(user.getId(), amount);
+        return ResponseEntity.ok(sessionUrl);
+    }
+
+    @DeleteMapping("/current")
+    @Operation(summary = "Delete current user's payment", description = "Deletes payment session for the current user")
+    @ApiResponse(responseCode = "200", description = "Payment deleted successfully")
+    @ApiResponse(responseCode = "404", description = "No payment found")
+    public ResponseEntity<String> deleteCurrentPayment(
+            @Parameter(hidden = true) @AuthenticationPrincipal User user) {
+        paymentService.deletePaymentByUserId(user.getId());
+        return ResponseEntity.ok("Payment deleted successfully");
+    }
+}
