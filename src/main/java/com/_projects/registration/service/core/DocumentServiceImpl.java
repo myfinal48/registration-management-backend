@@ -7,6 +7,10 @@ import com._projects.registration.model.core.enums.DocumentType;
 import com._projects.registration.repository.core.CandidateApplicationRepository;
 import com._projects.registration.repository.core.UploadedDocumentRepository;
 import com._projects.registration.service.core.storage.FileStorageService;
+import com._projects.registration.service.audit.AuditLogService;
+import com._projects.registration.dto.audit.AuditLogRequestDTO;
+import com._projects.registration.model.audit.ActionType;
+import com._projects.registration.model.security.User;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
@@ -21,6 +25,7 @@ public class DocumentServiceImpl implements DocumentService {
     private final CandidateApplicationRepository appRepo;
     private final FileStorageService fileStorageService;
     private final com._projects.registration.repository.security.UserRepository userRepo;
+    private final AuditLogService auditLogService;
 
     @Override
     public UploadedDocument upload(MultipartFile file, DocumentType type, Long userId) {
@@ -76,7 +81,6 @@ public class DocumentServiceImpl implements DocumentService {
         return docRepo.findByApplicationUserId(userId);
     }
 
-    @Override
     public UploadedDocument validate(Long documentId, DocumentStatus status, String comment) {
         UploadedDocument doc = docRepo.findById(documentId).orElseThrow();
         doc.setStatus(status);
@@ -86,7 +90,52 @@ public class DocumentServiceImpl implements DocumentService {
         } else {
             doc.setValidationComment(null);
         }
-        return docRepo.save(doc);
+        UploadedDocument savedDoc = docRepo.save(doc);
+        // Audit log
+        try {
+            Long userId = doc.getApplication().getUser().getId();
+            AuditLogRequestDTO logDto = new AuditLogRequestDTO();
+            logDto.setUserId(userId);
+            logDto.setUserRole(doc.getApplication().getUser().getRole().name());
+            logDto.setActionType(ActionType.DOCUMENT_VALIDATION);
+            logDto.setTarget("UploadedDocument");
+            logDto.setTargetId(doc.getId());
+            logDto.setSuccess(true);
+            logDto.setDetails("Document " + status.name().toLowerCase());
+            auditLogService.log(logDto);
+        } catch (Exception e) {
+            System.err.println("Erreur lors du logging d'audit (validation document): " + e.getMessage());
+        }
+        return savedDoc;
+    }
+
+    public UploadedDocument validate(Long documentId, DocumentStatus status, String comment, User user) {
+        UploadedDocument doc = docRepo.findById(documentId).orElseThrow();
+        doc.setStatus(status);
+        doc.setValidatedAt(java.time.LocalDateTime.now());
+        if (status == DocumentStatus.REJECTED) {
+            doc.setValidationComment(comment);
+        } else {
+            doc.setValidationComment(null);
+        }
+        UploadedDocument savedDoc = docRepo.save(doc);
+        // Audit log
+        try {
+            Long userId = user != null ? user.getId() : null;
+            String userRole = user != null ? user.getRole().name() : null;
+            AuditLogRequestDTO logDto = new AuditLogRequestDTO();
+            logDto.setUserId(userId);
+            logDto.setUserRole(userRole);
+            logDto.setActionType(ActionType.DOCUMENT_VALIDATION);
+            logDto.setTarget("UploadedDocument");
+            logDto.setTargetId(doc.getId());
+            logDto.setSuccess(true);
+            logDto.setDetails("Document " + status.name().toLowerCase());
+            auditLogService.log(logDto);
+        } catch (Exception e) {
+            System.err.println("Erreur lors du logging d'audit (validation document): " + e.getMessage());
+        }
+        return savedDoc;
     }
 
     @Override
