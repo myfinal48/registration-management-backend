@@ -44,16 +44,13 @@ public class StepValidationService {
         boolean allDocumentsValidated = documents.stream()
                 .allMatch(doc -> doc.getStatus() == DocumentStatus.VALIDATED);
         
-        // Check if payment is completed
-        boolean paymentCompleted = paymentService.isPaymentCompleted(userId);
-        
         // Check if step 5 exists and terms are accepted
         var step5 = stepRepo.findByApplicationAndStepNumber(application, 5).orElse(null);
         boolean termsAccepted = step5 != null && step5.getData() != null && 
                 step5.getData().contains("\"termsAccepted\":true");
         
-        // Auto-validate step 5 if all conditions are met
-        if (allDocumentsUploaded && allDocumentsValidated && paymentCompleted && termsAccepted) {
+        // Auto-validate step 5 if all conditions are met (paiement non requis à ce stade)
+        if (allDocumentsUploaded && allDocumentsValidated && termsAccepted) {
             if (step5 != null && step5.getStatus() != StepStatus.VALIDATED) {
                 step5.setStatus(StepStatus.VALIDATED);
                 step5.setLastModifiedDate(LocalDateTime.now());
@@ -94,9 +91,7 @@ public class StepValidationService {
         boolean allDocumentsValidated = documents.stream()
                 .allMatch(doc -> doc.getStatus() == DocumentStatus.VALIDATED);
 
-        // Check if payment is completed
-        boolean paymentCompleted = paymentService.isPaymentCompleted(userId);
-
-        return allStepsValidated && allDocumentsValidated && paymentCompleted;
+        // Paiement non requis tant que les dossiers ne sont pas validés par l'agent
+        return allStepsValidated && allDocumentsValidated;
     }
 } 
