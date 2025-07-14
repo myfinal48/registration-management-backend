@@ -11,7 +11,7 @@ import org.springframework.web.bind.annotation.*;
 import com._projects.registration.exceptions.ApiException;
 
 @RestController
-@RequestMapping("${api.prefix}/application")
+@RequestMapping("${api.prefix}/applications")
 @RequiredArgsConstructor
 public class ApplicationController {
     private final ApplicationFinalizationService service;
@@ -50,4 +50,25 @@ public class ApplicationController {
         service.resetAllStepsToInProgress(userId);
         return ResponseEntity.ok("All steps reset to IN_PROGRESS");
     }
-} 
+
+    @GetMapping
+    @PreAuthorize("hasAnyRole('ADMIN', 'AGENT')")
+    public ResponseEntity<?> getAllByStatus(@RequestParam(required = false) String status) {
+        if (status != null) {
+            return ResponseEntity.ok(service.getAllByStatus(status));
+        } else {
+            return ResponseEntity.ok(service.getAll());
+        }
+    }
+
+    @GetMapping("/statuses")
+    public ResponseEntity<?> getStatuses() {
+        return ResponseEntity.ok(java.util.Arrays.stream(com._projects.registration.model.core.enums.ApplicationStatus.values()).map(Enum::name).toList());
+    }
+
+    @GetMapping("/{id}")
+    @PreAuthorize("hasAnyRole('ADMIN', 'AGENT')")
+    public ResponseEntity<?> getById(@PathVariable Long id) {
+        return ResponseEntity.ok(service.getById(id));
+    }
+}

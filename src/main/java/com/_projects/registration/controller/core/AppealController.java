@@ -42,4 +42,16 @@ public class AppealController {
         AppealResponseDTO dto = appealService.respondToAppeal(applicationId, requestDTO.getResponse(), requestDTO.isApproved(), user);
         return ResponseEntity.ok(new ApiResponse("Appeal response processed.", dto));
     }
-} 
+
+    @GetMapping
+    @PreAuthorize("hasAnyRole('ADMIN', 'AGENT')")
+    public ResponseEntity<?> getAll() {
+        return ResponseEntity.ok(appealService.getAll());
+    }
+
+    @GetMapping("/{id}")
+    @PreAuthorize("hasAnyRole('ADMIN', 'AGENT')")
+    public ResponseEntity<?> getById(@PathVariable Long id) {
+        return ResponseEntity.ok(appealService.getById(id));
+    }
+}

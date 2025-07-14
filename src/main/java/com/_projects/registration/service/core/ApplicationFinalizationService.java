@@ -43,7 +43,7 @@ public class ApplicationFinalizationService {
         boolean allStepsValid = stepRepo.findByApplicationId(app.getId())
                 .stream().allMatch(s -> s.getStatus() == StepStatus.VALIDATED);
         boolean allDocsValid = documentRepo.findByApplicationUserId(userId)
-                .stream().allMatch(d -> d.getStatus() == DocumentStatus.APPROVED);
+                .stream().allMatch(d -> d.getStatus() == DocumentStatus.VALIDE);
         if (!allStepsValid || !allDocsValid) {
             throw new ApiException("Cannot submit: steps or documents not validated", HttpStatus.BAD_REQUEST, null);
         }
@@ -93,5 +93,18 @@ public class ApplicationFinalizationService {
         stepRepo.saveAll(steps);
 
         log.info("All steps reset to IN_PROGRESS for userId {}", userId);
+    }
+
+    public List<CandidateApplication> getAllByStatus(String status) {
+        return applicationRepo.findByApplicationStatus(
+            com._projects.registration.model.core.enums.ApplicationStatus.valueOf(status));
+    }
+
+    public List<CandidateApplication> getAll() {
+        return applicationRepo.findAll();
+    }
+
+    public CandidateApplication getById(Long id) {
+        return applicationRepo.findById(id).orElse(null);
     }
 } 
