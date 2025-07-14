@@ -20,24 +20,7 @@ public class ApplicationController {
     private final ApplicationFinalizationService service;
     private final UserService userService;
 
-    @PostMapping("/submit")
-    public ResponseEntity<?> submitApplication(@AuthenticationPrincipal com._projects.registration.model.security.User user) {
-        Long userId = user.getId();
-        try {
-            service.submitApplication(userId);
-            return ResponseEntity.ok("Application submitted successfully!");
-        } catch (ApiException e) {
-            if (e.getStatus() == HttpStatus.CONFLICT) {
-                return ResponseEntity.status(HttpStatus.CONFLICT).body("Application already submitted.");
-            } else if (e.getStatus() == HttpStatus.BAD_REQUEST) {
-                return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("All steps and documents must be validated before submission.");
-            } else {
-                return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(e.getMessage());
-            }
-        } catch (RuntimeException e) {
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(e.getMessage());
-        }
-    }
+    // Ancien endpoint /submit supprimé
     // Optional: endpoint for admin to revert to IN_PROGRESS
     @PostMapping("/revert/{userId}")
     @PreAuthorize("hasRole('ADMIN')")

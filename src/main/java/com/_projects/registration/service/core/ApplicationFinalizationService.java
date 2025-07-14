@@ -4,6 +4,7 @@ import com._projects.registration.model.core.CandidateApplication;
 import com._projects.registration.model.core.StepRegistration;
 import com._projects.registration.model.core.UploadedDocument;
 import com._projects.registration.model.core.Session;
+import com._projects.registration.model.core.Major;
 import com._projects.registration.model.security.User;
 import com._projects.registration.model.core.enums.ApplicationStatus;
 import com._projects.registration.model.core.enums.DocumentStatus;
@@ -12,6 +13,7 @@ import com._projects.registration.repository.core.CandidateApplicationRepository
 import com._projects.registration.repository.core.StepRegistrationRepository;
 import com._projects.registration.repository.core.UploadedDocumentRepository;
 import com._projects.registration.repository.core.SessionRepository;
+import com._projects.registration.repository.core.MajorRepository;
 import com._projects.registration.repository.security.UserRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -32,6 +34,7 @@ public class ApplicationFinalizationService {
     private final UploadedDocumentRepository documentRepo;
     private final SessionRepository sessionRepo;
     private final UserRepository userRepo;
+    private final MajorRepository majorRepo;
 
     public void submitApplication(Long userId) {
         CandidateApplication app = applicationRepo.findByUserId(userId)
@@ -187,6 +190,11 @@ public class ApplicationFinalizationService {
         application.setApplicationStatus(ApplicationStatus.SUBMITTED);
         application.setSession(session);
         application.setSubmissionDate(LocalDateTime.now());
+        Major major = null;
+        if (majorId != null) {
+            major = majorRepo.findById(majorId).orElseThrow(() -> new ApiException("Major not found", HttpStatus.NOT_FOUND, null));
+            application.setPrimaryMajor(major);
+        }
         CandidateApplication savedApp = applicationRepo.save(application);
         // Enregistrer les steps renseignés
         if (stepIds != null) {
