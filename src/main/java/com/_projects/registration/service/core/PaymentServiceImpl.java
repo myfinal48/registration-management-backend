@@ -161,15 +161,14 @@ public class PaymentServiceImpl implements PaymentService {
 
     @Override
     public Long getSessionRegistrationFee(Long userId) {
-        CandidateApplication app = applicationRepo.findByUserId(userId)
-            .orElseThrow(() -> new ApiException("Application not found", HttpStatus.NOT_FOUND, null));
+        CandidateApplication app = applicationRepo.findByUserId(userId).orElse(null);
         
-        if (app.getSession() != null) {
-            // XAF doesn't use cents, return as is
+        // If user has application with session, use that fee
+        if (app != null && app.getSession() != null) {
             return app.getSession().getRegistrationFee().longValue();
         }
         
-        // Fallback to current active session or default amount
+        // Check for current active session
         java.time.LocalDate today = java.time.LocalDate.now();
         java.util.List<com._projects.registration.model.core.Session> activeSessions = sessionRepo.findByStartDateLessThanEqualAndEndDateGreaterThanEqual(today, today);
         
@@ -177,7 +176,7 @@ public class PaymentServiceImpl implements PaymentService {
             return activeSessions.get(0).getRegistrationFee().longValue();
         }
         
-        // Final fallback to configured amount
-        return paymentAmount;
+        // No active session - throw exception to indicate admin must create session first
+        throw new ApiException("No active registration session found. Admin must create an active session with registration fee.", HttpStatus.NOT_FOUND, null);
     }
 }
