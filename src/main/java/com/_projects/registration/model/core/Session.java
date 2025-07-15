@@ -3,6 +3,7 @@ package com._projects.registration.model.core;
 import jakarta.persistence.*;
 import lombok.*;
 import java.time.LocalDate;
+import java.math.BigDecimal;
 
 @Getter
 @Setter
@@ -26,4 +27,7 @@ public class Session {
 
     @Column(nullable = false)
     private LocalDate endDate;
+
+    @Column(nullable = false)
+    private BigDecimal registrationFee = BigDecimal.ZERO;
 }
