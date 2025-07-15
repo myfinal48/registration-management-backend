@@ -2,7 +2,6 @@ package com._projects.registration.service.core;
 
 import com._projects.registration.model.core.CandidateApplication;
 import com._projects.registration.model.core.Payment;
-import com._projects.registration.model.core.Session;
 import com._projects.registration.repository.core.CandidateApplicationRepository;
 import com._projects.registration.repository.core.PaymentRepository;
 import com._projects.registration.repository.core.SessionRepository;
