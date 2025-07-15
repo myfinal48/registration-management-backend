@@ -26,6 +26,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.HashMap;
+import java.util.Optional;
 
 @Service
 @RequiredArgsConstructor
@@ -56,8 +57,26 @@ public class PaymentServiceImpl implements PaymentService {
     public String createPaymentSession(Long userId) {
         // Get the registration fee for the user's session
         Long sessionFee = getSessionRegistrationFee(userId);
+        
+        // Get the current active session
+        java.time.LocalDate today = java.time.LocalDate.now();
+        java.util.List<com._projects.registration.model.core.Session> activeSessions = 
+            sessionRepo.findByStartDateLessThanEqualAndEndDateGreaterThanEqual(today, today);
+        
+        if (activeSessions.isEmpty()) {
+            throw new ApiException("No active session found", HttpStatus.NOT_FOUND, null);
+        }
+        
+        com._projects.registration.model.core.Session currentSession = activeSessions.get(0);
+        
+        // Check if user already has a completed payment for this session
+        Optional<Payment> existingCompletedPayment = paymentRepo.findCompletedPaymentByUserIdAndSessionId(userId, currentSession.getId());
+        if (existingCompletedPayment.isPresent()) {
+            throw new ApiException("Payment already completed for the current session", HttpStatus.CONFLICT, null);
+        }
+        
         // Delegate to the overloaded method that accepts a custom amount
-        return createPaymentSessionWithAmount(userId, sessionFee);
+        return createPaymentSessionWithAmount(userId, sessionFee, currentSession.getId());
     }
 
     /**
@@ -69,18 +88,46 @@ public class PaymentServiceImpl implements PaymentService {
      * @return The URL of the created payment session
      */
     public String createPaymentSessionWithAmount(Long userId, Long customAmount) {
+        // Get the current active session
+        java.time.LocalDate today = java.time.LocalDate.now();
+        java.util.List<com._projects.registration.model.core.Session> activeSessions = 
+            sessionRepo.findByStartDateLessThanEqualAndEndDateGreaterThanEqual(today, today);
+        
+        if (activeSessions.isEmpty()) {
+            throw new ApiException("No active session found", HttpStatus.NOT_FOUND, null);
+        }
+        
+        return createPaymentSessionWithAmount(userId, customAmount, activeSessions.get(0).getId());
+    }
+    
+    /**
+     * Creates a payment session for a user with a custom amount for a specific session.
+     * 
+     * @param userId The ID of the user to create a payment session for
+     * @param customAmount The custom amount to charge
+     * @param sessionId The ID of the session for which the payment is being made
+     * @return The URL of the created payment session
+     */
+    public String createPaymentSessionWithAmount(Long userId, Long customAmount, Long sessionId) {
         Stripe.apiKey = stripeApiKey;
         
         CandidateApplication app = applicationRepo.findByUserId(userId)
             .orElseThrow(() -> new ApiException("Application not found", HttpStatus.NOT_FOUND, null));
         
-        // Check if payment already exists
-        Payment existingPayment = paymentRepo.findByApplicationUserId(userId).orElse(null);
-        if (existingPayment != null && "completed".equals(existingPayment.getStatus())) {
-            throw new ApiException("Payment already completed", HttpStatus.CONFLICT, null);
-        }
-        if (existingPayment != null && "pending".equals(existingPayment.getStatus())) {
-            throw new ApiException("Payment session already exists", HttpStatus.CONFLICT, null);
+        // Get the session
+        com._projects.registration.model.core.Session session = sessionRepo.findById(sessionId)
+            .orElseThrow(() -> new ApiException("Session not found", HttpStatus.NOT_FOUND, null));
+            
+        // Check if payment already exists for this session
+        Optional<Payment> existingPaymentOpt = paymentRepo.findByUserIdAndSessionId(userId, sessionId);
+        if (existingPaymentOpt.isPresent()) {
+            Payment existingPayment = existingPaymentOpt.get();
+            if ("completed".equals(existingPayment.getStatus())) {
+                throw new ApiException("Payment already completed for this session", HttpStatus.CONFLICT, null);
+            }
+            if ("pending".equals(existingPayment.getStatus())) {
+                throw new ApiException("Payment session already exists for this session", HttpStatus.CONFLICT, null);
+            }
         }
         
         Long sessionFee = getSessionRegistrationFee(userId);
@@ -103,18 +150,19 @@ public class PaymentServiceImpl implements PaymentService {
                     .build())
                 .build();
             
-            Session session = Session.create(params);
+            Session stripeSession = Session.create(params);
             
             Payment payment = new Payment();
             payment.setApplication(app);
-            payment.setStripeSessionId(session.getId());
+            payment.setSession(this.sessionRepo.findById(sessionId).orElse(null));
+            payment.setStripeSessionId(stripeSession.getId());
             payment.setAmount(finalAmount);
             payment.setCurrency(currency);
             payment.setStatus("pending");
             payment.setCreatedDate(LocalDateTime.now());
             paymentRepo.save(payment);
             
-            return session.getUrl();
+            return stripeSession.getUrl();
         } catch (Exception e) {
             throw new ApiException("Payment session creation failed", HttpStatus.INTERNAL_SERVER_ERROR, e.getMessage());
         }
@@ -151,9 +199,28 @@ public class PaymentServiceImpl implements PaymentService {
 
     @Override
     public boolean isPaymentCompleted(Long userId) {
-        return paymentRepo.findByApplicationUserId(userId)
-            .map(payment -> "completed".equals(payment.getStatus()))
-            .orElse(false);
+        // Get the current active session
+        java.time.LocalDate today = java.time.LocalDate.now();
+        java.util.List<com._projects.registration.model.core.Session> activeSessions = 
+            sessionRepo.findByStartDateLessThanEqualAndEndDateGreaterThanEqual(today, today);
+        
+        if (activeSessions.isEmpty()) {
+            return false;
+        }
+        
+        Long currentSessionId = activeSessions.get(0).getId();
+        return isPaymentCompletedForSession(userId, currentSessionId);
+    }
+    
+    /**
+     * Checks if a payment has been completed for a specific session.
+     * 
+     * @param userId The ID of the user
+     * @param sessionId The ID of the session
+     * @return true if payment is completed, false otherwise
+     */
+    public boolean isPaymentCompletedForSession(Long userId, Long sessionId) {
+        return paymentRepo.findCompletedPaymentByUserIdAndSessionId(userId, sessionId).isPresent();
     }
 
     @Override

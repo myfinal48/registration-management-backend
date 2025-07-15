@@ -21,6 +21,10 @@ Payment {
     @JsonBackReference
     private CandidateApplication application;
     
+    @ManyToOne
+    @JoinColumn(name = "session_id")
+    private Session session;
+    
     private String stripeSessionId;
     private String stripePaymentIntentId;
     private Long amount;

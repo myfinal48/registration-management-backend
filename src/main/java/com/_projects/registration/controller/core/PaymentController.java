@@ -37,11 +37,21 @@ public class PaymentController {
     }
 
     @GetMapping("/status")
-    @Operation(summary = "Get payment status", description = "Checks if payment has been completed for the user")
+    @Operation(summary = "Get payment status", description = "Checks if payment has been completed for the user in the current session")
     @ApiResponse(responseCode = "200", description = "Payment status retrieved successfully")
     public ResponseEntity<Boolean> getPaymentStatus(
             @Parameter(hidden = true) @AuthenticationPrincipal User user) {
         boolean completed = paymentService.isPaymentCompleted(user.getId());
+        return ResponseEntity.ok(completed);
+    }
+    
+    @GetMapping("/status/session/{sessionId}")
+    @Operation(summary = "Get payment status for specific session", description = "Checks if payment has been completed for the user in a specific session")
+    @ApiResponse(responseCode = "200", description = "Payment status retrieved successfully")
+    public ResponseEntity<Boolean> getPaymentStatusForSession(
+            @PathVariable Long sessionId,
+            @Parameter(hidden = true) @AuthenticationPrincipal User user) {
+        boolean completed = paymentService.isPaymentCompletedForSession(user.getId(), sessionId);
         return ResponseEntity.ok(completed);
     }
 
@@ -61,6 +71,19 @@ public class PaymentController {
             @PathVariable @Min(5000) Long amount,
             @Parameter(hidden = true) @AuthenticationPrincipal User user) {
         String sessionUrl = paymentService.createPaymentSessionWithAmount(user.getId(), amount);
+        return ResponseEntity.ok(sessionUrl);
+    }
+    
+    @PostMapping("/create-session/{amount}/session/{sessionId}")
+    @Operation(summary = "Create payment session for specific session", description = "Creates a Stripe payment session with specified amount for a specific session")
+    @ApiResponse(responseCode = "200", description = "Payment session URL created successfully")
+    @ApiResponse(responseCode = "404", description = "Session not found")
+    @ApiResponse(responseCode = "409", description = "Payment already exists for this session")
+    public ResponseEntity<String> createPaymentSessionForSpecificSession(
+            @PathVariable @Min(5000) Long amount,
+            @PathVariable Long sessionId,
+            @Parameter(hidden = true) @AuthenticationPrincipal User user) {
+        String sessionUrl = paymentService.createPaymentSessionWithAmount(user.getId(), amount, sessionId);
         return ResponseEntity.ok(sessionUrl);
     }
 
