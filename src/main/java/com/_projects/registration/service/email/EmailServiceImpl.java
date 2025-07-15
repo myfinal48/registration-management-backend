@@ -13,15 +13,22 @@ import jakarta.mail.MessagingException;
 import jakarta.mail.internet.MimeMessage;
 import java.time.LocalDateTime;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.scheduling.annotation.Async;
+import org.springframework.retry.annotation.Retryable;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 @Service
 @RequiredArgsConstructor
 public class EmailServiceImpl implements EmailService {
+    private static final Logger logger = LoggerFactory.getLogger(EmailServiceImpl.class);
     private final JavaMailSender mailSender;
     @Autowired
     private EmailHistoryService emailHistoryService;
 
     @Override
+    @Async
+    @Retryable(value = Exception.class, maxAttemptsExpression = "${email.retry.maxAttempts:3}", backoff = @org.springframework.retry.annotation.Backoff(delayExpression = "${email.retry.delay:2000}"))
     public void sendEmail(String to, String subject, String body) {
         SimpleMailMessage message = new SimpleMailMessage();
         message.setTo(to);
@@ -34,6 +41,7 @@ public class EmailServiceImpl implements EmailService {
         } catch (Exception e) {
             success = false;
             error = e.getMessage();
+            logger.error("[AsyncEmail] Error sending email to {}: {}", to, e.getMessage(), e);
             throw e;
         } finally {
             emailHistoryService.saveHistory(EmailHistory.builder()
@@ -49,6 +57,8 @@ public class EmailServiceImpl implements EmailService {
 
     // Nouvelle méthode pour les emails avec pièce jointe PDF
     @Override
+    @Async
+    @Retryable(value = Exception.class, maxAttemptsExpression = "${email.retry.maxAttempts:3}", backoff = @org.springframework.retry.annotation.Backoff(delayExpression = "${email.retry.delay:2000}"))
     public void sendEmailWithAttachment(
             String to,
             String subject,
@@ -77,6 +87,7 @@ public class EmailServiceImpl implements EmailService {
         } catch (MessagingException | RuntimeException e) {
             success = false;
             error = e.getMessage();
+            logger.error("[AsyncEmail] Error sending email with attachment to {}: {}", to, e.getMessage(), e);
             throw new RuntimeException("Échec de l'envoi de l'email avec pièce jointe", e);
         } finally {
             emailHistoryService.saveHistory(EmailHistory.builder()

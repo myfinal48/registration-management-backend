@@ -6,6 +6,8 @@ import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.context.annotation.Bean;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.scheduling.annotation.EnableAsync;
+import org.springframework.retry.annotation.EnableRetry;
 
 import com._projects.registration.model.security.Role;
 import com._projects.registration.model.security.User;
@@ -13,6 +15,8 @@ import com._projects.registration.repository.security.UserRepository;
 
 import lombok.RequiredArgsConstructor;
 
+@EnableAsync
+@EnableRetry
 @SpringBootApplication
 @RequiredArgsConstructor
 public class RegistrationApplication {
