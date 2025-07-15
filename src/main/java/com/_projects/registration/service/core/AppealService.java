@@ -70,7 +70,11 @@ public class AppealService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Step not found for this application"));
             appeal.setStep(step);
         }
-        // TODO: lier les documents si besoin (selon le modèle)
+        // Lier les documents au recours si besoin
+        if (documentIds != null && !documentIds.isEmpty()) {
+            var docs = documentRepo.findAllById(documentIds);
+            appeal.setDocuments(docs);
+        }
         appealRepo.save(appeal);
         // logger.debug("Appeal submitted for application {} by user {}", app.getId(), userId); // Audit: log en debug si besoin
         return toDTO(appeal);

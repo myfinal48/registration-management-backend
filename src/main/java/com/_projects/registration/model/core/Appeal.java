@@ -31,4 +31,12 @@ public class Appeal {
     private LocalDateTime responseDate;
     private boolean resolved = false;
     private boolean approved;
+
+    @ManyToMany
+    @JoinTable(
+        name = "appeal_documents",
+        joinColumns = @JoinColumn(name = "appeal_id"),
+        inverseJoinColumns = @JoinColumn(name = "document_id")
+    )
+    private java.util.List<UploadedDocument> documents = new java.util.ArrayList<>();
 } 

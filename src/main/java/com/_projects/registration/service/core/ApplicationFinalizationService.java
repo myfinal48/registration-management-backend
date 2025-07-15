@@ -208,4 +208,15 @@ public class ApplicationFinalizationService {
         assignAgentToApplication(applicationId, selectedAgent.getId());
         log.info("Round-robin assigned agent {} to application {}", selectedAgent.getId(), applicationId);
     }
+
+    // Réattribution manuelle d'un agent à une candidature (admin)
+    public void reassignAgentToApplication(Long applicationId, Long newAgentId) {
+        CandidateApplication application = applicationRepo.findById(applicationId)
+                .orElseThrow(() -> new ApiException("Application not found", HttpStatus.NOT_FOUND, null));
+        User newAgent = userRepo.findById(newAgentId)
+                .orElseThrow(() -> new ApiException("Agent not found", HttpStatus.NOT_FOUND, null));
+        application.setAssignedAgent(newAgent);
+        applicationRepo.save(application);
+        log.info("Agent {} reassigned to application {}", newAgentId, applicationId);
+    }
 } 

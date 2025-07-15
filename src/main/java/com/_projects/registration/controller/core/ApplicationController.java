@@ -116,4 +116,14 @@ public class ApplicationController {
         service.assignAgentToApplication(id, agentId);
         return ResponseEntity.ok("Agent assigned successfully");
     }
+
+    // PATCH /applications/{id}/reassign-agent - Réattribution manuelle d'un agent (admin only)
+    @PatchMapping("/{id}/reassign-agent")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<?> reassignAgentToApplication(
+            @PathVariable Long id,
+            @RequestParam Long newAgentId) {
+        service.reassignAgentToApplication(id, newAgentId);
+        return ResponseEntity.ok("Agent reassigned successfully");
+    }
 }

@@ -25,6 +25,8 @@ public class StepRegistration {
     private int stepNumber;
     @Enumerated(EnumType.STRING) private StepStatus status;
     private LocalDateTime lastModifiedDate;
+    @Version
+    private Long version;
 
     private String data;
 

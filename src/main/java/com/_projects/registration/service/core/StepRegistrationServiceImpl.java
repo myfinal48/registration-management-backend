@@ -42,7 +42,7 @@ public class StepRegistrationServiceImpl implements StepRegistrationService {
     private final StepValidationService stepValidationService;
 
     @Override
-    public StepRegistration saveOrUpdateStep(Long userId, int stepNumber, Map<String, Object> data) {
+    public StepRegistration saveOrUpdateStep(Long userId, int stepNumber, Map<String, Object> data, Long agentId) {
         if (userId == null || userId <= 0) {
             throw new StepRegistrationException("Invalid userId", null);
         }
@@ -76,6 +76,10 @@ public class StepRegistrationServiceImpl implements StepRegistrationService {
         // Authorization check: l'utilisateur doit être propriétaire de l'application
         if (!application.getUser().getId().equals(userId)) {
             throw new StepRegistrationException("User is not authorized to modify this application", null);
+        }
+        // Restriction: seul l'agent assigné peut valider une étape
+        if (agentId != null && application.getAssignedAgent() != null && !application.getAssignedAgent().getId().equals(agentId)) {
+            throw new StepRegistrationException("Only the assigned agent can validate this step", null);
         }
         StepRegistration step = stepRepo.findByApplicationAndStepNumber(application, stepNumber)
                 .orElse(new StepRegistration(stepNumber, application));
@@ -139,8 +143,8 @@ public class StepRegistrationServiceImpl implements StepRegistrationService {
         if (form == null) {
             throw new StepRegistrationException("Registration form cannot be null", null);
         }
-        saveOrUpdateStep(userId, 1, objectMapper.convertValue(form.getPersonalInfo(), Map.class));
-        saveOrUpdateStep(userId, 3, objectMapper.convertValue(form.getEducation(), Map.class));
+        saveOrUpdateStep(userId, 1, objectMapper.convertValue(form.getPersonalInfo(), Map.class), null);
+        saveOrUpdateStep(userId, 3, objectMapper.convertValue(form.getEducation(), Map.class), null);
     }
 
     @Override

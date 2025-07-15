@@ -27,20 +27,23 @@ public class StepRegistrationController {
 
     @PostMapping("/1")
     public ResponseEntity<?> saveStep1(@Valid @RequestBody Step1DTO dto, @AuthenticationPrincipal User user) {
-        StepRegistration saved = service.saveOrUpdateStep(user.getId(), 1, objectMapper.convertValue(dto, Map.class));
+        Long agentId = user.getRole().name().equals("AGENT") ? user.getId() : null;
+        StepRegistration saved = service.saveOrUpdateStep(user.getId(), 1, objectMapper.convertValue(dto, Map.class), agentId);
         return ResponseEntity.ok(saved);
     }
 
     @PostMapping("/3")
     public ResponseEntity<?> saveStep3(@Valid @RequestBody Step3DTO dto, @AuthenticationPrincipal User user) {
-        StepRegistration saved = service.saveOrUpdateStep(user.getId(), 3, objectMapper.convertValue(dto, Map.class));
+        Long agentId = user.getRole().name().equals("AGENT") ? user.getId() : null;
+        StepRegistration saved = service.saveOrUpdateStep(user.getId(), 3, objectMapper.convertValue(dto, Map.class), agentId);
         return ResponseEntity.ok(saved);
     }
 
 
     @PostMapping("/2")
-    public ResponseEntity<?> saveStep2(@Valid @RequestBody com._projects.registration.dto.core.Step2DTO dto, @AuthenticationPrincipal com._projects.registration.model.security.User user) {
-        StepRegistration saved = service.saveOrUpdateStep(user.getId(), 2, objectMapper.convertValue(dto, java.util.Map.class));
+    public ResponseEntity<?> saveStep2(@Valid @RequestBody com._projects.registration.dto.core.Step2DTO dto, @AuthenticationPrincipal User user) {
+        Long agentId = user.getRole().name().equals("AGENT") ? user.getId() : null;
+        StepRegistration saved = service.saveOrUpdateStep(user.getId(), 2, objectMapper.convertValue(dto, java.util.Map.class), agentId);
         return ResponseEntity.ok(saved);
     }
 
