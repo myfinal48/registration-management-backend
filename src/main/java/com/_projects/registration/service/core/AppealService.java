@@ -17,6 +17,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 import java.time.LocalDateTime;
 import java.util.List;
+import com._projects.registration.service.email.EmailService;
 
 @Service
 @RequiredArgsConstructor
@@ -24,6 +25,7 @@ public class AppealService {
     private final CandidateApplicationRepository applicationRepo;
     private final AppealRepository appealRepo;
     private final UploadedDocumentRepository documentRepo;
+    private final EmailService emailService;
     private static final Logger logger = LoggerFactory.getLogger(AppealService.class);
 
     @Transactional
@@ -76,7 +78,18 @@ public class AppealService {
             appeal.setDocuments(docs);
         }
         appealRepo.save(appeal);
-        // logger.debug("Appeal submitted for application {} by user {}", app.getId(), userId); // Audit: log en debug si besoin
+        logger.info("Appeal submitted for application {} by user {}", app.getId(), userId);
+        // Envoi d'un email à l'agent attribué à la candidature
+        if (app.getAssignedAgent() != null && app.getAssignedAgent().getEmail() != null) {
+            String subject = "Nouveau recours soumis";
+            String body = "Un candidat vient de soumettre un recours. Veuillez le traiter.";
+            try {
+                emailService.sendEmail(app.getAssignedAgent().getEmail(), subject, body);
+            } catch (Exception e) {
+                logger.error("Erreur lors de l'envoi de l'email à l'agent ({}): {}", app.getAssignedAgent().getEmail(), e.getMessage());
+                // Optionnel : notifier un admin, loguer pour retry, etc.
+            }
+        }
         return toDTO(appeal);
     }
 
@@ -98,6 +111,17 @@ public class AppealService {
         appealRepo.save(appeal);
         applicationRepo.save(app);
         logger.info("Appeal {} responded for application {}: approved={}", appeal.getId(), app.getId(), approved);
+        // Envoi d'un email au candidat
+        if (app.getUser() != null && app.getUser().getEmail() != null) {
+            String subject = approved ? "Votre recours a été accepté" : "Votre recours a été rejeté";
+            String body = approved ? "Félicitations, votre recours a été accepté." : "Nous sommes désolés, votre recours a été rejeté.";
+            try {
+                emailService.sendEmail(app.getUser().getEmail(), subject, body);
+            } catch (Exception e) {
+                logger.error("Erreur lors de l'envoi de l'email au candidat ({}): {}", app.getUser().getEmail(), e.getMessage());
+                // Optionnel : notifier un admin, loguer pour retry, etc.
+            }
+        }
         return toDTO(appeal);
     }
 
