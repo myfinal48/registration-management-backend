@@ -9,6 +9,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 import jakarta.validation.Valid;
 import org.springframework.security.access.prepost.PreAuthorize;
+import com._projects.registration.response.ApiResponse;
 
 @RestController
 @RequestMapping("${api.prefix}/majors")
@@ -51,7 +52,14 @@ public class MajorController {
 
     @PatchMapping("/{id}/status")
     @PreAuthorize("hasRole('ADMIN')")
-    public Major setMajorStatus(@PathVariable Long id, @RequestBody MajorStatusUpdateDTO dto) {
-        return majorService.setMajorStatus(id, dto.isActive());
+    public ApiResponse setMajorStatus(@PathVariable Long id, @RequestBody @Valid MajorStatusUpdateDTO dto) {
+        Major updatedMajor = majorService.setMajorStatus(id, dto.getIsActive());
+        MajorDTO responseDTO = new MajorDTO();
+        responseDTO.setId(updatedMajor.getId());
+        responseDTO.setName(updatedMajor.getName());
+        responseDTO.setCode(updatedMajor.getCode());
+        responseDTO.setDescription(updatedMajor.getDescription());
+        responseDTO.setActive(updatedMajor.isActive());
+        return new ApiResponse("Major status updated successfully", responseDTO);
     }
 }
