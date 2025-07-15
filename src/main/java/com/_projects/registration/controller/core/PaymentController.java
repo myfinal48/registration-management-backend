@@ -60,7 +60,7 @@ public class PaymentController {
     public ResponseEntity<String> createPaymentSessionWithAmount(
             @PathVariable @Min(5000) Long amount,
             @Parameter(hidden = true) @AuthenticationPrincipal User user) {
-        String sessionUrl = paymentService.createPaymentSession(user.getId(), amount);
+        String sessionUrl = paymentService.createPaymentSessionWithAmount(user.getId(), amount);
         return ResponseEntity.ok(sessionUrl);
     }
 
