@@ -17,6 +17,7 @@ import org.springframework.stereotype.Service;
 import com._projects.registration.service.audit.AuditLogService;
 import com._projects.registration.dto.audit.AuditLogRequestDTO;
 import com._projects.registration.model.audit.ActionType;
+import com._projects.registration.service.email.EmailService;
 
 import java.time.LocalDateTime;
 
@@ -27,6 +28,7 @@ public class PaymentServiceImpl implements PaymentService {
     private final PaymentRepository paymentRepo;
     private final CandidateApplicationRepository applicationRepo;
     private final AuditLogService auditLogService;
+    private final EmailService emailService;
     
     @Value("${stripe.api.key}")
     private String stripeApiKey;
@@ -119,6 +121,18 @@ public class PaymentServiceImpl implements PaymentService {
             auditLogService.log(logDto);
         } catch (Exception e) {
             System.err.println("Erreur lors du logging d'audit (paiement): " + e.getMessage());
+        }
+        // Envoi d'un email de confirmation à l'étudiant (candidat)
+        CandidateApplication app = payment.getApplication();
+        if (app != null && app.getUser() != null && app.getUser().getEmail() != null) {
+            String subject = "Confirmation de paiement";
+            String body = "Votre paiement a été reçu avec succès. Merci pour votre inscription.";
+            try {
+                emailService.sendEmail(app.getUser().getEmail(), subject, body);
+            } catch (Exception e) {
+                log.error("Erreur lors de l'envoi de l'email de confirmation au candidat ({}): {}", app.getUser().getEmail(), e.getMessage());
+                // Optionnel : notifier un admin, loguer pour retry, etc.
+            }
         }
     }
 
