@@ -20,6 +20,7 @@ import com._projects.registration.dto.audit.AuditLogRequestDTO;
 import com._projects.registration.model.audit.ActionType;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -178,5 +179,44 @@ public class PaymentServiceImpl implements PaymentService {
         
         // No active session - throw exception to indicate admin must create session first
         throw new ApiException("No active registration session found. Admin must create an active session with registration fee.", HttpStatus.NOT_FOUND, null);
+    }
+    
+    @Override
+    public List<PaymentDTO> getAllPaymentsByUserId(Long userId) {
+        // Check if application exists
+        applicationRepo.findByUserId(userId)
+            .orElseThrow(() -> new ApiException("Application not found", HttpStatus.NOT_FOUND, null));
+            
+        List<Payment> payments = paymentRepo.findAllPaymentsByUserId(userId);
+        
+        return payments.stream()
+            .map(payment -> new PaymentDTO(
+                payment.getId(),
+                payment.getStripeSessionId(),
+                payment.getStripePaymentIntentId(),
+                payment.getAmount(),
+                payment.getCurrency(),
+                payment.getStatus(),
+                payment.getCreatedDate(),
+                payment.getPaidDate()
+            ))
+            .collect(java.util.stream.Collectors.toList());
+    }
+    
+    @Override
+    public PaymentDTO getPaymentById(Long paymentId) {
+        Payment payment = paymentRepo.findById(paymentId)
+            .orElseThrow(() -> new ApiException("Payment not found", HttpStatus.NOT_FOUND, null));
+            
+        return new PaymentDTO(
+            payment.getId(),
+            payment.getStripeSessionId(),
+            payment.getStripePaymentIntentId(),
+            payment.getAmount(),
+            payment.getCurrency(),
+            payment.getStatus(),
+            payment.getCreatedDate(),
+            payment.getPaidDate()
+        );
     }
 }
