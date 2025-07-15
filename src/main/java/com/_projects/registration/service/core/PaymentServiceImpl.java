@@ -2,8 +2,10 @@ package com._projects.registration.service.core;
 
 import com._projects.registration.model.core.CandidateApplication;
 import com._projects.registration.model.core.Payment;
+import com._projects.registration.model.core.Session;
 import com._projects.registration.repository.core.CandidateApplicationRepository;
 import com._projects.registration.repository.core.PaymentRepository;
+import com._projects.registration.repository.core.SessionRepository;
 import com._projects.registration.exceptions.ApiException;
 import com._projects.registration.dto.core.PaymentDTO;
 import com.stripe.Stripe;
@@ -26,6 +28,7 @@ import java.time.LocalDateTime;
 public class PaymentServiceImpl implements PaymentService {
     private final PaymentRepository paymentRepo;
     private final CandidateApplicationRepository applicationRepo;
+    private final SessionRepository sessionRepo;
     private final AuditLogService auditLogService;
     
     @Value("${stripe.api.key}")
@@ -39,7 +42,8 @@ public class PaymentServiceImpl implements PaymentService {
 
     @Override
     public String createPaymentSession(Long userId) {
-        return createPaymentSession(userId, paymentAmount);
+        Long sessionFee = getSessionRegistrationFee(userId);
+        return createPaymentSession(userId, sessionFee);
     }
 
     public String createPaymentSession(Long userId, Long customAmount) {
@@ -57,7 +61,8 @@ public class PaymentServiceImpl implements PaymentService {
             throw new ApiException("Payment session already exists", HttpStatus.CONFLICT, null);
         }
         
-        Long finalAmount = customAmount != null ? customAmount : paymentAmount;
+        Long sessionFee = getSessionRegistrationFee(userId);
+        Long finalAmount = customAmount != null ? customAmount : sessionFee;
         
         try {
             SessionCreateParams params = SessionCreateParams.builder()
@@ -153,5 +158,27 @@ public class PaymentServiceImpl implements PaymentService {
         
         paymentRepo.delete(payment);
         log.info("Payment deleted for user: {}", userId);
+    }
+
+    @Override
+    public Long getSessionRegistrationFee(Long userId) {
+        CandidateApplication app = applicationRepo.findByUserId(userId)
+            .orElseThrow(() -> new ApiException("Application not found", HttpStatus.NOT_FOUND, null));
+        
+        if (app.getSession() != null) {
+            // XAF doesn't use cents, return as is
+            return app.getSession().getRegistrationFee().longValue();
+        }
+        
+        // Fallback to current active session or default amount
+        java.time.LocalDate today = java.time.LocalDate.now();
+        java.util.List<com._projects.registration.model.core.Session> activeSessions = sessionRepo.findByStartDateLessThanEqualAndEndDateGreaterThanEqual(today, today);
+        
+        if (!activeSessions.isEmpty()) {
+            return activeSessions.get(0).getRegistrationFee().longValue();
+        }
+        
+        // Final fallback to configured amount
+        return paymentAmount;
     }
 }

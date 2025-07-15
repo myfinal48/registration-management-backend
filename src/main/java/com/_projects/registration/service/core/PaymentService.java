@@ -10,4 +10,5 @@ public interface PaymentService {
     boolean isPaymentCompleted(Long userId);
     PaymentDTO getPaymentByUserId(Long userId);
     void deletePaymentByUserId(Long userId);
+    Long getSessionRegistrationFee(Long userId);
 }
