@@ -13,7 +13,7 @@ public interface PaymentService {
     boolean isPaymentCompleted(Long userId);
     boolean isPaymentCompletedForSession(Long userId, Long sessionId);
     PaymentDTO getPaymentByUserId(Long userId);
-    void deletePaymentByUserId(Long userId);
+    // La méthode deletePaymentByUserId a été retirée car elle n'est plus nécessaire avec la gestion des paiements par session
     Long getSessionRegistrationFee(Long userId);
     List<PaymentDTO> getAllPaymentsByUserId(Long userId);
     PaymentDTO getPaymentById(Long paymentId);

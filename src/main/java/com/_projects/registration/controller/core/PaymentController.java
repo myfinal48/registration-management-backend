@@ -87,15 +87,8 @@ public class PaymentController {
         return ResponseEntity.ok(sessionUrl);
     }
 
-    @DeleteMapping("/current")
-    @Operation(summary = "Delete current user's payment", description = "Deletes payment session for the current user")
-    @ApiResponse(responseCode = "200", description = "Payment deleted successfully")
-    @ApiResponse(responseCode = "404", description = "No payment found")
-    public ResponseEntity<String> deleteCurrentPayment(
-            @Parameter(hidden = true) @AuthenticationPrincipal User user) {
-        paymentService.deletePaymentByUserId(user.getId());
-        return ResponseEntity.ok("Payment deleted successfully");
-    }
+    // La méthode de suppression des paiements a été retirée car elle n'est plus nécessaire
+    // avec la nouvelle gestion des paiements par session
 
     @GetMapping("/registration-fee")
     @Operation(summary = "Get registration fee", description = "Gets the registration fee amount for the current user's session")

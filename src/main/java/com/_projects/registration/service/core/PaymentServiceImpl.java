@@ -240,14 +240,9 @@ public class PaymentServiceImpl implements PaymentService {
         );
     }
 
-    @Override
-    public void deletePaymentByUserId(Long userId) {
-        Payment payment = paymentRepo.findByApplicationUserId(userId)
-            .orElseThrow(() -> new ApiException("No payment found for user", HttpStatus.NOT_FOUND, null));
-        
-        paymentRepo.delete(payment);
-        log.info("Payment deleted for user: {}", userId);
-    }
+    // La méthode deletePaymentByUserId a été retirée car elle n'est plus nécessaire
+    // avec la nouvelle gestion des paiements par session qui permet de conserver
+    // l'historique complet des paiements
 
     @Override
     public Long getSessionRegistrationFee(Long userId) {
