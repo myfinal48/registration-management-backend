@@ -81,4 +81,21 @@ public class PaymentController {
         Long fee = paymentService.getSessionRegistrationFee(user.getId());
         return ResponseEntity.ok(fee);
     }
+    
+    @GetMapping("/history")
+    @Operation(summary = "Get payment history", description = "Gets all payment information for the current user")
+    @ApiResponse(responseCode = "200", description = "Payment history retrieved successfully")
+    @ApiResponse(responseCode = "404", description = "Application not found")
+    public ResponseEntity<?> getPaymentHistory(
+            @Parameter(hidden = true) @AuthenticationPrincipal User user) {
+        return ResponseEntity.ok(paymentService.getAllPaymentsByUserId(user.getId()));
+    }
+    
+    @GetMapping("/{id}")
+    @Operation(summary = "Get payment by ID", description = "Gets payment information by payment ID")
+    @ApiResponse(responseCode = "200", description = "Payment information retrieved successfully")
+    @ApiResponse(responseCode = "404", description = "Payment not found")
+    public ResponseEntity<?> getPaymentById(@PathVariable Long id) {
+        return ResponseEntity.ok(paymentService.getPaymentById(id));
+    }
 }
