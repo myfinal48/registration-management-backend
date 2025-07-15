@@ -2,11 +2,14 @@ package com._projects.registration.service.core;
 
 import com._projects.registration.model.core.CandidateApplication;
 import com._projects.registration.model.core.Payment;
+import com._projects.registration.model.core.StepRegistration;
+import com._projects.registration.model.security.User;
 import com._projects.registration.repository.core.CandidateApplicationRepository;
 import com._projects.registration.repository.core.PaymentRepository;
 import com._projects.registration.repository.core.SessionRepository;
 import com._projects.registration.exceptions.ApiException;
 import com._projects.registration.dto.core.PaymentDTO;
+import com._projects.registration.dto.core.PaymentDetailDTO;
 import com.stripe.Stripe;
 import com.stripe.model.checkout.Session;
 import com.stripe.param.checkout.SessionCreateParams;
@@ -21,6 +24,8 @@ import com._projects.registration.model.audit.ActionType;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
+import java.util.HashMap;
 
 @Service
 @RequiredArgsConstructor
@@ -217,6 +222,74 @@ public class PaymentServiceImpl implements PaymentService {
             payment.getStatus(),
             payment.getCreatedDate(),
             payment.getPaidDate()
+        );
+    }
+    
+    @Override
+    public PaymentDetailDTO getPaymentDetailById(Long paymentId) {
+        Payment payment = paymentRepo.findById(paymentId)
+            .orElseThrow(() -> new ApiException("Payment not found", HttpStatus.NOT_FOUND, null));
+        
+        // Get user information from the application
+        Map<String, Object> userInfo = new HashMap<>();
+        try {
+            CandidateApplication app = payment.getApplication();
+            if (app != null && app.getUser() != null) {
+                // Add basic user info
+                User user = app.getUser();
+                userInfo.put("firstName", user.getFirstName());
+                userInfo.put("lastName", user.getLastName());
+                userInfo.put("email", user.getEmail());
+                
+                // Try to get additional info from step 1 if available
+                for (StepRegistration step : app.getSteps()) {
+                    if (step.getStepNumber() == 1 && step.getData() != null) {
+                        try {
+                            // Parse the JSON data manually without using objectMapper
+                            String data = step.getData();
+                            // Simple parsing for common fields
+                            if (data.contains("\"gender\":")) {
+                                int start = data.indexOf("\"gender\":") + 10;
+                                int end = data.indexOf("\"", start);
+                                if (start > 0 && end > start) {
+                                    userInfo.put("gender", data.substring(start, end));
+                                }
+                            }
+                            if (data.contains("\"birthDate\":")) {
+                                int start = data.indexOf("\"birthDate\":") + 13;
+                                int end = data.indexOf("\"", start);
+                                if (start > 0 && end > start) {
+                                    userInfo.put("birthDate", data.substring(start, end));
+                                }
+                            }
+                            if (data.contains("\"nationality\":")) {
+                                int start = data.indexOf("\"nationality\":") + 15;
+                                int end = data.indexOf("\"", start);
+                                if (start > 0 && end > start) {
+                                    userInfo.put("nationality", data.substring(start, end));
+                                }
+                            }
+                        } catch (Exception e) {
+                            log.error("Error parsing step data for user: {}", user.getId(), e);
+                        }
+                        break;
+                    }
+                }
+            }
+        } catch (Exception e) {
+            log.error("Error retrieving user information for payment: {}", paymentId, e);
+        }
+        
+        return new PaymentDetailDTO(
+            payment.getId(),
+            payment.getStripeSessionId(),
+            payment.getStripePaymentIntentId(),
+            payment.getAmount(),
+            payment.getCurrency(),
+            payment.getStatus(),
+            payment.getCreatedDate(),
+            payment.getPaidDate(),
+            userInfo
         );
     }
 }

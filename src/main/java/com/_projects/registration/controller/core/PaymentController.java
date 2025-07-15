@@ -1,6 +1,7 @@
 package com._projects.registration.controller.core;
 
 import com._projects.registration.service.core.PaymentService;
+import com._projects.registration.dto.core.PaymentDetailDTO;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -97,5 +98,13 @@ public class PaymentController {
     @ApiResponse(responseCode = "404", description = "Payment not found")
     public ResponseEntity<?> getPaymentById(@PathVariable Long id) {
         return ResponseEntity.ok(paymentService.getPaymentById(id));
+    }
+    
+    @GetMapping("/{id}/detail")
+    @Operation(summary = "Get detailed payment by ID", description = "Gets payment information with user details by payment ID")
+    @ApiResponse(responseCode = "200", description = "Payment information with user details retrieved successfully")
+    @ApiResponse(responseCode = "404", description = "Payment not found")
+    public ResponseEntity<PaymentDetailDTO> getPaymentDetailById(@PathVariable Long id) {
+        return ResponseEntity.ok(paymentService.getPaymentDetailById(id));
     }
 }
