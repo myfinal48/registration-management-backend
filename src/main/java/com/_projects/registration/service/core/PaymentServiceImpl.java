@@ -45,13 +45,30 @@ public class PaymentServiceImpl implements PaymentService {
     @Value("${stripe.payment.currency}")
     private String currency;
 
+    /**
+     * Creates a payment session for a user with the default registration fee.
+     * This is a convenience method that delegates to the overloaded method with the appropriate fee.
+     * 
+     * @param userId The ID of the user to create a payment session for
+     * @return The URL of the created payment session
+     */
     @Override
     public String createPaymentSession(Long userId) {
+        // Get the registration fee for the user's session
         Long sessionFee = getSessionRegistrationFee(userId);
-        return createPaymentSession(userId, sessionFee);
+        // Delegate to the overloaded method that accepts a custom amount
+        return createPaymentSessionWithAmount(userId, sessionFee);
     }
 
-    public String createPaymentSession(Long userId, Long customAmount) {
+    /**
+     * Creates a payment session for a user with a custom amount.
+     * This is the main implementation that handles the actual payment session creation.
+     * 
+     * @param userId The ID of the user to create a payment session for
+     * @param customAmount The custom amount to charge
+     * @return The URL of the created payment session
+     */
+    public String createPaymentSessionWithAmount(Long userId, Long customAmount) {
         Stripe.apiKey = stripeApiKey;
         
         CandidateApplication app = applicationRepo.findByUserId(userId)

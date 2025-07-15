@@ -7,7 +7,7 @@ import java.util.List;
 
 public interface PaymentService {
     String createPaymentSession(Long userId);
-    String createPaymentSession(Long userId, Long customAmount);
+    String createPaymentSessionWithAmount(Long userId, Long customAmount);
     void handlePaymentSuccess(String sessionId);
     boolean isPaymentCompleted(Long userId);
     PaymentDTO getPaymentByUserId(Long userId);
