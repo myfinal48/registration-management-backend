@@ -37,15 +37,24 @@ public class SessionServiceImpl implements SessionService {
         }
     }
 
+    private void validateDateOrder(LocalDate startDate, LocalDate endDate) {
+        if (startDate != null && endDate != null && !startDate.isBefore(endDate)) {
+            throw new BadRequestException("Start date must be before end date");
+        }
+    }
+
+    private BigDecimal resolveRegistrationFee(BigDecimal fee) {
+        return fee != null ? fee : BigDecimal.ZERO;
+    }
+
     @Override
     public Session createSession(SessionDTO dto) {
         if (sessionRepository.existsByName(dto.getName())) {
             throw new BadRequestException("A session with this name already exists");
         }
+        validateDateOrder(dto.getStartDate(), dto.getEndDate());
         validateSessionDatesAndOverlap(dto.getStartDate(), dto.getEndDate(), null);
-        if (dto.getRegistrationFee() == null) {
-            dto.setRegistrationFee(BigDecimal.ZERO);
-        }
+        dto.setRegistrationFee(resolveRegistrationFee(dto.getRegistrationFee()));
         Session session = toEntity(dto);
         Session savedSession = sessionRepository.save(session);
         // Audit log
@@ -71,9 +80,9 @@ public class SessionServiceImpl implements SessionService {
         if (sessionRepository.existsByName(dto.getName())) {
             throw new BadRequestException("A session with this name already exists");
         }
-        if (dto.getStartDate() != null && dto.getEndDate() != null && !dto.getStartDate().isBefore(dto.getEndDate())) {
-            throw new BadRequestException("Start date must be before end date");
-        }
+        validateDateOrder(dto.getStartDate(), dto.getEndDate());
+        validateSessionDatesAndOverlap(dto.getStartDate(), dto.getEndDate(), null);
+        dto.setRegistrationFee(resolveRegistrationFee(dto.getRegistrationFee()));
         Session session = toEntity(dto);
         Session savedSession = sessionRepository.save(session);
         // Audit log
@@ -111,10 +120,9 @@ public class SessionServiceImpl implements SessionService {
         if (sessionRepository.existsByNameAndIdNot(dto.getName(), id)) {
             throw new BadRequestException("A session with this name already exists");
         }
+        validateDateOrder(dto.getStartDate(), dto.getEndDate());
         validateSessionDatesAndOverlap(dto.getStartDate(), dto.getEndDate(), id);
-        if (dto.getRegistrationFee() == null) {
-            dto.setRegistrationFee(BigDecimal.ZERO);
-        }
+        dto.setRegistrationFee(resolveRegistrationFee(dto.getRegistrationFee()));
         session.setName(dto.getName());
         session.setYear(dto.getYear());
         session.setStartDate(dto.getStartDate());
