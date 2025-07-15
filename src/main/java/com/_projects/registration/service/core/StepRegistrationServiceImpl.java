@@ -12,6 +12,7 @@ import com._projects.registration.model.core.enums.StepStatus;
 import com._projects.registration.model.core.enums.ApplicationStatus;
 import com._projects.registration.repository.core.CandidateApplicationRepository;
 import com._projects.registration.repository.core.StepRegistrationRepository;
+import com._projects.registration.repository.core.SessionRepository;
 import com._projects.registration.repository.security.UserRepository;
 import com._projects.registration.service.audit.AuditLogService;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -35,6 +36,7 @@ public class StepRegistrationServiceImpl implements StepRegistrationService {
     private final StepRegistrationRepository stepRepo;
     private final CandidateApplicationRepository applicationRepo;
     private final UserRepository userRepo;
+    private final SessionRepository sessionRepo;
     private final ObjectMapper objectMapper;
     private final PaymentService paymentService;
     private final DocumentService documentService;
@@ -68,6 +70,16 @@ public class StepRegistrationServiceImpl implements StepRegistrationService {
                         });
                     CandidateApplication newApp = new CandidateApplication();
                     newApp.setUser(user);
+                    
+                    // Associate with active session
+                    java.time.LocalDate today = java.time.LocalDate.now();
+                    java.util.List<com._projects.registration.model.core.Session> activeSessions = 
+                        sessionRepo.findByStartDateLessThanEqualAndEndDateGreaterThanEqual(today, today);
+                    if (!activeSessions.isEmpty()) {
+                        newApp.setSession(activeSessions.get(0));
+                        logger.info("Associated application with active session: {}", activeSessions.get(0).getName());
+                    }
+                    
                     return applicationRepo.save(newApp);
                 });
         } else {
