@@ -72,4 +72,13 @@ public class PaymentController {
         paymentService.deletePaymentByUserId(user.getId());
         return ResponseEntity.ok("Payment deleted successfully");
     }
+
+    @GetMapping("/registration-fee")
+    @Operation(summary = "Get registration fee", description = "Gets the registration fee amount for the current user's session")
+    @ApiResponse(responseCode = "200", description = "Registration fee retrieved successfully")
+    public ResponseEntity<Long> getRegistrationFee(
+            @Parameter(hidden = true) @AuthenticationPrincipal User user) {
+        Long fee = paymentService.getSessionRegistrationFee(user.getId());
+        return ResponseEntity.ok(fee);
+    }
 }
