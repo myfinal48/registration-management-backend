@@ -6,6 +6,7 @@ import com._projects.registration.model.core.StepRegistration;
 import com._projects.registration.model.core.enums.StepStatus;
 import java.util.List;
 import java.util.Map;
+import com._projects.registration.model.core.CandidateApplication;
 
 public interface StepRegistrationService {
     StepRegistration saveOrUpdateStep(Long userId, int stepNumber, Map<String, Object> data, Long agentId);
@@ -20,4 +21,5 @@ public interface StepRegistrationService {
     void submitApplication(Long userId);
 
     SubmissionStatusDTO getSubmissionStatus(Long userId);
+    CandidateApplication getApplicationByUserId(Long userId);
 }

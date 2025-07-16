@@ -101,8 +101,10 @@ public class StepRegistrationServiceImpl implements StepRegistrationService {
         if (stepNumber <= 0) {
             throw new StepRegistrationException("Invalid step number", null);
         }
-        CandidateApplication application = getOrCreateApplication(userId, false);
-        // Authorization check
+        CandidateApplication application = getApplicationByUserId(userId);
+        if (application == null) {
+            throw new ApiException("Candidate application not found for userId: " + userId, HttpStatus.NOT_FOUND, null);
+        }
         if (!application.getUser().getId().equals(userId)) {
             throw new StepRegistrationException("User is not authorized to access this application", null);
         }
@@ -114,7 +116,10 @@ public class StepRegistrationServiceImpl implements StepRegistrationService {
         if (userId == null || userId <= 0) {
             throw new StepRegistrationException("Invalid userId", null);
         }
-        CandidateApplication application = getOrCreateApplication(userId, false);
+        CandidateApplication application = getApplicationByUserId(userId);
+        if (application == null) {
+            throw new ApiException("Candidate application not found for userId: " + userId, HttpStatus.NOT_FOUND, null);
+        }
         if (!application.getUser().getId().equals(userId)) {
             throw new StepRegistrationException("User is not authorized to access this application", null);
         }
@@ -127,9 +132,14 @@ public class StepRegistrationServiceImpl implements StepRegistrationService {
         if (userId == null || userId <= 0) {
             throw new StepRegistrationException("Invalid userId", null);
         }
-        CandidateApplication application = getOrCreateApplication(userId, false);
-        if (!application.getUser().getId().equals(userId)) {
-            throw new StepRegistrationException("User is not authorized to access this application", null);
+        CandidateApplication application = getApplicationByUserId(userId);
+        if (application == null) {
+            // Retourne un tableau de statuts par défaut (3 étapes)
+            return java.util.Arrays.asList(
+                StepStatus.IN_PROGRESS,
+                StepStatus.IN_PROGRESS,
+                StepStatus.IN_PROGRESS
+            );
         }
         List<StepRegistration> steps = stepRepo.findByApplicationId(application.getId());
         return steps.stream().map(StepRegistration::getStatus).toList();
@@ -274,6 +284,11 @@ public class StepRegistrationServiceImpl implements StepRegistrationService {
 
         logger.info("Application submitted successfully for userId: {}", userId);
 
+    }
+
+    @Override
+    public CandidateApplication getApplicationByUserId(Long userId) {
+        return applicationRepo.findByUserId(userId).orElse(null);
     }
 
     private CandidateApplication getOrCreateApplication(Long userId, boolean createIfAbsent) {
