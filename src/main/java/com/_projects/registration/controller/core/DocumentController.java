@@ -43,7 +43,7 @@ public class DocumentController {
     public ResponseEntity<UploadedDocument> upload(
             @Parameter(description = "File to upload", required = true)
             @RequestParam("file") MultipartFile file,
-            @Parameter(description = "Document type", required = true, example = "CNI")
+            @Parameter(description = "Document type. Possible values: CNI_RECTO, CNI_VERSO, ACTE_NAISSANCE, DIPLOME_BAC, DIPLOME_SUP, PHOTO_IDENTITE. You must use one of these exact values.", required = true, example = "CNI_RECTO")
             @RequestParam("type") DocumentType type,
             @AuthenticationPrincipal User user) {
         Long userId = user.getId();

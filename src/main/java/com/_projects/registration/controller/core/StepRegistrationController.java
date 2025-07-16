@@ -95,4 +95,15 @@ public class StepRegistrationController {
         return ResponseEntity.ok("Application submitted successfully");
     }
 
+    @GetMapping("/all-validated")
+    public ResponseEntity<?> getAllValidated(@AuthenticationPrincipal User user) {
+        var application = service.getApplicationByUserId(user.getId());
+        if (application == null) {
+            return ResponseEntity.ok(java.util.Collections.emptyList());
+        }
+        var steps = application.getSteps().stream()
+            .filter(s -> s.getStatus() == com._projects.registration.model.core.enums.StepStatus.VALIDATED)
+            .toList();
+        return ResponseEntity.ok(steps);
+    }
 }
