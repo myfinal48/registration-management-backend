@@ -17,7 +17,6 @@ import org.springframework.core.io.Resource;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 
-import org.springframework.security.access.prepost.PreAuthorize;
 import com._projects.registration.service.audit.AuditLogService;
 import com._projects.registration.dto.audit.AuditLogRequestDTO;
 import com._projects.registration.model.audit.ActionType;
@@ -30,7 +29,7 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
 @RestController
-@RequestMapping("/documents")
+@RequestMapping("${api.prefix}/documents")
 @RequiredArgsConstructor
 public class DocumentController {
 
