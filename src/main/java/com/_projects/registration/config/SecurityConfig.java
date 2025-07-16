@@ -259,9 +259,7 @@ public class SecurityConfig {
       });
       // Génération du JWT
       String jwtToken = jwtService.generateToken(user);
-      // Réponse JSON comme AuthController
-      response.setContentType("application/json");
-      response.setCharacterEncoding("UTF-8");
+      // Réponse postMessage pour SPA (Angular)
       String json = String.format(
           "{\"token\":\"%s\",\"user\":{\"id\":%d,\"username\":\"%s\",\"email\":\"%s\",\"firstName\":\"%s\",\"lastName\":\"%s\",\"role\":\"%s\"}}",
           jwtToken,
@@ -271,7 +269,14 @@ public class SecurityConfig {
           user.getFirstName(),
           user.getLastName(),
           user.getRole().name());
-      response.getWriter().write(json);
+      String html = "<!DOCTYPE html><html><body><script>"
+          + "window.opener && window.opener.postMessage(" + json + ", '*');"
+          + "window.parent && window.parent !== window && window.parent.postMessage(" + json + ", '*');"
+          + "window.close();"
+          + "</script></body></html>";
+      response.setContentType("text/html");
+      response.setCharacterEncoding("UTF-8");
+      response.getWriter().write(html);
     };
   }
 }
