@@ -42,22 +42,12 @@ public class ApplicationFinalizationService {
         if (app.getApplicationStatus() == ApplicationStatus.SUBMITTED) {
             throw new ApiException("The application has already been submitted.", HttpStatus.CONFLICT, null);
         }
-        boolean allStepsValid = stepRepo.findByApplicationId(app.getId())
-                .stream().allMatch(s -> s.getStatus() == StepStatus.VALIDATED);
-        boolean allDocsValid = documentRepo.findByApplicationUserId(userId)
-                .stream().allMatch(d -> d.getStatus() == DocumentStatus.VALIDATED);
-        
-        // Check if step 5 (final validation) is completed and terms are accepted
-        StepRegistration step5 = stepRepo.findByApplicationAndStepNumber(app, 5).orElse(null);
-        boolean step5Completed = step5 != null && step5.getStatus() == StepStatus.VALIDATED;
-        
-        if (!allStepsValid || !allDocsValid || !step5Completed) {
-            throw new ApiException("Cannot submit: all steps must be validated, documents approved, and terms accepted", HttpStatus.BAD_REQUEST, null);
+        if (!isReadyForSubmissionAdmin(app)) {
+            throw new ApiException("Application not ready for submission. Ensure all steps are completed, all documents are uploaded, and a major is selected.", HttpStatus.BAD_REQUEST, null);
         }
         app.setApplicationStatus(ApplicationStatus.SUBMITTED);
         app.setSubmissionDate(LocalDateTime.now());
         applicationRepo.save(app);
-        
         // Auto-assign an agent to the application
         try {
             autoAssignAgent(app.getId());
@@ -65,8 +55,26 @@ public class ApplicationFinalizationService {
         } catch (Exception e) {
             log.warn("Failed to auto-assign agent to application {}: {}", app.getId(), e.getMessage());
         }
-        
         log.info("Application submitted for userId {}", userId);
+    }
+
+    /**
+     * Vérifie que toutes les étapes sont remplies (IN_PROGRESS ou VALIDATED),
+     * tous les documents sont uploadés, et la filière est choisie (logique harmonisée avec le candidat/agent)
+     */
+    private boolean isReadyForSubmissionAdmin(CandidateApplication app) {
+        if (app == null) return false;
+        // Toutes les étapes doivent être IN_PROGRESS ou VALIDATED
+        List<StepRegistration> steps = stepRepo.findByApplicationId(app.getId());
+        boolean allStepsCompleted = steps.stream()
+                .allMatch(step -> step.getStatus() == StepStatus.IN_PROGRESS || step.getStatus() == StepStatus.VALIDATED);
+        // Tous les types de documents doivent être uploadés
+        List<UploadedDocument> docs = documentRepo.findByApplicationUserId(app.getUser().getId());
+        boolean allDocsUploaded = java.util.Arrays.stream(com._projects.registration.model.core.enums.DocumentType.values())
+                .allMatch(type -> docs.stream().anyMatch(doc -> doc.getType() == type));
+        // La filière doit être choisie
+        boolean majorSelected = app.getPrimaryMajor() != null;
+        return allStepsCompleted && allDocsUploaded && majorSelected;
     }
     // Optional: method to revert to IN_PROGRESS (admin)
     public void revertToInProgress(Long userId) {
