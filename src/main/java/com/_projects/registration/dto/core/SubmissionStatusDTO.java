@@ -10,7 +10,9 @@ import lombok.NoArgsConstructor;
 public class SubmissionStatusDTO {
     private boolean allStepsValidated;
     private boolean allDocsApproved;
-    private boolean paymentCompleted;
+    private boolean allStepsCompleted;
+    private boolean allDocsUploaded;
+    private boolean majorSelected;
     private boolean readyForSubmission;
     private String message;
 }

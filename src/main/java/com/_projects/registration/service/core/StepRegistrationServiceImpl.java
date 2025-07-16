@@ -23,6 +23,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import com._projects.registration.exceptions.StepRegistrationException;
 import com._projects.registration.exceptions.StepModificationNotAllowedException;
+import com._projects.registration.model.core.UploadedDocument;
+import com._projects.registration.model.core.enums.DocumentType;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -218,7 +220,7 @@ public class StepRegistrationServiceImpl implements StepRegistrationService {
     @Override
     public boolean isReadyForSubmission(Long userId) {
         SubmissionStatusDTO status = getSubmissionStatus(userId);
-        return status.isAllStepsValidated() && status.isAllDocsApproved();
+        return status.isAllStepsCompleted() && status.isAllDocsUploaded() && status.isMajorSelected();
     }
 
     @Override
@@ -228,35 +230,39 @@ public class StepRegistrationServiceImpl implements StepRegistrationService {
                     .orElse(null);
 
             if (application == null) {
-                return new SubmissionStatusDTO(false, false, false, false, "No application found");
+                return new SubmissionStatusDTO(false, false, false, false, false, false, "No application found");
             }
 
-            // Check all steps are validated
+            // Check all steps are completed (IN_PROGRESS or VALIDATED)
             List<StepRegistration> steps = stepRepo.findByApplicationId(application.getId());
-            boolean allStepsValidated = steps.stream()
-                    .allMatch(step -> step.getStatus() == StepStatus.VALIDATED);
+            boolean allStepsCompleted = steps.stream()
+                    .allMatch(step -> step.getStatus() == StepStatus.IN_PROGRESS || step.getStatus() == StepStatus.VALIDATED);
 
-            // Check all documents are approved
-            boolean allDocsApproved = documentService.getDocumentsByUser(userId)
-                    .stream()
-                    .allMatch(doc -> doc.getStatus() == DocumentStatus.VALIDATED);
+            // Check all required documents are uploaded
+            List<UploadedDocument> docs = documentService.getDocumentsByUser(userId);
+            boolean allDocsUploaded = java.util.Arrays.stream(DocumentType.values())
+                    .allMatch(type -> docs.stream().anyMatch(doc -> doc.getType() == type));
 
-            boolean readyForSubmission = allStepsValidated && allDocsApproved;
+            // Check if major is selected
+            boolean majorSelected = application.getPrimaryMajor() != null;
+
+            boolean readyForSubmission = allStepsCompleted && allDocsUploaded && majorSelected;
             String message = readyForSubmission ? "Ready for submission" :
                     "Missing: " +
-                            (!allStepsValidated ? "steps validation " : "") +
-                            (!allDocsApproved ? "documents approval " : "");
-            return new SubmissionStatusDTO(allStepsValidated, allDocsApproved, false, readyForSubmission, message);
+                            (!allStepsCompleted ? "steps completion " : "") +
+                            (!allDocsUploaded ? "documents upload " : "") +
+                            (!majorSelected ? "major selection " : "");
+            return new SubmissionStatusDTO(false, false, allStepsCompleted, allDocsUploaded, majorSelected, readyForSubmission, message);
         } catch (Exception e) {
             logger.error("Error checking submission status for userId: {}", userId, e);
-            return new SubmissionStatusDTO(false, false, false, false, "Error checking status");
+            return new SubmissionStatusDTO(false, false, false, false, false, false, "Error checking status");
         }
     }
 
     @Override
     public void submitApplication(Long userId) {
         if (!isReadyForSubmission(userId)) {
-            throw new ApiException("Application not ready for submission. Ensure all steps are validated and documents approved.",
+            throw new ApiException("Application not ready for submission. Ensure all steps are completed, all documents are uploaded, and a major is selected.",
                     HttpStatus.BAD_REQUEST, null);
         }
 
