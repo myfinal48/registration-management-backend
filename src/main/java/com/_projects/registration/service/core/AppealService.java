@@ -28,6 +28,15 @@ public class AppealService {
     private final EmailService emailService;
     private static final Logger logger = LoggerFactory.getLogger(AppealService.class);
 
+    private void notifyByEmail(String recipient, String subject, String body, String context) {
+        if (recipient == null) return;
+        try {
+            emailService.sendEmail(recipient, subject, body);
+        } catch (Exception e) {
+            logger.error("Erreur lors de l'envoi de l'email ({}): {} | contexte: {}", recipient, e.getMessage(), context);
+        }
+    }
+
     @Transactional
     public AppealResponseDTO submitAppeal(Long userId, String reason, Long stepId, java.util.List<Long> documentIds) {
         CandidateApplication app = applicationRepo.findByUserId(userId)
@@ -83,12 +92,7 @@ public class AppealService {
         if (app.getAssignedAgent() != null && app.getAssignedAgent().getEmail() != null) {
             String subject = "Nouveau recours soumis";
             String body = "Un candidat vient de soumettre un recours. Veuillez le traiter.";
-            try {
-                emailService.sendEmail(app.getAssignedAgent().getEmail(), subject, body);
-            } catch (Exception e) {
-                logger.error("Erreur lors de l'envoi de l'email à l'agent ({}): {}", app.getAssignedAgent().getEmail(), e.getMessage());
-                // Optionnel : notifier un admin, loguer pour retry, etc.
-            }
+            notifyByEmail(app.getAssignedAgent().getEmail(), subject, body, "notification agent");
         }
         return toDTO(appeal);
     }
@@ -115,12 +119,7 @@ public class AppealService {
         if (app.getUser() != null && app.getUser().getEmail() != null) {
             String subject = approved ? "Votre recours a été accepté" : "Votre recours a été rejeté";
             String body = approved ? "Félicitations, votre recours a été accepté." : "Nous sommes désolés, votre recours a été rejeté.";
-            try {
-                emailService.sendEmail(app.getUser().getEmail(), subject, body);
-            } catch (Exception e) {
-                logger.error("Erreur lors de l'envoi de l'email au candidat ({}): {}", app.getUser().getEmail(), e.getMessage());
-                // Optionnel : notifier un admin, loguer pour retry, etc.
-            }
+            notifyByEmail(app.getUser().getEmail(), subject, body, "notification candidat");
         }
         return toDTO(appeal);
     }
