@@ -74,6 +74,21 @@ public class RegistrationApplication {
 				System.out.println(">>> Candidate user created: " + candidate2Email);
 			}
 			
+			// Create candidate user 3 if not exists
+			String candidate3Email = "yopo@gmail.com";
+			if (userRepository.findByEmail(candidate3Email).isEmpty()) {
+				User candidateUser3 = User.builder()
+						.firstName("yapi")
+						.lastName("yapou")
+						.username("yapoyapi")
+						.email(candidate3Email)
+						.password(passwordEncoder.encode("password"))
+						.role(Role.CANDIDATE)
+						.build();
+				userRepository.save(candidateUser3);
+				System.out.println(">>> Candidate user created: " + candidate3Email);
+			}
+			
 			// Create agent user if not exists
 			String agentEmail = "agent@agent.com";
 			if (userRepository.findByEmail(agentEmail).isEmpty()) {
