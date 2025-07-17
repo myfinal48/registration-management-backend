@@ -11,5 +11,5 @@ public interface MajorService {
     Major getMajorById(Long id);
     List<Major> getAllMajors();
     List<Major> getActiveMajors();
-    Major setMajorStatus(Long id, boolean isActive);
+    MajorDTO setMajorStatus(Long id, boolean isActive);
 }

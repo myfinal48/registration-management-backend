@@ -53,13 +53,7 @@ public class MajorController {
     @PatchMapping("/{id}/status")
     @PreAuthorize("hasRole('ADMIN')")
     public ApiResponse setMajorStatus(@PathVariable Long id, @RequestBody @Valid MajorStatusUpdateDTO dto) {
-        Major updatedMajor = majorService.setMajorStatus(id, dto.getIsActive());
-        MajorDTO responseDTO = new MajorDTO();
-        responseDTO.setId(updatedMajor.getId());
-        responseDTO.setName(updatedMajor.getName());
-        responseDTO.setCode(updatedMajor.getCode());
-        responseDTO.setDescription(updatedMajor.getDescription());
-        responseDTO.setActive(updatedMajor.isActive());
+        MajorDTO responseDTO = majorService.setMajorStatus(id, dto.getIsActive());
         return new ApiResponse("Major status updated successfully", responseDTO);
     }
 }

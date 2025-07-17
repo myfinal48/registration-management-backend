@@ -66,10 +66,19 @@ public class MajorServiceImpl implements MajorService {
     }
 
     @Override
-    public Major setMajorStatus(Long id, boolean isActive) {
-        Major major = majorRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Major Not Found"));
+    public MajorDTO setMajorStatus(Long id, boolean isActive) {
+        Major major = majorRepository.findById(id)
+            .orElseThrow(() -> new ResourceNotFoundException("Major Not Found"));
         major.setActive(isActive);
-        return majorRepository.save(major);
+        Major updatedMajor = majorRepository.save(major);
+
+        MajorDTO responseDTO = new MajorDTO();
+        responseDTO.setId(updatedMajor.getId());
+        responseDTO.setName(updatedMajor.getName());
+        responseDTO.setCode(updatedMajor.getCode());
+        responseDTO.setDescription(updatedMajor.getDescription());
+        responseDTO.setActive(updatedMajor.isActive());
+        return responseDTO;
     }
 
     @Override
