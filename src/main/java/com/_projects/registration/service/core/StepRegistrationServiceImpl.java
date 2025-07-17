@@ -23,6 +23,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import com._projects.registration.exceptions.StepRegistrationException;
 import com._projects.registration.exceptions.StepModificationNotAllowedException;
+import com._projects.registration.service.email.EmailService;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -40,6 +41,7 @@ public class StepRegistrationServiceImpl implements StepRegistrationService {
     private final DocumentService documentService;
     private final AuditLogService auditLogService;
     private final StepValidationService stepValidationService;
+    private final EmailService emailService;
 
     @Override
     public StepRegistration saveOrUpdateStep(Long userId, int stepNumber, Map<String, Object> data, Long agentId) {
@@ -206,12 +208,24 @@ public class StepRegistrationServiceImpl implements StepRegistrationService {
             throw new StepRegistrationException("JSON serialization error", e);
         }
         StepRegistration savedStep = stepRepo.save(step);
-        
+        // Envoi d'un email au candidat si la step est validée ou rejetée
+        if ((step.getStatus() == StepStatus.VALIDATED || step.getStatus() == StepStatus.REJECTED)
+            && application.getUser() != null && application.getUser().getEmail() != null) {
+            String subject = step.getStatus() == StepStatus.VALIDATED ? "Étape validée" : "Étape rejetée";
+            String body = step.getStatus() == StepStatus.VALIDATED ?
+                "Votre étape " + stepNumber + " a été validée." :
+                "Votre étape " + stepNumber + " a été rejetée. Veuillez vérifier et corriger.";
+            try {
+                emailService.sendEmail(application.getUser().getEmail(), subject, body);
+            } catch (Exception e) {
+                logger.error("Erreur lors de l'envoi de l'email au candidat ({}): {}", application.getUser().getEmail(), e.getMessage());
+                // Optionnel : notifier un admin, loguer pour retry, etc.
+            }
+        }
         // Auto-validate step 5 if this is step 5 and conditions are met
         if (stepNumber == 5) {
             stepValidationService.autoValidateStep5(userId);
         }
-        
         return savedStep;
     }
 

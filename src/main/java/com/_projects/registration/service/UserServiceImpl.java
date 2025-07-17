@@ -6,6 +6,7 @@ import com._projects.registration.dto.auth.UpdateUserRequestDTO;
 import com._projects.registration.model.security.Role;
 import com._projects.registration.model.security.User;
 import com._projects.registration.repository.security.UserRepository;
+import com._projects.registration.service.email.EmailService;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -22,6 +23,7 @@ public class UserServiceImpl implements UserService {
 
   private final UserRepository userRepository;
   private final PasswordEncoder passwordEncoder; // Needed for encoding password on create/update
+  private final EmailService emailService;
 
   @Override
   @Transactional
@@ -40,14 +42,33 @@ public class UserServiceImpl implements UserService {
       throw new IllegalArgumentException("Username already exists: " + user.getUsername());
     }
 
+    // Stocker le mot de passe en clair temporairement pour l'email
+    String rawPassword = user.getPassword();
     // Encode password before saving
-    newUser.setPassword(passwordEncoder.encode(user.getPassword()));
+    newUser.setPassword(passwordEncoder.encode(rawPassword));
     newUser.setUsername(user.getUsername());
     newUser.setEmail(user.getEmail());
     newUser.setFirstName(user.getFirstName());
     newUser.setLastName(user.getLastName());
     newUser.setRole(user.getRole());
-    return userRepository.save(newUser);
+    User savedUser = userRepository.save(newUser);
+
+    // Envoi d'un email au nouvel utilisateur avec ses credentials
+    if (savedUser.getEmail() != null) {
+        String subject = "Bienvenue sur la plateforme - Vos accès";
+        String body = "Bonjour " + savedUser.getFirstName() + ",\n\n" +
+            "Votre compte a été créé avec succès.\n" +
+            "Identifiant : " + savedUser.getEmail() + "\n" +
+            "Mot de passe : " + rawPassword + "\n" +
+            "Merci de changer votre mot de passe à la première connexion.";
+        try {
+            emailService.sendEmail(savedUser.getEmail(), subject, body);
+        } catch (Exception e) {
+            System.err.println("Erreur lors de l'envoi de l'email de bienvenue à l'utilisateur (" + savedUser.getEmail() + ") : " + e.getMessage());
+            // Optionnel : notifier un admin, loguer pour retry, etc.
+        }
+    }
+    return savedUser;
   }
 
   @Override
