@@ -192,12 +192,29 @@ public class FileStorageService {
     private void createSessionSummarySheet(Sheet sheet, List<StatDetailDTO> sessionStats, Workbook workbook) {
         // Create styles
         CellStyle headerStyle = createHeaderStyle(workbook);
+        CellStyle titleStyle = createTitleStyle(workbook);
         CellStyle currencyStyle = createCurrencyStyle(workbook);
         CellStyle percentStyle = createPercentStyle(workbook);
         CellStyle dateStyle = createDateStyle(workbook);
         
+        int rowNum = 0;
+        
+        // Add title with session name if available
+        if (!sessionStats.isEmpty() && sessionStats.get(0).getSessionName() != null) {
+            Row titleRow = sheet.createRow(rowNum++);
+            Cell titleCell = titleRow.createCell(0);
+            titleCell.setCellValue("Statistiques de la session: " + sessionStats.get(0).getSessionName());
+            titleCell.setCellStyle(titleStyle);
+            
+            // Merge cells for the title
+            sheet.addMergedRegion(new CellRangeAddress(0, 0, 0, 6));
+            
+            // Add empty row after title
+            rowNum++;
+        }
+        
         // Create header row
-        Row headerRow = sheet.createRow(0);
+        Row headerRow = sheet.createRow(rowNum++);
         String[] headers = {"Session", "Session Year", "Nb Dossiers", "Montant Attendu", "Montant Reçu", "Taux Rejet", "Date Export"};
         
         for (int i = 0; i < headers.length; i++) {
@@ -207,7 +224,6 @@ public class FileStorageService {
         }
         
         // Create data rows
-        int rowNum = 1;
         LocalDateTime exportDate = LocalDateTime.now();
         
         for (StatDetailDTO stat : sessionStats) {
@@ -245,20 +261,41 @@ public class FileStorageService {
             exportDateCell.setCellStyle(dateStyle);
         }
         
-        // Auto-size columns
-        for (int i = 0; i < headers.length; i++) {
-            sheet.autoSizeColumn(i);
-        }
+        // Set column widths (in character units)
+        sheet.setColumnWidth(0, 20 * 256); // Session
+        sheet.setColumnWidth(1, 15 * 256); // Session Year
+        sheet.setColumnWidth(2, 15 * 256); // Nb Dossiers
+        sheet.setColumnWidth(3, 20 * 256); // Montant Attendu
+        sheet.setColumnWidth(4, 20 * 256); // Montant Reçu
+        sheet.setColumnWidth(5, 15 * 256); // Taux Rejet
+        sheet.setColumnWidth(6, 15 * 256); // Date Export
     }
 
     private void createDetailedApplicationsSheet(Sheet sheet, StatDetailDTO sessionDetail, Workbook workbook) {
         // Create styles
         CellStyle headerStyle = createHeaderStyle(workbook);
+        CellStyle titleStyle = createTitleStyle(workbook);
         CellStyle currencyStyle = createCurrencyStyle(workbook);
         CellStyle dateStyle = createDateStyle(workbook);
         
+        int rowNum = 0;
+        
+        // Add title with session name
+        if (sessionDetail.getSessionName() != null) {
+            Row titleRow = sheet.createRow(rowNum++);
+            Cell titleCell = titleRow.createCell(0);
+            titleCell.setCellValue("Détails des candidatures - Session: " + sessionDetail.getSessionName());
+            titleCell.setCellStyle(titleStyle);
+            
+            // Merge cells for the title
+            sheet.addMergedRegion(new CellRangeAddress(0, 0, 0, 9));
+            
+            // Add empty row after title
+            rowNum++;
+        }
+        
         // Create header row
-        Row headerRow = sheet.createRow(0);
+        Row headerRow = sheet.createRow(rowNum++);
         String[] headers = {"Application ID", "User ID", "First Name", "Last Name", "Email", "Application Status", 
                            "Payment Status", "Payment Amount", "Payment Date", "Registration Fee"};
         
@@ -269,7 +306,6 @@ public class FileStorageService {
         }
         
         // Create data rows
-        int rowNum = 1;
         if (sessionDetail.getApplications() != null) {
             for (StatDetailDTO.ApplicationPaymentDTO app : sessionDetail.getApplications()) {
                 Row row = sheet.createRow(rowNum++);
@@ -305,10 +341,17 @@ public class FileStorageService {
             }
         }
         
-        // Auto-size columns
-        for (int i = 0; i < headers.length; i++) {
-            sheet.autoSizeColumn(i);
-        }
+        // Set column widths (in character units)
+        sheet.setColumnWidth(0, 15 * 256); // Application ID
+        sheet.setColumnWidth(1, 10 * 256); // User ID
+        sheet.setColumnWidth(2, 15 * 256); // First Name
+        sheet.setColumnWidth(3, 15 * 256); // Last Name
+        sheet.setColumnWidth(4, 25 * 256); // Email
+        sheet.setColumnWidth(5, 18 * 256); // Application Status
+        sheet.setColumnWidth(6, 15 * 256); // Payment Status
+        sheet.setColumnWidth(7, 18 * 256); // Payment Amount
+        sheet.setColumnWidth(8, 15 * 256); // Payment Date
+        sheet.setColumnWidth(9, 18 * 256); // Registration Fee
     }
 
     private CellStyle createHeaderStyle(Workbook workbook) {
@@ -324,6 +367,17 @@ public class FileStorageService {
         style.setBorderRight(BorderStyle.THIN);
         style.setBorderLeft(BorderStyle.THIN);
         style.setAlignment(HorizontalAlignment.CENTER);
+        return style;
+    }
+    
+    private CellStyle createTitleStyle(Workbook workbook) {
+        CellStyle style = workbook.createCellStyle();
+        Font font = workbook.createFont();
+        font.setBold(true);
+        font.setFontHeightInPoints((short) 14);
+        style.setFont(font);
+        style.setAlignment(HorizontalAlignment.CENTER);
+        style.setVerticalAlignment(VerticalAlignment.CENTER);
         return style;
     }
 
