@@ -50,6 +50,7 @@ public class StatDetailServiceImpl implements StatDetailService {
         if (stat.getSession() != null) {
             detailDTO.setSessionName(stat.getSession().getName());
             detailDTO.setSessionYear(stat.getSession().getYear());
+            detailDTO.setRegistrationFee(stat.getSession().getRegistrationFee());
         }
         
         // Payment summary

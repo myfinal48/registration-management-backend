@@ -20,6 +20,7 @@ public class StatDetailDTO {
     private BigDecimal expectedAmount;
     private BigDecimal rejectionRate;
     private LocalDateTime calculatedDate;
+    private BigDecimal registrationFee;
     
     // Payment summary
     private Integer completedPaymentsCount;
