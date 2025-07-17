@@ -30,7 +30,7 @@ public class PaymentServiceImpl implements PaymentService {
     private final ApplicationRepository applicationRepo;
     private final AuditLogService auditLogService;
     private final EmailService emailService;
-    
+
     @Value("${stripe.api.key}")
     private String stripeApiKey;
     
@@ -117,7 +117,7 @@ public class PaymentServiceImpl implements PaymentService {
         log.info("Payment completed for session: {}", sessionId);
         // Audit log
         try {
-            Application app = payment.getApplication();
+            CandidateApplication app = payment.getApplication();
             Long userId = app != null && app.getUser() != null ? app.getUser().getId() : null;
             String userRole = app != null && app.getUser() != null && app.getUser().getRole() != null ? app.getUser().getRole().name() : null;
             AuditLogRequestDTO logDto = new AuditLogRequestDTO();
@@ -137,7 +137,7 @@ public class PaymentServiceImpl implements PaymentService {
         if (app != null && app.getUser() != null && app.getUser().getEmail() != null) {
             String subject = "Confirmation de paiement pour " + payment.getApplication().getUser().getFirstName() + " " + payment.getApplication().getUser().getLastName();
             String body = "Votre paiement a été reçu avec succès. Merci pour votre inscription." + payment.getApplication().getApplicationStatus();
-    
+
             try {
                 emailService.sendEmail(app.getUser().getEmail(), subject, body);
             } catch (Exception e) {
