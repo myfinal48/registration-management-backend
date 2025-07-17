@@ -7,6 +7,7 @@ import lombok.AllArgsConstructor;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 
 @Entity
 @Table(name = "stats")
@@ -38,9 +39,11 @@ public class Stat {
     
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "sessionId", insertable = false, updatable = false)
+    @JsonIgnore
     private Session session;
     
     @OneToMany(fetch = FetchType.LAZY)
     @JoinColumn(name = "session_id", referencedColumnName = "sessionId", insertable = false, updatable = false)
+    @JsonIgnore
     private List<CandidateApplication> applications;
 }
