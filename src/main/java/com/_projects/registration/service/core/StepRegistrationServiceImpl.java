@@ -25,6 +25,7 @@ import com._projects.registration.exceptions.StepRegistrationException;
 import com._projects.registration.exceptions.StepModificationNotAllowedException;
 import com._projects.registration.model.core.UploadedDocument;
 import com._projects.registration.model.core.enums.DocumentType;
+import com._projects.registration.dto.core.ApplicationSubmissionResponseDTO;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -260,14 +261,37 @@ public class StepRegistrationServiceImpl implements StepRegistrationService {
     }
 
     @Override
-    public void submitApplication(Long userId) {
-        if (!isReadyForSubmission(userId)) {
-            throw new ApiException("Application not ready for submission. Ensure all steps are completed, all documents are uploaded, and a major is selected.",
-                    HttpStatus.BAD_REQUEST, null);
-        }
-
+    public ApplicationSubmissionResponseDTO submitApplication(Long userId) {
         CandidateApplication application = applicationRepo.findByUserId(userId)
                 .orElseThrow(() -> new ApiException("Application not found", HttpStatus.NOT_FOUND, null));
+
+        List<StepRegistration> steps = stepRepo.findByApplicationId(application.getId());
+        List<Long> stepIds = steps.stream().map(StepRegistration::getId).toList();
+        boolean allStepsCompleted = steps.stream()
+                .allMatch(step -> step.getStatus() == StepStatus.IN_PROGRESS || step.getStatus() == StepStatus.VALIDATED);
+
+        List<UploadedDocument> docs = documentService.getDocumentsByUser(userId);
+        List<Long> documentIds = docs.stream().map(UploadedDocument::getId).toList();
+        boolean allDocsUploaded = java.util.Arrays.stream(DocumentType.values())
+                .allMatch(type -> docs.stream().anyMatch(doc -> doc.getType() == type));
+
+        List<Long> majorIds = new java.util.ArrayList<>();
+        if (application.getPrimaryMajor() != null) majorIds.add(application.getPrimaryMajor().getId());
+        if (application.getSecondaryMajor() != null) majorIds.add(application.getSecondaryMajor().getId());
+        boolean majorSelected = !majorIds.isEmpty();
+
+        boolean readyForSubmission = allStepsCompleted && allDocsUploaded && majorSelected;
+        java.util.List<String> missing = new java.util.ArrayList<>();
+        if (!allStepsCompleted) missing.add("steps");
+        if (!allDocsUploaded) missing.add("documents");
+        if (!majorSelected) missing.add("majors");
+
+        String message = readyForSubmission ? "Ready for submission" :
+                "Missing: " + String.join(", ", missing);
+
+        if (!readyForSubmission) {
+            return new ApplicationSubmissionResponseDTO(false, stepIds, documentIds, majorIds, missing, message);
+        }
 
         if (application.getApplicationStatus() == ApplicationStatus.SUBMITTED) {
             throw new ApiException("Application already submitted", HttpStatus.CONFLICT, null);
@@ -290,6 +314,7 @@ public class StepRegistrationServiceImpl implements StepRegistrationService {
 
         logger.info("Application submitted successfully for userId: {}", userId);
 
+        return new ApplicationSubmissionResponseDTO(true, stepIds, documentIds, majorIds, missing, "Application submitted successfully");
     }
 
     @Override
