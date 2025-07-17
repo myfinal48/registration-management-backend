@@ -26,18 +26,5 @@ public class EmailHistoryServiceImpl implements EmailHistoryService {
         repository.deleteById(id);
     }
 
-    @Override
-    public EmailHistory updateHistory(Long id, EmailHistory updated) {
-        return repository.findById(id)
-                .map(existing -> {
-                    existing.setRecipient(updated.getRecipient());
-                    existing.setSubject(updated.getSubject());
-                    existing.setBody(updated.getBody());
-                    existing.setSentAt(updated.getSentAt());
-                    existing.setSuccess(updated.isSuccess());
-                    existing.setErrorMessage(updated.getErrorMessage());
-                    return repository.save(existing);
-                })
-                .orElseThrow(() -> new RuntimeException("EmailHistory not found"));
-    }
+    // Méthode updateHistory supprimée pour garantir l'immutabilité
 }

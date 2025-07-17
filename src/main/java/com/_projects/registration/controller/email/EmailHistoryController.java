@@ -25,6 +25,6 @@ public class EmailHistoryController {
 
     @PutMapping("/{id}")
     public EmailHistory updateHistory(@PathVariable Long id, @RequestBody EmailHistory updated) {
-        return emailHistoryService.updateHistory(id, updated);
+        return null; // Méthode supprimée pour garantir l'immutabilité de l'historique
     }
 }
