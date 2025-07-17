@@ -45,6 +45,12 @@ public class PaymentServiceImpl implements PaymentService {
     
     @Value("${stripe.payment.currency}")
     private String currency;
+    
+    @Value("${stripe.success.url}")
+    private String stripeSuccessUrl;
+    
+    @Value("${stripe.cancel.url}")
+    private String stripeCancelUrl;
 
     /**
      * Creates a payment session for a user with the default registration fee.
@@ -136,8 +142,8 @@ public class PaymentServiceImpl implements PaymentService {
         try {
             SessionCreateParams params = SessionCreateParams.builder()
                 .setMode(SessionCreateParams.Mode.PAYMENT)
-                .setSuccessUrl("http://localhost:3000/payment/success?session_id={CHECKOUT_SESSION_ID}")
-                .setCancelUrl("http://localhost:3000/payment/cancel")
+                .setSuccessUrl(stripeSuccessUrl)
+                .setCancelUrl(stripeCancelUrl)
                 .addLineItem(SessionCreateParams.LineItem.builder()
                     .setQuantity(1L)
                     .setPriceData(SessionCreateParams.LineItem.PriceData.builder()

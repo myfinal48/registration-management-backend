@@ -16,6 +16,10 @@ import com._projects.registration.model.core.Major;
 import com._projects.registration.model.core.Session;
 
 @Entity
+@Table(indexes = {
+    @Index(name = "idx_application_user", columnList = "user_id"),
+    @Index(name = "idx_application_session", columnList = "session_id")
+})
 @Data
 @NoArgsConstructor
 @AllArgsConstructor

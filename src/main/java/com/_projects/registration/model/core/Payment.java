@@ -8,6 +8,10 @@ import com.fasterxml.jackson.annotation.JsonBackReference;
 import java.time.LocalDateTime;
 
 @Entity
+@Table(indexes = {
+    @Index(name = "idx_payment_session", columnList = "session_id"),
+    @Index(name = "idx_payment_application", columnList = "application_id")
+})
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
