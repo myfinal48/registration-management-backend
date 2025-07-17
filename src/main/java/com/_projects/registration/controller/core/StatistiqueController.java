@@ -42,29 +42,6 @@ public class StatistiqueController {
     private final FileStorageService fileStorageService;
     private final AuditLogService auditLogService;
 
-    // @PostMapping("/{sessionId}/calculate")
-    // @Operation(summary = "Calculate session statistics", description = "Calculates and saves financial statistics for a session")
-    // @ApiResponse(responseCode = "200", description = "Statistics calculated successfully")
-    // @ApiResponse(responseCode = "404", description = "Session not found")
-    // @PreAuthorize("hasRole('ADMIN') or hasRole('FINANCIAL')")
-    // public ResponseEntity<StatDTO> calculateSessionStats(
-    //         @Parameter(description = "Session ID") @PathVariable Long sessionId) {
-    //     Stat stat = statistiqueService.calculateStat(sessionId);
-    //     StatDTO dto = convertToDTO(stat);
-    //     return ResponseEntity.ok(dto);
-    // }
-
-    // @GetMapping("/{sessionId}")
-    // @Operation(summary = "Get session statistics", description = "Retrieves existing statistics for a session")
-    // @ApiResponse(responseCode = "200", description = "Statistics retrieved successfully")
-    // @ApiResponse(responseCode = "404", description = "Statistics not found")
-    // @PreAuthorize("hasRole('ADMIN') or hasRole('FINANCIAL')")
-    // public ResponseEntity<StatDTO> getSessionStats(
-    //         @Parameter(description = "Session ID") @PathVariable Long sessionId) {
-    //     Stat stat = statistiqueService.getStatBySessionId(sessionId);
-    //     StatDTO dto = convertToDTO(stat);
-    //     return ResponseEntity.ok(dto);
-    // }
 
     @GetMapping("/{sessionId}/refresh")
     @Operation(summary = "Refresh session statistics", description = "Recalculates and updates statistics for a session")
@@ -96,13 +73,7 @@ public class StatistiqueController {
         return dto;
     }
 
-    // @PostMapping("/fix-applications")
-    // @Operation(summary = "Fix applications without session", description = "Associates existing applications to active session")
-    // @PreAuthorize("hasRole('ADMIN')")
-    // public ResponseEntity<String> fixApplicationsWithoutSession() {
-    //     statistiqueService.fixApplicationsWithoutSession();
-    //     return ResponseEntity.ok("Applications fixed successfully");
-    // }
+    
     
     @GetMapping("/{sessionId}/detail")
     @Operation(summary = "Get detailed statistics by session ID", description = "Retrieves detailed statistics for a specific session")
@@ -113,51 +84,8 @@ public class StatistiqueController {
         return ResponseEntity.ok(statDetailService.getStatDetailBySessionId(sessionId));
     }
     
-    // @GetMapping("/{sessionId}/detail/calculate")
-    // @Operation(summary = "Calculate and get detailed statistics", description = "Calculates and retrieves detailed statistics for a specific session")
-    // @ApiResponse(responseCode = "200", description = "Statistics calculated and retrieved successfully")
-    // @ApiResponse(responseCode = "404", description = "Session not found")
-    // @PreAuthorize("hasRole('ADMIN') or hasRole('FINANCIAL')")
-    // public ResponseEntity<StatDetailDTO> calculateAndGetDetailedStats(@PathVariable Long sessionId) {
-    //     // First calculate the stats
-    //     statistiqueService.calculateStat(sessionId);
-    //     // Then get the detailed view
-    //     return ResponseEntity.ok(statDetailService.getStatDetailBySessionId(sessionId));
-    // }
-
-    @GetMapping("/{sessionId}/export/summary")
-    @Operation(summary = "Export session summary to Excel", description = "Generates and downloads Excel file with session summary statistics")
-    @ApiResponse(responseCode = "200", description = "Excel file generated and downloaded successfully")
-    @ApiResponse(responseCode = "404", description = "Session not found")
-    @PreAuthorize("hasRole('ADMIN') or hasRole('FINANCIAL')")
-    public ResponseEntity<Resource> exportSessionSummary(
-            @Parameter(description = "Session ID") @PathVariable Long sessionId,
-            @AuthenticationPrincipal User user) {
-        
-        try {
-            // Get session statistics
-            StatDetailDTO sessionDetail = statDetailService.getStatDetailBySessionId(sessionId);
-            List<StatDetailDTO> sessionStats = new ArrayList<>();
-            sessionStats.add(sessionDetail);
-            
-            // Generate Excel file
-            String filePath = fileStorageService.generateSessionSummaryExcel(sessionStats, user.getEmail());
-            Resource file = fileStorageService.getFileAsResource(filePath);
-            
-            // Log the export action
-            logExportAction(user, "Session Summary Export", "Session ID: " + sessionId);
-            
-            // Return file with proper headers
-            return ResponseEntity.ok()
-                    .contentType(MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
-                    .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"session_summary_" + sessionDetail.getSessionName().replaceAll("\\s+", "_") + ".xlsx\"")
-                    .body(file);
-                    
-        } catch (Exception e) {
-            throw new RuntimeException("Error exporting session summary", e);
-        }
-    }
-
+    
+    
     @GetMapping("/{sessionId}/export/details")
     @Operation(summary = "Export detailed applications to Excel", description = "Generates and downloads Excel file with detailed application records")
     @ApiResponse(responseCode = "200", description = "Excel file generated and downloaded successfully")
@@ -188,32 +116,37 @@ public class StatistiqueController {
             throw new RuntimeException("Error exporting application details", e);
         }
     }
-
-    @GetMapping("/export/comprehensive")
-    @Operation(summary = "Export comprehensive report to Excel", description = "Generates and downloads Excel file with both summary and detailed records for all sessions")
+    
+    @GetMapping("/{sessionId}/export/complete")
+    @Operation(summary = "Export complete session report to Excel", description = "Generates and downloads Excel file with both summary and detailed records for a specific session")
     @ApiResponse(responseCode = "200", description = "Excel file generated and downloaded successfully")
+    @ApiResponse(responseCode = "404", description = "Session not found")
     @PreAuthorize("hasRole('ADMIN') or hasRole('FINANCIAL')")
-    public ResponseEntity<Resource> exportComprehensiveReport(@AuthenticationPrincipal User user) {
+    public ResponseEntity<Resource> exportCompleteSessionReport(
+            @Parameter(description = "Session ID") @PathVariable Long sessionId,
+            @AuthenticationPrincipal User user) {
         
         try {
-            // Get all session statistics - you'll need to implement this method in your service
-            List<StatDetailDTO> allSessionStats = getAllSessionStats();
+            // Get session statistics
+            StatDetailDTO sessionDetail = statDetailService.getStatDetailBySessionId(sessionId);
+            List<StatDetailDTO> sessionStats = new ArrayList<>();
+            sessionStats.add(sessionDetail);
             
-            // Generate Excel file
-            String filePath = fileStorageService.generateComprehensiveExcel(allSessionStats, user.getEmail());
+            // Generate Excel file with both summary and details
+            String filePath = fileStorageService.generateComprehensiveExcel(sessionStats, user.getEmail());
             Resource file = fileStorageService.getFileAsResource(filePath);
             
             // Log the export action
-            logExportAction(user, "Comprehensive Report Export", "All sessions included");
+            logExportAction(user, "Complete Session Report Export", "Session ID: " + sessionId);
             
             // Return file with proper headers
             return ResponseEntity.ok()
                     .contentType(MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
-                    .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"comprehensive_report.xlsx\"")
+                    .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"complete_report_" + sessionDetail.getSessionName().replaceAll("\\s+", "_") + ".xlsx\"")
                     .body(file);
                     
         } catch (Exception e) {
-            throw new RuntimeException("Error exporting comprehensive report", e);
+            throw new RuntimeException("Error exporting complete session report", e);
         }
     }
 
