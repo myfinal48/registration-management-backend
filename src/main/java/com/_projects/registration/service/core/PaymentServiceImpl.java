@@ -125,8 +125,9 @@ public class PaymentServiceImpl implements PaymentService {
         // Envoi d'un email de confirmation à l'étudiant (candidat)
         CandidateApplication app = payment.getApplication();
         if (app != null && app.getUser() != null && app.getUser().getEmail() != null) {
-            String subject = "Confirmation de paiement";
-            String body = "Votre paiement a été reçu avec succès. Merci pour votre inscription.";
+            String subject = "Confirmation de paiement pour " + payment.getApplication().getUser().getFirstName() + " " + payment.getApplication().getUser().getLastName();
+            String body = "Votre paiement a été reçu avec succès. Merci pour votre inscription." + payment.getApplication().getApplicationStatus();
+    
             try {
                 emailService.sendEmail(app.getUser().getEmail(), subject, body);
             } catch (Exception e) {
