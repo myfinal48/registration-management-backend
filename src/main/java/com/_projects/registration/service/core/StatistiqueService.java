@@ -5,9 +5,9 @@ import java.math.BigDecimal;
 
 public interface StatistiqueService {
     Stat calculateStat(Long sessionId);
-    BigDecimal calculateMontantTotal(Long sessionId);
-    BigDecimal calculateMontantAttendu(Long sessionId);
-    BigDecimal calculateTauxRejet(Long sessionId);
+    BigDecimal calculateTotalAmount(Long sessionId);
+    BigDecimal calculateExpectedAmount(Long sessionId);
+    BigDecimal calculateRejectionRate(Long sessionId);
     Stat getStatBySessionId(Long sessionId);
     void fixApplicationsWithoutSession();
 }

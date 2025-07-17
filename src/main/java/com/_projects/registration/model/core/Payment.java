@@ -29,7 +29,7 @@ Payment {
     private String stripePaymentIntentId;
     private Long amount;
     private String currency;
-    private String status; // pending, completed, failed
+    private String status; 
     private LocalDateTime createdDate;
     private LocalDateTime paidDate;
 }

@@ -20,17 +20,17 @@ public class Stat {
     @Column(nullable = false)
     private Long sessionId;
     
-    @Column(nullable = false, precision = 15, scale = 2)
-    private BigDecimal receiveAmount = BigDecimal.ZERO;
+    @Column(name = "receive_amount", nullable = false, precision = 15, scale = 2)
+    private BigDecimal receivedAmount = BigDecimal.ZERO;
     
-    @Column(nullable = false)
-    private Integer nombreDossiers = 0;
+    @Column(name = "nombre_dossiers", nullable = false)
+    private Integer applicationCount = 0;
     
-    @Column(nullable = false, precision = 15, scale = 2)
-    private BigDecimal montantAttendu = BigDecimal.ZERO;
+    @Column(name = "montant_attendu", nullable = false, precision = 15, scale = 2)
+    private BigDecimal expectedAmount = BigDecimal.ZERO;
     
-    @Column(nullable = false, precision = 5, scale = 4)
-    private BigDecimal tauxRejet = BigDecimal.ZERO;
+    @Column(name = "taux_rejet", nullable = false, precision = 5, scale = 4)
+    private BigDecimal rejectionRate = BigDecimal.ZERO;
     
     @Column(nullable = false)
     private LocalDateTime calculatedDate = LocalDateTime.now();

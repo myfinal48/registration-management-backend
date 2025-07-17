@@ -37,20 +37,20 @@ public class StatistiqueServiceImpl implements StatistiqueService {
             .orElseThrow(() -> new ApiException("Session not found", HttpStatus.NOT_FOUND, null));
         
         // Calculate all statistics
-        BigDecimal montantTotal = calculateMontantTotal(sessionId);
-        BigDecimal montantAttendu = calculateMontantAttendu(sessionId);
-        BigDecimal tauxRejet = calculateTauxRejet(sessionId);
-        Long nombreDossiers = statRepo.countSubmittedApplications(sessionId);
+        BigDecimal totalAmount = calculateTotalAmount(sessionId);
+        BigDecimal expectedAmount = calculateExpectedAmount(sessionId);
+        BigDecimal rejectionRate = calculateRejectionRate(sessionId);
+        Long applicationCount = statRepo.countSubmittedApplications(sessionId);
         
         // Create or update stat
         Stat stat = statRepo.findBySessionId(sessionId)
             .orElse(new Stat());
         
         stat.setSessionId(sessionId);
-        stat.setReceiveAmount(montantTotal);
-        stat.setNombreDossiers(nombreDossiers.intValue());
-        stat.setMontantAttendu(montantAttendu);
-        stat.setTauxRejet(tauxRejet);
+        stat.setReceivedAmount(totalAmount);
+        stat.setApplicationCount(applicationCount.intValue());
+        stat.setExpectedAmount(expectedAmount);
+        stat.setRejectionRate(rejectionRate);
         stat.setCalculatedDate(LocalDateTime.now());
         
         Stat savedStat = statRepo.save(stat);
@@ -72,28 +72,28 @@ public class StatistiqueServiceImpl implements StatistiqueService {
     }
 
     @Override
-    public BigDecimal calculateMontantTotal(Long sessionId) {
+    public BigDecimal calculateTotalAmount(Long sessionId) {
         BigDecimal total = statRepo.calculateTotalReceivedAmount(sessionId);
-        log.info(">>> calculateMontantTotal for session {}: {}", sessionId, total);
+        //log.info(">>> calculateTotalAmount for session {}: {}", sessionId, total);
         return total != null ? total : BigDecimal.ZERO;
     }
 
     @Override
-    public BigDecimal calculateMontantAttendu(Long sessionId) {
+    public BigDecimal calculateExpectedAmount(Long sessionId) {
         Session session = sessionRepo.findById(sessionId)
             .orElseThrow(() -> new ApiException("Session not found", HttpStatus.NOT_FOUND, null));
         
-        Long nombreDossiers = statRepo.countSubmittedApplications(sessionId);
+        Long applicationCount = statRepo.countSubmittedApplications(sessionId);
         BigDecimal registrationFee = session.getRegistrationFee();
         
-        log.info(">>> calculateMontantAttendu for session {}: {} dossiers × {} = {}", 
-                sessionId, nombreDossiers, registrationFee, registrationFee.multiply(BigDecimal.valueOf(nombreDossiers)));
+        // log.info(">>> calculateExpectedAmount for session {}: {} applications × {} = {}", 
+        //         sessionId, applicationCount, registrationFee, registrationFee.multiply(BigDecimal.valueOf(applicationCount)));
         
-        return registrationFee.multiply(BigDecimal.valueOf(nombreDossiers));
+        return registrationFee.multiply(BigDecimal.valueOf(applicationCount));
     }
 
     @Override
-    public BigDecimal calculateTauxRejet(Long sessionId) {
+    public BigDecimal calculateRejectionRate(Long sessionId) {
         Long totalSubmitted = statRepo.countSubmittedApplications(sessionId);
         Long totalRejected = statRepo.countRejectedApplications(sessionId);
         
@@ -135,6 +135,6 @@ public class StatistiqueServiceImpl implements StatistiqueService {
             applicationRepo.save(app);
         });
         
-        log.info("Fixed {} applications without session", appsWithoutSession.size());
+        //log.info("Fixed {} applications without session", appsWithoutSession.size());
     }
 }
