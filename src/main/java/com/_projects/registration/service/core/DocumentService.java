@@ -15,4 +15,5 @@ public interface DocumentService {
 
     UploadedDocument getById(Long id);
     void delete(Long id);
+    List<UploadedDocument> getDocumentsByApplicationId(Long applicationId);
 }

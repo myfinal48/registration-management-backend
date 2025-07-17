@@ -49,10 +49,20 @@ public class DocumentController {
         return ResponseEntity.ok(documentService.upload(file, type, userId));
     }
 
+    /**
+     * @deprecated Utiliser un endpoint par applicationId pour la récupération des documents d'une candidature précise.
+     */
     @GetMapping("/user")
+    @Deprecated
     public ResponseEntity<List<UploadedDocument>> getUserDocuments(@AuthenticationPrincipal User user) {
         Long userId = user.getId();
         return ResponseEntity.ok(documentService.getDocumentsByUser(userId));
+    }
+
+    // (Optionnel) Endpoint moderne par applicationId
+    @GetMapping("/application/{applicationId}")
+    public ResponseEntity<List<UploadedDocument>> getDocumentsByApplication(@PathVariable Long applicationId) {
+        return ResponseEntity.ok(documentService.getDocumentsByApplicationId(applicationId));
     }
 
     @PatchMapping("/{id}/valider")

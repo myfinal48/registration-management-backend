@@ -137,50 +137,15 @@ public class StepRegistrationServiceImpl implements StepRegistrationService {
         }
         CandidateApplication application = getApplicationByUserId(userId);
         if (application == null) {
-            // Retourne un tableau de statuts par défaut (5 étapes)
+            // Retourne un tableau de statuts par défaut (3 étapes)
             return java.util.Arrays.asList(
-                StepStatus.IN_PROGRESS,  // Étape 1: Informations personnelles
-                StepStatus.IN_PROGRESS,  // Étape 2: Coordonnées
-                StepStatus.IN_PROGRESS,  // Étape 3: Formation
-                StepStatus.IN_PROGRESS,  // Étape 4: Upload des documents
-                StepStatus.IN_PROGRESS   // Étape 5: Choix du/des filière(s)
+                StepStatus.IN_PROGRESS,
+                StepStatus.IN_PROGRESS,
+                StepStatus.IN_PROGRESS
             );
         }
-        
-        // Initialiser un tableau de 5 étapes avec le statut par défaut
-        List<StepStatus> progressList = new java.util.ArrayList<>();
-        for (int i = 1; i <= 5; i++) {
-            progressList.add(StepStatus.IN_PROGRESS);
-        }
-        
-        // Récupérer les étapes existantes
         List<StepRegistration> steps = stepRepo.findByApplicationId(application.getId());
-        
-        // Mettre à jour les statuts pour les étapes existantes
-        for (StepRegistration step : steps) {
-            if (step.getStepNumber() >= 1 && step.getStepNumber() <= 5) {
-                progressList.set(step.getStepNumber() - 1, step.getStatus());
-            }
-        }
-        
-        // Logique spéciale pour l'étape 4 (Upload des documents)
-        try {
-            List<UploadedDocument> docs = documentService.getDocumentsByUser(userId);
-            boolean allDocsUploaded = java.util.Arrays.stream(DocumentType.values())
-                    .allMatch(type -> docs.stream().anyMatch(doc -> doc.getType() == type));
-            if (allDocsUploaded) {
-                progressList.set(3, StepStatus.VALIDATED); // Étape 4 validée
-            }
-        } catch (Exception e) {
-            logger.warn("Error checking document status for userId: {}", userId, e);
-        }
-        
-        // Logique spéciale pour l'étape 5 (Choix du/des filière(s))
-        if (application.getPrimaryMajor() != null) {
-            progressList.set(4, StepStatus.VALIDATED); // Étape 5 validée
-        }
-        
-        return progressList;
+        return steps.stream().map(StepRegistration::getStatus).toList();
     }
 
     @Override
@@ -269,13 +234,13 @@ public class StepRegistrationServiceImpl implements StepRegistrationService {
                 return new SubmissionStatusDTO(false, false, false, false, false, false, "No application found");
             }
 
-            // Check all steps are completed (IN_PROGRESS or VALIDATED)
+            // Check all steps are completed (IN_PROGRESS ou VALIDATED)
             List<StepRegistration> steps = stepRepo.findByApplicationId(application.getId());
             boolean allStepsCompleted = steps.stream()
                     .allMatch(step -> step.getStatus() == StepStatus.IN_PROGRESS || step.getStatus() == StepStatus.VALIDATED);
 
-            // Check all required documents are uploaded
-            List<UploadedDocument> docs = documentService.getDocumentsByUser(userId);
+            // Check all required documents are uploaded (par application)
+            List<UploadedDocument> docs = documentService.getDocumentsByApplicationId(application.getId());
             boolean allDocsUploaded = java.util.Arrays.stream(DocumentType.values())
                     .allMatch(type -> docs.stream().anyMatch(doc -> doc.getType() == type));
 
@@ -304,8 +269,7 @@ public class StepRegistrationServiceImpl implements StepRegistrationService {
         List<Long> stepIds = steps.stream().map(StepRegistration::getId).toList();
         boolean allStepsCompleted = steps.stream()
                 .allMatch(step -> step.getStatus() == StepStatus.IN_PROGRESS || step.getStatus() == StepStatus.VALIDATED);
-
-        List<UploadedDocument> docs = documentService.getDocumentsByUser(userId);
+        List<UploadedDocument> docs = documentService.getDocumentsByApplicationId(application.getId());
         List<Long> documentIds = docs.stream().map(UploadedDocument::getId).toList();
         boolean allDocsUploaded = java.util.Arrays.stream(DocumentType.values())
                 .allMatch(type -> docs.stream().anyMatch(doc -> doc.getType() == type));

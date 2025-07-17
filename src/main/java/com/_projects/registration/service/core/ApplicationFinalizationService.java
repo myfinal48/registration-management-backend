@@ -69,7 +69,7 @@ public class ApplicationFinalizationService {
         boolean allStepsCompleted = steps.stream()
                 .allMatch(step -> step.getStatus() == StepStatus.IN_PROGRESS || step.getStatus() == StepStatus.VALIDATED);
         // Tous les types de documents doivent être uploadés
-        List<UploadedDocument> docs = documentRepo.findByApplicationUserId(app.getUser().getId());
+        List<UploadedDocument> docs = documentRepo.findByApplicationId(app.getId());
         boolean allDocsUploaded = java.util.Arrays.stream(com._projects.registration.model.core.enums.DocumentType.values())
                 .allMatch(type -> docs.stream().anyMatch(doc -> doc.getType() == type));
         // La filière doit être choisie
