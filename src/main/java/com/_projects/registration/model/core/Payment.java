@@ -17,8 +17,8 @@ Payment {
     @GeneratedValue
     private Long id;
     
-    @OneToOne
-    @JsonBackReference
+    @ManyToOne
+    @JsonBackReference(value = "application-payments")
     private CandidateApplication application;
     
     @ManyToOne

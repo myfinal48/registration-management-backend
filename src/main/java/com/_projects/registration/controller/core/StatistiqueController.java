@@ -2,6 +2,8 @@ package com._projects.registration.controller.core;
 
 import com._projects.registration.model.core.Stat;
 import com._projects.registration.service.core.StatistiqueService;
+import com._projects.registration.service.core.StatDetailService;
+import com._projects.registration.dto.core.StatDetailDTO;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -20,6 +22,7 @@ import org.springframework.web.bind.annotation.*;
 public class StatistiqueController {
     
     private final StatistiqueService statistiqueService;
+    private final StatDetailService statDetailService;
 
     @PostMapping("/{sessionId}/calculate")
     @Operation(summary = "Calculate session statistics", description = "Calculates and saves financial statistics for a session")
@@ -59,5 +62,26 @@ public class StatistiqueController {
     public ResponseEntity<String> fixApplicationsWithoutSession() {
         statistiqueService.fixApplicationsWithoutSession();
         return ResponseEntity.ok("Applications fixed successfully");
+    }
+    
+    @GetMapping("/{sessionId}/detail")
+    @Operation(summary = "Get detailed statistics by session ID", description = "Retrieves detailed statistics for a specific session")
+    @ApiResponse(responseCode = "200", description = "Statistics retrieved successfully")
+    @ApiResponse(responseCode = "404", description = "Statistics not found")
+    @PreAuthorize("hasRole('ADMIN') or hasRole('FINANCIAL')")
+    public ResponseEntity<StatDetailDTO> getDetailedStatsBySessionId(@PathVariable Long sessionId) {
+        return ResponseEntity.ok(statDetailService.getStatDetailBySessionId(sessionId));
+    }
+    
+    @GetMapping("/{sessionId}/detail/calculate")
+    @Operation(summary = "Calculate and get detailed statistics", description = "Calculates and retrieves detailed statistics for a specific session")
+    @ApiResponse(responseCode = "200", description = "Statistics calculated and retrieved successfully")
+    @ApiResponse(responseCode = "404", description = "Session not found")
+    @PreAuthorize("hasRole('ADMIN') or hasRole('FINANCIAL')")
+    public ResponseEntity<StatDetailDTO> calculateAndGetDetailedStats(@PathVariable Long sessionId) {
+        // First calculate the stats
+        statistiqueService.calculateStat(sessionId);
+        // Then get the detailed view
+        return ResponseEntity.ok(statDetailService.getStatDetailBySessionId(sessionId));
     }
 }
