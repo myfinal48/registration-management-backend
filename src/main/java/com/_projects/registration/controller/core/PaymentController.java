@@ -1,7 +1,9 @@
 package com._projects.registration.controller.core;
 
 import com._projects.registration.service.core.PaymentService;
+import com._projects.registration.dto.core.PaymentDTO;
 import com._projects.registration.dto.core.PaymentDetailDTO;
+import java.util.List;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -59,7 +61,7 @@ public class PaymentController {
     @Operation(summary = "Get current user's payment", description = "Retrieves payment information for the current user")
     @ApiResponse(responseCode = "200", description = "Payment information retrieved")
     @ApiResponse(responseCode = "404", description = "No payment found")
-    public ResponseEntity<?> getCurrentPayment(
+    public ResponseEntity<PaymentDTO> getCurrentPayment(
             @Parameter(hidden = true) @AuthenticationPrincipal User user) {
         return ResponseEntity.ok(paymentService.getPaymentByUserId(user.getId()));
     }
@@ -103,7 +105,7 @@ public class PaymentController {
     @Operation(summary = "Get payment history", description = "Gets all payment information for the current user")
     @ApiResponse(responseCode = "200", description = "Payment history retrieved successfully")
     @ApiResponse(responseCode = "404", description = "Application not found")
-    public ResponseEntity<?> getPaymentHistory(
+    public ResponseEntity<List<PaymentDTO>> getPaymentHistory(
             @Parameter(hidden = true) @AuthenticationPrincipal User user) {
         return ResponseEntity.ok(paymentService.getAllPaymentsByUserId(user.getId()));
     }
@@ -112,7 +114,7 @@ public class PaymentController {
     // @Operation(summary = "Get payment by ID", description = "Gets payment information by payment ID")
     // @ApiResponse(responseCode = "200", description = "Payment information retrieved successfully")
     // @ApiResponse(responseCode = "404", description = "Payment not found")
-    // public ResponseEntity<?> getPaymentById(@PathVariable Long id) {
+    // public ResponseEntity<PaymentDTO> getPaymentById(@PathVariable Long id) {
     //     return ResponseEntity.ok(paymentService.getPaymentById(id));
     // }
     
