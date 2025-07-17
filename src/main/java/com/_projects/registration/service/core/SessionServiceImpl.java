@@ -14,6 +14,7 @@ import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.math.BigDecimal;
 
 @Service
 public class SessionServiceImpl implements SessionService {
@@ -24,7 +25,26 @@ public class SessionServiceImpl implements SessionService {
     private AuditLogService auditLogService;
 
     private Session toEntity(SessionDTO dto) {
-        return new Session(null, dto.getName(), dto.getYear(), dto.getStartDate(), dto.getEndDate());
+        return new Session(null, dto.getName(), dto.getYear(), dto.getStartDate(), dto.getEndDate(), dto.getRegistrationFee());
+    }
+
+    private void validateSessionDatesAndOverlap(LocalDate startDate, LocalDate endDate, Long excludeSessionId) {
+        if (startDate != null && endDate != null && !startDate.isBefore(endDate)) {
+            throw new BadRequestException("Start date must be before end date");
+        }
+        if (sessionRepository.existsOverlappingSession(startDate, endDate, excludeSessionId)) {
+            throw new BadRequestException("There is already an active session during this period.");
+        }
+    }
+
+    private void validateDateOrder(LocalDate startDate, LocalDate endDate) {
+        if (startDate != null && endDate != null && !startDate.isBefore(endDate)) {
+            throw new BadRequestException("Start date must be before end date");
+        }
+    }
+
+    private BigDecimal resolveRegistrationFee(BigDecimal fee) {
+        return fee != null ? fee : BigDecimal.ZERO;
     }
 
     @Override
@@ -32,9 +52,9 @@ public class SessionServiceImpl implements SessionService {
         if (sessionRepository.existsByName(dto.getName())) {
             throw new BadRequestException("A session with this name already exists");
         }
-        if (dto.getStartDate() != null && dto.getEndDate() != null && !dto.getStartDate().isBefore(dto.getEndDate())) {
-            throw new BadRequestException("Start date must be before end date");
-        }
+        validateDateOrder(dto.getStartDate(), dto.getEndDate());
+        validateSessionDatesAndOverlap(dto.getStartDate(), dto.getEndDate(), null);
+        dto.setRegistrationFee(resolveRegistrationFee(dto.getRegistrationFee()));
         Session session = toEntity(dto);
         Session savedSession = sessionRepository.save(session);
         // Audit log
@@ -60,9 +80,9 @@ public class SessionServiceImpl implements SessionService {
         if (sessionRepository.existsByName(dto.getName())) {
             throw new BadRequestException("A session with this name already exists");
         }
-        if (dto.getStartDate() != null && dto.getEndDate() != null && !dto.getStartDate().isBefore(dto.getEndDate())) {
-            throw new BadRequestException("Start date must be before end date");
-        }
+        validateDateOrder(dto.getStartDate(), dto.getEndDate());
+        validateSessionDatesAndOverlap(dto.getStartDate(), dto.getEndDate(), null);
+        dto.setRegistrationFee(resolveRegistrationFee(dto.getRegistrationFee()));
         Session session = toEntity(dto);
         Session savedSession = sessionRepository.save(session);
         // Audit log
@@ -100,13 +120,14 @@ public class SessionServiceImpl implements SessionService {
         if (sessionRepository.existsByNameAndIdNot(dto.getName(), id)) {
             throw new BadRequestException("A session with this name already exists");
         }
-        if (dto.getStartDate() != null && dto.getEndDate() != null && !dto.getStartDate().isBefore(dto.getEndDate())) {
-            throw new BadRequestException("Start date must be before end date");
-        }
+        validateDateOrder(dto.getStartDate(), dto.getEndDate());
+        validateSessionDatesAndOverlap(dto.getStartDate(), dto.getEndDate(), id);
+        dto.setRegistrationFee(resolveRegistrationFee(dto.getRegistrationFee()));
         session.setName(dto.getName());
         session.setYear(dto.getYear());
         session.setStartDate(dto.getStartDate());
         session.setEndDate(dto.getEndDate());
+        session.setRegistrationFee(dto.getRegistrationFee());
         return sessionRepository.save(session);
     }
 

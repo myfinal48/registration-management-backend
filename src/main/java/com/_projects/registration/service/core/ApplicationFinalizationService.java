@@ -20,6 +20,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import com._projects.registration.exceptions.ApiException;
 import org.springframework.http.HttpStatus;
+import com._projects.registration.service.email.EmailService;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -35,6 +36,7 @@ public class ApplicationFinalizationService {
     private final SessionRepository sessionRepo;
     private final UserRepository userRepo;
     private final MajorRepository majorRepo;
+    private final EmailService emailService;
 
     public void submitApplication(Long userId) {
         CandidateApplication app = applicationRepo.findByUserId(userId)
@@ -56,6 +58,17 @@ public class ApplicationFinalizationService {
             log.warn("Failed to auto-assign agent to application {}: {}", app.getId(), e.getMessage());
         }
         log.info("Application submitted for userId {}", userId);
+        // Envoi d'un email à l'agent assigné à la candidature
+        if (app.getAssignedAgent() != null && app.getAssignedAgent().getEmail() != null) {
+            String subject = "Nouvelle candidature soumise";
+            String body = "Un candidat vient de soumettre sa candidature. Veuillez la traiter.";
+            try {
+                emailService.sendEmail(app.getAssignedAgent().getEmail(), subject, body);
+            } catch (Exception e) {
+                log.error("Erreur lors de l'envoi de l'email à l'agent ({}): {}", app.getAssignedAgent().getEmail(), e.getMessage());
+                // Optionnel : notifier un admin, loguer pour retry, etc.
+            }
+        }
     }
 
     /**

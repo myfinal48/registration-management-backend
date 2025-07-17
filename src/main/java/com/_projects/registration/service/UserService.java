@@ -1,5 +1,6 @@
 package com._projects.registration.service;
 
+import com._projects.registration.dto.auth.CreateCandidateRequestDTO;
 import com._projects.registration.dto.auth.RegisterRequest;
 import com._projects.registration.dto.auth.UpdateUserRequestDTO;
 import com._projects.registration.model.security.Role;
@@ -20,6 +21,8 @@ public interface UserService {
     List<User> getAllUsers();
 
     List<User> getUsersByRole(Role role);
+
+    User createCandidate(CreateCandidateRequestDTO dto);
 
     // Potentially add methods for password reset, enabling/disabling users etc.
 }
