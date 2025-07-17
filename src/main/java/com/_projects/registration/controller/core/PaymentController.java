@@ -108,13 +108,13 @@ public class PaymentController {
         return ResponseEntity.ok(paymentService.getAllPaymentsByUserId(user.getId()));
     }
     
-    @GetMapping("/{id}")
-    @Operation(summary = "Get payment by ID", description = "Gets payment information by payment ID")
-    @ApiResponse(responseCode = "200", description = "Payment information retrieved successfully")
-    @ApiResponse(responseCode = "404", description = "Payment not found")
-    public ResponseEntity<?> getPaymentById(@PathVariable Long id) {
-        return ResponseEntity.ok(paymentService.getPaymentById(id));
-    }
+    // @GetMapping("/{id}")
+    // @Operation(summary = "Get payment by ID", description = "Gets payment information by payment ID")
+    // @ApiResponse(responseCode = "200", description = "Payment information retrieved successfully")
+    // @ApiResponse(responseCode = "404", description = "Payment not found")
+    // public ResponseEntity<?> getPaymentById(@PathVariable Long id) {
+    //     return ResponseEntity.ok(paymentService.getPaymentById(id));
+    // }
     
     @GetMapping("/{id}/detail")
     @Operation(summary = "Get detailed payment by ID", description = "Gets payment information with user details by payment ID")
