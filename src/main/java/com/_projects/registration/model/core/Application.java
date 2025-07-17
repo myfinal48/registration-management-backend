@@ -48,4 +48,8 @@ public class Application {
     @ManyToOne
     @JoinColumn(name = "assigned_agent_id")
     private User assignedAgent;
+    
+    @OneToMany(mappedBy = "application")
+    @JsonManagedReference(value = "application-payments")
+    private List<Payment> payments = new ArrayList<>();
 }
