@@ -140,15 +140,59 @@ public class StepRegistrationServiceImpl implements StepRegistrationService {
         }
         CandidateApplication application = getApplicationByUserId(userId);
         if (application == null) {
-            // Retourne un tableau de statuts par défaut (3 étapes)
+            // Retourne un tableau de statuts par défaut (5 étapes: 3 étapes normales + documents + filière)
             return java.util.Arrays.asList(
                 StepStatus.IN_PROGRESS,
                 StepStatus.IN_PROGRESS,
-                StepStatus.IN_PROGRESS
+                StepStatus.IN_PROGRESS,
+                StepStatus.NOT_STARTED,  // Étape documents
+                StepStatus.NOT_STARTED   // Étape choix filière
             );
         }
         List<StepRegistration> steps = stepRepo.findByApplicationId(application.getId());
-        return steps.stream().map(StepRegistration::getStatus).toList();
+        
+        // Compléter avec les étapes manquantes pour avoir 5 étapes au total
+        List<StepStatus> allSteps = new java.util.ArrayList<>();
+        
+        // Étapes 1, 2, 3 (étapes normales)
+        for (int i = 1; i <= 3; i++) {
+            final int stepNumber = i;
+            StepStatus status = steps.stream()
+                    .filter(step -> step.getStepNumber() == stepNumber)
+                    .map(StepRegistration::getStatus)
+                    .findFirst()
+                    .orElse(StepStatus.NOT_STARTED);
+            allSteps.add(status);
+        }
+        
+        // Étape 4 : Documents uploadés
+        List<UploadedDocument> docs = documentService.getDocumentsByApplicationId(application.getId());
+        boolean allDocsUploaded = java.util.Arrays.stream(DocumentType.values())
+                .allMatch(type -> docs.stream().anyMatch(doc -> doc.getType() == type));
+        allSteps.add(allDocsUploaded ? StepStatus.VALIDATED : StepStatus.NOT_STARTED);
+        
+        // Étape 5 : Choix des filières
+        boolean majorSelected = application.getPrimaryMajor() != null;
+        allSteps.add(majorSelected ? StepStatus.VALIDATED : StepStatus.NOT_STARTED);
+        
+        return allSteps;
+    }
+
+    @Override
+    public double getProgressPercentage(Long userId) {
+        if (userId == null || userId <= 0) {
+            throw new StepRegistrationException("Invalid userId", null);
+        }
+        
+        List<StepStatus> allSteps = getProgress(userId);
+        
+        // Compter les étapes complétées (IN_PROGRESS ou VALIDATED)
+        long completedSteps = allSteps.stream()
+                .mapToLong(status -> (status == StepStatus.IN_PROGRESS || status == StepStatus.VALIDATED) ? 1 : 0)
+                .sum();
+        
+        // Calculer le pourcentage sur base de 5 étapes
+        return (completedSteps * 100.0) / 5.0;
     }
 
     @Override

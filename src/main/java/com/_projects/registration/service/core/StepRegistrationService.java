@@ -23,4 +23,10 @@ public interface StepRegistrationService {
 
     SubmissionStatusDTO getSubmissionStatus(Long userId);
     CandidateApplication getApplicationByUserId(Long userId);
+    
+    /**
+     * Calcule le pourcentage de progression basé sur les 5 étapes
+     * (3 étapes normales + upload documents + choix filière)
+     */
+    double getProgressPercentage(Long userId);
 }
