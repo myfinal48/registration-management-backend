@@ -1,6 +1,7 @@
 package com._projects.registration.controller.core;
 
 import com._projects.registration.dto.core.MajorDTO;
+import com._projects.registration.dto.core.MajorStatusUpdateDTO;
 import com._projects.registration.model.core.Major;
 import com._projects.registration.service.core.MajorService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -8,6 +9,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 import jakarta.validation.Valid;
 import org.springframework.security.access.prepost.PreAuthorize;
+import com._projects.registration.response.ApiResponse;
 
 @RestController
 @RequestMapping("${api.prefix}/majors")
@@ -43,4 +45,15 @@ public class MajorController {
         majorService.deleteMajor(id);
     }
 
+    @GetMapping("/active")
+    public List<Major> getActiveMajors() {
+        return majorService.getActiveMajors();
+    }
+
+    @PatchMapping("/{id}/status")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ApiResponse setMajorStatus(@PathVariable Long id, @RequestBody @Valid MajorStatusUpdateDTO dto) {
+        MajorDTO responseDTO = majorService.setMajorStatus(id, dto.getIsActive());
+        return new ApiResponse("Major status updated successfully", responseDTO);
+    }
 }
