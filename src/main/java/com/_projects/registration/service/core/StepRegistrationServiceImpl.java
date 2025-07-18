@@ -26,8 +26,9 @@ import com._projects.registration.exceptions.StepModificationNotAllowedException
 import com._projects.registration.model.core.UploadedDocument;
 import com._projects.registration.model.core.enums.DocumentType;
 import com._projects.registration.dto.core.ApplicationSubmissionResponseDTO;
-import com._projects.registration.service.email.EmailService;
-
+import com._projects.registration.dto.core.DocumentInfoDTO;
+import com._projects.registration.dto.core.MajorInfoDTO;
+import com._projects.registration.dto.core.StepInfoDTO;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -45,7 +46,6 @@ public class StepRegistrationServiceImpl implements StepRegistrationService {
     private final DocumentService documentService;
     private final AuditLogService auditLogService;
     private final StepValidationService stepValidationService;
-    private final EmailService emailService;
 
     @Override
     public StepRegistration saveOrUpdateStep(Long userId, int stepNumber, Map<String, Object> data, Long agentId) {
@@ -212,24 +212,12 @@ public class StepRegistrationServiceImpl implements StepRegistrationService {
             throw new StepRegistrationException("JSON serialization error", e);
         }
         StepRegistration savedStep = stepRepo.save(step);
-        // Envoi d'un email au candidat si la step est validée ou rejetée
-        if ((step.getStatus() == StepStatus.VALIDATED || step.getStatus() == StepStatus.REJECTED)
-            && application.getUser() != null && application.getUser().getEmail() != null) {
-            String subject = step.getStatus() == StepStatus.VALIDATED ? "Étape validée" : "Étape rejetée";
-            String body = step.getStatus() == StepStatus.VALIDATED ?
-                "Votre étape " + stepNumber + " a été validée." :
-                "Votre étape " + stepNumber + " a été rejetée. Veuillez vérifier et corriger.";
-            try {
-                emailService.sendEmail(application.getUser().getEmail(), subject, body);
-            } catch (Exception e) {
-                logger.error("Erreur lors de l'envoi de l'email au candidat ({}): {}", application.getUser().getEmail(), e.getMessage());
-                // Optionnel : notifier un admin, loguer pour retry, etc.
-            }
-        }
+        
         // Auto-validate step 5 if this is step 5 and conditions are met
         if (stepNumber == 5) {
             stepValidationService.autoValidateStep5(userId);
         }
+        
         return savedStep;
     }
 
@@ -281,18 +269,44 @@ public class StepRegistrationServiceImpl implements StepRegistrationService {
                 .orElseThrow(() -> new ApiException("Application not found", HttpStatus.NOT_FOUND, null));
 
         List<StepRegistration> steps = stepRepo.findByApplicationId(application.getId());
-        List<Long> stepIds = steps.stream().map(StepRegistration::getId).toList();
+        List<StepInfoDTO> stepInfos = steps.stream()
+                .map(step -> new StepInfoDTO(
+                        step.getId(),
+                        "Step " + step.getStepNumber() + (step.getStatus() != null ? " (" + step.getStatus().name() + ")" : "")
+                        // Ajoutez d'autres attributs si besoin
+                ))
+                .toList();
         boolean allStepsCompleted = steps.stream()
                 .allMatch(step -> step.getStatus() == StepStatus.IN_PROGRESS || step.getStatus() == StepStatus.VALIDATED);
+
         List<UploadedDocument> docs = documentService.getDocumentsByApplicationId(application.getId());
-        List<Long> documentIds = docs.stream().map(UploadedDocument::getId).toList();
+        List<DocumentInfoDTO> documentInfos = docs.stream()
+                .map(doc -> new DocumentInfoDTO(
+                        doc.getId(),
+                        doc.getFileName() != null ? doc.getFileName() : (doc.getLabel() != null ? doc.getLabel() : doc.getType().name()),
+                        doc.getType() != null ? doc.getType().name() : null
+                        // Ajoutez d'autres attributs si besoin
+                ))
+                .toList();
         boolean allDocsUploaded = java.util.Arrays.stream(DocumentType.values())
                 .allMatch(type -> docs.stream().anyMatch(doc -> doc.getType() == type));
 
-        List<Long> majorIds = new java.util.ArrayList<>();
-        if (application.getPrimaryMajor() != null) majorIds.add(application.getPrimaryMajor().getId());
-        if (application.getSecondaryMajor() != null) majorIds.add(application.getSecondaryMajor().getId());
-        boolean majorSelected = !majorIds.isEmpty();
+        List<MajorInfoDTO> majorInfos = new java.util.ArrayList<>();
+        if (application.getPrimaryMajor() != null) {
+            majorInfos.add(new MajorInfoDTO(
+                    application.getPrimaryMajor().getId(),
+                    application.getPrimaryMajor().getName()
+                    // Ajoutez d'autres attributs si besoin
+            ));
+        }
+        if (application.getSecondaryMajor() != null) {
+            majorInfos.add(new MajorInfoDTO(
+                    application.getSecondaryMajor().getId(),
+                    application.getSecondaryMajor().getName()
+                    // Ajoutez d'autres attributs si besoin
+            ));
+        }
+        boolean majorSelected = !majorInfos.isEmpty();
 
         boolean readyForSubmission = allStepsCompleted && allDocsUploaded && majorSelected;
         java.util.List<String> missing = new java.util.ArrayList<>();
@@ -304,7 +318,7 @@ public class StepRegistrationServiceImpl implements StepRegistrationService {
                 "Missing: " + String.join(", ", missing);
 
         if (!readyForSubmission) {
-            return new ApplicationSubmissionResponseDTO(false, stepIds, documentIds, majorIds, missing, message);
+            return new ApplicationSubmissionResponseDTO(false, stepInfos, documentInfos, majorInfos, missing, message);
         }
 
         if (application.getApplicationStatus() == ApplicationStatus.SUBMITTED) {
@@ -328,7 +342,7 @@ public class StepRegistrationServiceImpl implements StepRegistrationService {
 
         logger.info("Application submitted successfully for userId: {}", userId);
 
-        return new ApplicationSubmissionResponseDTO(true, stepIds, documentIds, majorIds, missing, "Application submitted successfully");
+        return new ApplicationSubmissionResponseDTO(true, stepInfos, documentInfos, majorInfos, missing, "Application submitted successfully");
     }
 
     @Override

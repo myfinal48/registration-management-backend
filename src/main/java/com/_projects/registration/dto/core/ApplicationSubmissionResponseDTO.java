@@ -10,9 +10,9 @@ import java.util.List;
 @AllArgsConstructor
 public class ApplicationSubmissionResponseDTO {
     private boolean readyForSubmission;
-    private List<Long> stepIds;
-    private List<Long> documentIds;
-    private List<Long> majorIds;
+    private List<StepInfoDTO> steps;
+    private List<DocumentInfoDTO> documents;
+    private List<MajorInfoDTO> majors;
     private List<String> missing;
     private String message;
 } 
