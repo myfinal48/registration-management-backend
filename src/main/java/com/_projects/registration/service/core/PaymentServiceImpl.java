@@ -52,12 +52,7 @@ public class PaymentServiceImpl implements PaymentService {
     @Value("${stripe.cancel.url}")
     private String stripeCancelUrl;
 
-    /**
-     * Gets the current active session.
-     * 
-     * @return The current active session
-     * @throws ApiException if no active session is found
-     */
+
     private com._projects.registration.model.core.Session getCurrentActiveSession() {
         java.time.LocalDate today = java.time.LocalDate.now();
         java.util.List<com._projects.registration.model.core.Session> activeSessions = 
@@ -70,13 +65,7 @@ public class PaymentServiceImpl implements PaymentService {
         return activeSessions.get(0);
     }
 
-    /**
-     * Creates a payment session for a user with the default registration fee.
-     * This is a convenience method that delegates to the overloaded method with the appropriate fee.
-     * 
-     * @param userId The ID of the user to create a payment session for
-     * @return The URL of the created payment session
-     */
+
     @Override
     public String createPaymentSession(Long userId) {
         // Get the registration fee for the user's session
@@ -95,14 +84,7 @@ public class PaymentServiceImpl implements PaymentService {
         return createPaymentSessionWithAmount(userId, sessionFee, currentSession.getId());
     }
 
-    /**
-     * Creates a payment session for a user with a custom amount.
-     * This is the main implementation that handles the actual payment session creation.
-     * 
-     * @param userId The ID of the user to create a payment session for
-     * @param customAmount The custom amount to charge
-     * @return The URL of the created payment session
-     */
+
     public String createPaymentSessionWithAmount(Long userId, Long customAmount) {
         // Get the current active session
         com._projects.registration.model.core.Session activeSession = getCurrentActiveSession();
@@ -110,19 +92,17 @@ public class PaymentServiceImpl implements PaymentService {
         return createPaymentSessionWithAmount(userId, customAmount, activeSession.getId());
     }
     
-    /**
-     * Creates a payment session for a user with a custom amount for a specific session.
-     * 
-     * @param userId The ID of the user to create a payment session for
-     * @param customAmount The custom amount to charge
-     * @param sessionId The ID of the session for which the payment is being made
-     * @return The URL of the created payment session
-     */
+
     public String createPaymentSessionWithAmount(Long userId, Long customAmount, Long sessionId) {
         Stripe.apiKey = stripeApiKey;
         
         CandidateApplication app = applicationRepo.findByUserId(userId)
             .orElseThrow(() -> new ApiException("Application not found", HttpStatus.NOT_FOUND, null));
+            
+        // Validate application status is APPROVED
+        if (app.getApplicationStatus() != com._projects.registration.model.core.enums.ApplicationStatus.APPROVED) {
+            throw new ApiException("Payment not allowed: Application must be APPROVED before payment", HttpStatus.FORBIDDEN, null);
+        }
         
         // Get the session
         com._projects.registration.model.core.Session session = sessionRepo.findById(sessionId)
@@ -225,13 +205,7 @@ public class PaymentServiceImpl implements PaymentService {
         }
     }
     
-    /**
-     * Checks if a payment has been completed for a specific session.
-     * 
-     * @param userId The ID of the user
-     * @param sessionId The ID of the session
-     * @return true if payment is completed, false otherwise
-     */
+
     public boolean isPaymentCompletedForSession(Long userId, Long sessionId) {
         return paymentRepo.findCompletedPaymentByUserIdAndSessionId(userId, sessionId).isPresent();
     }
