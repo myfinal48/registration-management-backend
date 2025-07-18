@@ -79,12 +79,12 @@ public class RegistrationApplication {
 			}
 			
 			// Create candidate user 3 if not exists
-			String candidate3Email = "yopo@gmail.com";
+			String candidate3Email = "zali@gmail.com";
 			if (userRepository.findByEmail(candidate3Email).isEmpty()) {
 				User candidateUser3 = User.builder()
-						.firstName("yapi")
-						.lastName("yapou")
-						.username("yapoyapi")
+						.firstName("aliou")
+						.lastName("aliou")
+						.username("zali")
 						.email(candidate3Email)
 						.password(passwordEncoder.encode("password"))
 						.role(Role.CANDIDATE)
