@@ -17,7 +17,6 @@ import org.springframework.core.io.Resource;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 
-import org.springframework.security.access.prepost.PreAuthorize;
 import com._projects.registration.service.audit.AuditLogService;
 import com._projects.registration.dto.audit.AuditLogRequestDTO;
 import com._projects.registration.model.audit.ActionType;
@@ -30,7 +29,7 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
 @RestController
-@RequestMapping("/documents")
+@RequestMapping("${api.prefix}/documents")
 @RequiredArgsConstructor
 public class DocumentController {
 
@@ -50,10 +49,20 @@ public class DocumentController {
         return ResponseEntity.ok(documentService.upload(file, type, userId));
     }
 
+    /**
+     * @deprecated Utiliser un endpoint par applicationId pour la récupération des documents d'une candidature précise.
+     */
     @GetMapping("/user")
+    @Deprecated
     public ResponseEntity<List<UploadedDocument>> getUserDocuments(@AuthenticationPrincipal User user) {
         Long userId = user.getId();
         return ResponseEntity.ok(documentService.getDocumentsByUser(userId));
+    }
+
+    // (Optionnel) Endpoint moderne par applicationId
+    @GetMapping("/application/{applicationId}")
+    public ResponseEntity<List<UploadedDocument>> getDocumentsByApplication(@PathVariable Long applicationId) {
+        return ResponseEntity.ok(documentService.getDocumentsByApplicationId(applicationId));
     }
 
     @PatchMapping("/{id}/valider")

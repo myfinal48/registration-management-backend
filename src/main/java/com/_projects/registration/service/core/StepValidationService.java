@@ -38,7 +38,7 @@ public class StepValidationService {
 
         // Check if all documents are uploaded and validated
         List<com._projects.registration.model.core.UploadedDocument> documents = 
-                documentRepo.findByApplicationUserId(userId);
+                documentRepo.findByApplicationId(application.getId());
         
         boolean allDocumentsUploaded = !documents.isEmpty();
         boolean allDocumentsValidated = documents.stream()
@@ -87,7 +87,7 @@ public class StepValidationService {
 
         // Check if all documents are validated
         List<com._projects.registration.model.core.UploadedDocument> documents = 
-                documentRepo.findByApplicationUserId(userId);
+                documentRepo.findByApplicationId(application.getId());
         boolean allDocumentsValidated = documents.stream()
                 .allMatch(doc -> doc.getStatus() == DocumentStatus.VALIDATED);
 

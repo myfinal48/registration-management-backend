@@ -10,4 +10,5 @@ import java.util.Optional;
 public interface UploadedDocumentRepository extends JpaRepository<UploadedDocument, Long> {
     List<UploadedDocument> findByApplicationUserId(Long userId);
     Optional<UploadedDocument> findByApplicationUserIdAndType(Long userId, DocumentType type);
+    List<UploadedDocument> findByApplicationId(Long applicationId);
 }

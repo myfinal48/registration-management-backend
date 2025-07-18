@@ -55,7 +55,7 @@ public class AppealService {
         }
         // Recours sur un document rejeté
         if (documentIds != null && !documentIds.isEmpty()) {
-            List<com._projects.registration.model.core.UploadedDocument> docs = documentRepo.findByApplicationUserId(userId);
+            List<com._projects.registration.model.core.UploadedDocument> docs = documentRepo.findByApplicationId(app.getId());
             boolean anyRejected = docs.stream()
                 .filter(d -> documentIds.contains(d.getId()))
                 .anyMatch(d -> d.getStatus() == com._projects.registration.model.core.enums.DocumentStatus.REJECTED);

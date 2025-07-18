@@ -13,6 +13,7 @@ import com._projects.registration.dto.core.Step3DTO;
 import jakarta.validation.Valid;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com._projects.registration.model.core.StepRegistration;
+import com._projects.registration.dto.core.ApplicationSubmissionResponseDTO;
 
 import java.util.Map;
 
@@ -90,9 +91,9 @@ public class StepRegistrationController {
     }
 
     @PostMapping("/submit")
-    public ResponseEntity<String> submitApplication(@AuthenticationPrincipal User user) {
-        service.submitApplication(user.getId());
-        return ResponseEntity.ok("Application submitted successfully");
+    public ResponseEntity<ApplicationSubmissionResponseDTO> submitApplication(@AuthenticationPrincipal User user) {
+        ApplicationSubmissionResponseDTO response = service.submitApplication(user.getId());
+        return ResponseEntity.ok(response);
     }
 
     @GetMapping("/all-validated")

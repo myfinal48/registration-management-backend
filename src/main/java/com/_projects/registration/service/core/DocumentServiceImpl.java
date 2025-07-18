@@ -56,7 +56,10 @@ public class DocumentServiceImpl implements DocumentService {
             newApp.setUser(userRepo.findById(userId).orElseThrow());
             return appRepo.save(newApp);
         });
-        UploadedDocument existing = docRepo.findByApplicationUserIdAndType(userId, type).orElse(null);
+        // Correction : recherche du document existant par application et type
+        UploadedDocument existing = docRepo.findByApplicationId(app.getId()).stream()
+            .filter(d -> d.getType() == type)
+            .findFirst().orElse(null);
         if (existing != null) {
             if (existing.getStatus() == DocumentStatus.VALIDATED) {
                 throw new IllegalStateException("Le document est déjà validé et ne peut être modifié");
@@ -76,9 +79,18 @@ public class DocumentServiceImpl implements DocumentService {
         return docRepo.save(doc);
     }
 
+    /**
+     * @deprecated Use getDocumentsByApplicationId for all nouvelles logiques métier (par candidature)
+     */
     @Override
+    @Deprecated
     public List<UploadedDocument> getDocumentsByUser(Long userId) {
         return docRepo.findByApplicationUserId(userId);
+    }
+
+    @Override
+    public List<UploadedDocument> getDocumentsByApplicationId(Long applicationId) {
+        return docRepo.findByApplicationId(applicationId);
     }
 
     public UploadedDocument validate(Long documentId, DocumentStatus status, String comment) {
