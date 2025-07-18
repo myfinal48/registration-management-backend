@@ -121,7 +121,13 @@ public class PaymentServiceImpl implements PaymentService {
         }
         
         Long sessionFee = getSessionRegistrationFee(userId);
-        Long finalAmount = customAmount != null ? customAmount : sessionFee;
+        
+        // Validate that the payment amount matches the session fee
+        if (customAmount != null && !customAmount.equals(sessionFee)) {
+            throw new ApiException("Payment amount must match the session registration fee: " + sessionFee, HttpStatus.BAD_REQUEST, null);
+        }
+        
+        Long finalAmount = sessionFee; // Always use the session fee
         
         try {
             SessionCreateParams params = SessionCreateParams.builder()
