@@ -9,7 +9,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
-import com._projects.registration.exceptions.ApiException;
 import jakarta.validation.Valid;
 
 @RestController
@@ -110,7 +109,7 @@ public class ApplicationController {
     // PATCH /applications/{id}/assign-agent - Assign agent to application (admin only)
     @PatchMapping("/{id}/assign-agent")
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<?> assignAgentToApplication(
+    public ResponseEntity<String> assignAgentToApplication(
             @PathVariable Long id,
             @RequestParam Long agentId) {
         service.assignAgentToApplication(id, agentId);
@@ -120,7 +119,7 @@ public class ApplicationController {
     // PATCH /applications/{id}/reassign-agent - Réattribution manuelle d'un agent (admin only)
     @PatchMapping("/{id}/reassign-agent")
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<?> reassignAgentToApplication(
+    public ResponseEntity<String> reassignAgentToApplication(
             @PathVariable Long id,
             @RequestParam Long newAgentId) {
         service.reassignAgentToApplication(id, newAgentId);
