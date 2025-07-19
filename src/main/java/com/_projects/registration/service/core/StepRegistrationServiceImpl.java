@@ -24,6 +24,12 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import com._projects.registration.exceptions.StepRegistrationException;
 import com._projects.registration.exceptions.StepModificationNotAllowedException;
+import com._projects.registration.model.core.UploadedDocument;
+import com._projects.registration.model.core.enums.DocumentType;
+import com._projects.registration.dto.core.ApplicationSubmissionResponseDTO;
+import com._projects.registration.dto.core.DocumentInfoDTO;
+import com._projects.registration.dto.core.MajorInfoDTO;
+import com._projects.registration.dto.core.StepInfoDTO;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -113,8 +119,10 @@ public class StepRegistrationServiceImpl implements StepRegistrationService {
         if (stepNumber <= 0) {
             throw new StepRegistrationException("Invalid step number", null);
         }
-        CandidateApplication application = getOrCreateApplication(userId, false);
-        // Authorization check
+        CandidateApplication application = getApplicationByUserId(userId);
+        if (application == null) {
+            throw new ApiException("Candidate application not found for userId: " + userId, HttpStatus.NOT_FOUND, null);
+        }
         if (!application.getUser().getId().equals(userId)) {
             throw new StepRegistrationException("User is not authorized to access this application", null);
         }
@@ -126,7 +134,10 @@ public class StepRegistrationServiceImpl implements StepRegistrationService {
         if (userId == null || userId <= 0) {
             throw new StepRegistrationException("Invalid userId", null);
         }
-        CandidateApplication application = getOrCreateApplication(userId, false);
+        CandidateApplication application = getApplicationByUserId(userId);
+        if (application == null) {
+            throw new ApiException("Candidate application not found for userId: " + userId, HttpStatus.NOT_FOUND, null);
+        }
         if (!application.getUser().getId().equals(userId)) {
             throw new StepRegistrationException("User is not authorized to access this application", null);
         }
@@ -139,12 +150,61 @@ public class StepRegistrationServiceImpl implements StepRegistrationService {
         if (userId == null || userId <= 0) {
             throw new StepRegistrationException("Invalid userId", null);
         }
-        CandidateApplication application = getOrCreateApplication(userId, false);
-        if (!application.getUser().getId().equals(userId)) {
-            throw new StepRegistrationException("User is not authorized to access this application", null);
+        CandidateApplication application = getApplicationByUserId(userId);
+        if (application == null) {
+            // Retourne un tableau de statuts par défaut (5 étapes toutes à NOT_STARTED)
+            return java.util.Arrays.asList(
+                StepStatus.NOT_STARTED,
+                StepStatus.NOT_STARTED,
+                StepStatus.NOT_STARTED,
+                StepStatus.NOT_STARTED,  // Étape documents
+                StepStatus.NOT_STARTED   // Étape choix filière
+            );
         }
         List<StepRegistration> steps = stepRepo.findByApplicationId(application.getId());
-        return steps.stream().map(StepRegistration::getStatus).toList();
+        
+        // Compléter avec les étapes manquantes pour avoir 5 étapes au total
+        List<StepStatus> allSteps = new java.util.ArrayList<>();
+        
+        // Étapes 1, 2, 3 (étapes normales)
+        for (int i = 1; i <= 3; i++) {
+            final int stepNumber = i;
+            StepStatus status = steps.stream()
+                    .filter(step -> step.getStepNumber() == stepNumber)
+                    .map(StepRegistration::getStatus)
+                    .findFirst()
+                    .orElse(StepStatus.NOT_STARTED);
+            allSteps.add(status);
+        }
+        
+        // Étape 4 : Documents uploadés
+        List<UploadedDocument> docs = documentService.getDocumentsByApplicationId(application.getId());
+        boolean allDocsUploaded = java.util.Arrays.stream(DocumentType.values())
+                .allMatch(type -> docs.stream().anyMatch(doc -> doc.getType() == type));
+        allSteps.add(allDocsUploaded ? StepStatus.VALIDATED : StepStatus.NOT_STARTED);
+        
+        // Étape 5 : Choix des filières
+        boolean majorSelected = application.getPrimaryMajor() != null;
+        allSteps.add(majorSelected ? StepStatus.VALIDATED : StepStatus.NOT_STARTED);
+        
+        return allSteps;
+    }
+
+    @Override
+    public double getProgressPercentage(Long userId) {
+        if (userId == null || userId <= 0) {
+            throw new StepRegistrationException("Invalid userId", null);
+        }
+        
+        List<StepStatus> allSteps = getProgress(userId);
+        
+        // Compter les étapes complétées (IN_PROGRESS ou VALIDATED)
+        long completedSteps = allSteps.stream()
+                .mapToLong(status -> (status == StepStatus.IN_PROGRESS || status == StepStatus.VALIDATED) ? 1 : 0)
+                .sum();
+        
+        // Calculer le pourcentage sur base de 5 étapes
+        return (completedSteps * 100.0) / 5.0;
     }
 
     @Override
@@ -220,7 +280,7 @@ public class StepRegistrationServiceImpl implements StepRegistrationService {
     @Override
     public boolean isReadyForSubmission(Long userId) {
         SubmissionStatusDTO status = getSubmissionStatus(userId);
-        return status.isAllStepsValidated() && status.isAllDocsApproved();
+        return status.isAllStepsCompleted() && status.isAllDocsUploaded() && status.isMajorSelected();
     }
 
     @Override
@@ -230,40 +290,92 @@ public class StepRegistrationServiceImpl implements StepRegistrationService {
                     .orElse(null);
 
             if (application == null) {
-                return new SubmissionStatusDTO(false, false, false, false, "No application found");
+                return new SubmissionStatusDTO(false, false, false, false, false, false, "No application found");
             }
 
-            // Check all steps are validated
+            // Check all steps are completed (IN_PROGRESS ou VALIDATED)
             List<StepRegistration> steps = stepRepo.findByApplicationId(application.getId());
-            boolean allStepsValidated = steps.stream()
-                    .allMatch(step -> step.getStatus() == StepStatus.VALIDATED);
+            boolean allStepsCompleted = steps.stream()
+                    .allMatch(step -> step.getStatus() == StepStatus.IN_PROGRESS || step.getStatus() == StepStatus.VALIDATED);
 
-            // Check all documents are approved
-            boolean allDocsApproved = documentService.getDocumentsByUser(userId)
-                    .stream()
-                    .allMatch(doc -> doc.getStatus() == DocumentStatus.VALIDATED);
+            // Check all required documents are uploaded (par application)
+            List<UploadedDocument> docs = documentService.getDocumentsByApplicationId(application.getId());
+            boolean allDocsUploaded = java.util.Arrays.stream(DocumentType.values())
+                    .allMatch(type -> docs.stream().anyMatch(doc -> doc.getType() == type));
 
-            boolean readyForSubmission = allStepsValidated && allDocsApproved;
+            // Check if major is selected
+            boolean majorSelected = application.getPrimaryMajor() != null;
+
+            boolean readyForSubmission = allStepsCompleted && allDocsUploaded && majorSelected;
             String message = readyForSubmission ? "Ready for submission" :
                     "Missing: " +
-                            (!allStepsValidated ? "steps validation " : "") +
-                            (!allDocsApproved ? "documents approval " : "");
-            return new SubmissionStatusDTO(allStepsValidated, allDocsApproved, false, readyForSubmission, message);
+                            (!allStepsCompleted ? "steps completion " : "") +
+                            (!allDocsUploaded ? "documents upload " : "") +
+                            (!majorSelected ? "major selection " : "");
+            return new SubmissionStatusDTO(false, false, allStepsCompleted, allDocsUploaded, majorSelected, readyForSubmission, message);
         } catch (Exception e) {
             logger.error("Error checking submission status for userId: {}", userId, e);
-            return new SubmissionStatusDTO(false, false, false, false, "Error checking status");
+            return new SubmissionStatusDTO(false, false, false, false, false, false, "Error checking status");
         }
     }
 
     @Override
-    public void submitApplication(Long userId) {
-        if (!isReadyForSubmission(userId)) {
-            throw new ApiException("Application not ready for submission. Ensure all steps are validated and documents approved.",
-                    HttpStatus.BAD_REQUEST, null);
-        }
-
+    public ApplicationSubmissionResponseDTO submitApplication(Long userId) {
         CandidateApplication application = applicationRepo.findByUserId(userId)
                 .orElseThrow(() -> new ApiException("Application not found", HttpStatus.NOT_FOUND, null));
+
+        List<StepRegistration> steps = stepRepo.findByApplicationId(application.getId());
+        List<StepInfoDTO> stepInfos = steps.stream()
+                .map(step -> new StepInfoDTO(
+                        step.getId(),
+                        "Step " + step.getStepNumber() + (step.getStatus() != null ? " (" + step.getStatus().name() + ")" : "")
+                        // Ajoutez d'autres attributs si besoin
+                ))
+                .toList();
+        boolean allStepsCompleted = steps.stream()
+                .allMatch(step -> step.getStatus() == StepStatus.IN_PROGRESS || step.getStatus() == StepStatus.VALIDATED);
+
+        List<UploadedDocument> docs = documentService.getDocumentsByApplicationId(application.getId());
+        List<DocumentInfoDTO> documentInfos = docs.stream()
+                .map(doc -> new DocumentInfoDTO(
+                        doc.getId(),
+                        doc.getFileName() != null ? doc.getFileName() : (doc.getLabel() != null ? doc.getLabel() : doc.getType().name()),
+                        doc.getType() != null ? doc.getType().name() : null
+                        // Ajoutez d'autres attributs si besoin
+                ))
+                .toList();
+        boolean allDocsUploaded = java.util.Arrays.stream(DocumentType.values())
+                .allMatch(type -> docs.stream().anyMatch(doc -> doc.getType() == type));
+
+        List<MajorInfoDTO> majorInfos = new java.util.ArrayList<>();
+        if (application.getPrimaryMajor() != null) {
+            majorInfos.add(new MajorInfoDTO(
+                    application.getPrimaryMajor().getId(),
+                    application.getPrimaryMajor().getName()
+                    // Ajoutez d'autres attributs si besoin
+            ));
+        }
+        if (application.getSecondaryMajor() != null) {
+            majorInfos.add(new MajorInfoDTO(
+                    application.getSecondaryMajor().getId(),
+                    application.getSecondaryMajor().getName()
+                    // Ajoutez d'autres attributs si besoin
+            ));
+        }
+        boolean majorSelected = !majorInfos.isEmpty();
+
+        boolean readyForSubmission = allStepsCompleted && allDocsUploaded && majorSelected;
+        java.util.List<String> missing = new java.util.ArrayList<>();
+        if (!allStepsCompleted) missing.add("steps");
+        if (!allDocsUploaded) missing.add("documents");
+        if (!majorSelected) missing.add("majors");
+
+        String message = readyForSubmission ? "Ready for submission" :
+                "Missing: " + String.join(", ", missing);
+
+        if (!readyForSubmission) {
+            return new ApplicationSubmissionResponseDTO(false, stepInfos, documentInfos, majorInfos, missing, message);
+        }
 
         if (application.getApplicationStatus() == ApplicationStatus.SUBMITTED) {
             throw new ApiException("Application already submitted", HttpStatus.CONFLICT, null);
@@ -286,6 +398,12 @@ public class StepRegistrationServiceImpl implements StepRegistrationService {
 
         logger.info("Application submitted successfully for userId: {}", userId);
 
+        return new ApplicationSubmissionResponseDTO(true, stepInfos, documentInfos, majorInfos, missing, "Application submitted successfully");
+    }
+
+    @Override
+    public CandidateApplication getApplicationByUserId(Long userId) {
+        return applicationRepo.findByUserId(userId).orElse(null);
     }
 
     private CandidateApplication getOrCreateApplication(Long userId, boolean createIfAbsent) {
