@@ -32,7 +32,7 @@ public class StatistiqueServiceImpl implements StatistiqueService {
     @Override
     @Transactional
     public Stat calculateStat(Long sessionId) {
-        // Validate session exists
+
         Session session = sessionRepo.findById(sessionId)
             .orElseThrow(() -> new ApiException("Session not found", HttpStatus.NOT_FOUND, null));
         
@@ -74,7 +74,6 @@ public class StatistiqueServiceImpl implements StatistiqueService {
     @Override
     public BigDecimal calculateTotalAmount(Long sessionId) {
         BigDecimal total = statRepo.calculateTotalReceivedAmount(sessionId);
-        //log.info(">>> calculateTotalAmount for session {}: {}", sessionId, total);
         return total != null ? total : BigDecimal.ZERO;
     }
 
@@ -85,10 +84,7 @@ public class StatistiqueServiceImpl implements StatistiqueService {
         
         Long applicationCount = statRepo.countSubmittedApplications(sessionId);
         BigDecimal registrationFee = session.getRegistrationFee();
-        
-        // log.info(">>> calculateExpectedAmount for session {}: {} applications × {} = {}", 
-        //         sessionId, applicationCount, registrationFee, registrationFee.multiply(BigDecimal.valueOf(applicationCount)));
-        
+
         return registrationFee.multiply(BigDecimal.valueOf(applicationCount));
     }
 
@@ -127,14 +123,13 @@ public class StatistiqueServiceImpl implements StatistiqueService {
         // Find applications without session
         java.util.List<CandidateApplication> appsWithoutSession = applicationRepo.findAll().stream()
             .filter(app -> app.getSession() == null)
-            .collect(java.util.stream.Collectors.toList());
+            .toList();
         
         // Associate them with active session
         appsWithoutSession.forEach(app -> {
             app.setSession(activeSession);
             applicationRepo.save(app);
         });
-        
-        //log.info("Fixed {} applications without session", appsWithoutSession.size());
+
     }
 }
