@@ -140,11 +140,11 @@ public class StepRegistrationServiceImpl implements StepRegistrationService {
         }
         CandidateApplication application = getApplicationByUserId(userId);
         if (application == null) {
-            // Retourne un tableau de statuts par défaut (5 étapes: 3 étapes normales + documents + filière)
+            // Retourne un tableau de statuts par défaut (5 étapes toutes à NOT_STARTED)
             return java.util.Arrays.asList(
-                StepStatus.IN_PROGRESS,
-                StepStatus.IN_PROGRESS,
-                StepStatus.IN_PROGRESS,
+                StepStatus.NOT_STARTED,
+                StepStatus.NOT_STARTED,
+                StepStatus.NOT_STARTED,
                 StepStatus.NOT_STARTED,  // Étape documents
                 StepStatus.NOT_STARTED   // Étape choix filière
             );

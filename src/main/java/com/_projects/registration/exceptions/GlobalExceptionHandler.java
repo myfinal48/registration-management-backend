@@ -67,4 +67,15 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return new ResponseEntity<>(response, ex.getStatus());
     }
 
+    @ExceptionHandler(StepRegistrationException.class)
+    public ResponseEntity<com._projects.registration.response.ErrorResponse> handleStepRegistrationException(StepRegistrationException ex, WebRequest request) {
+        com._projects.registration.response.ErrorResponse response = com._projects.registration.response.ErrorResponse.builder()
+                .timestamp(LocalDateTime.now())
+                .status(HttpStatus.BAD_REQUEST.value())
+                .error("Step Registration Error")
+                .message(ex.getMessage())
+                .path(request.getDescription(false).replace("uri=", ""))
+                .build();
+        return new ResponseEntity<>(response, HttpStatus.BAD_REQUEST);
+    }
 }
