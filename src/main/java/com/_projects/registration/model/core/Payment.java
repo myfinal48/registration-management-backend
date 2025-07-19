@@ -8,23 +8,32 @@ import com.fasterxml.jackson.annotation.JsonBackReference;
 import java.time.LocalDateTime;
 
 @Entity
+@Table(indexes = {
+    @Index(name = "idx_payment_session", columnList = "session_id"),
+    @Index(name = "idx_payment_application", columnList = "application_id")
+})
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
-public class Payment {
+public class
+Payment {
     @Id
     @GeneratedValue
     private Long id;
     
-    @OneToOne
-    @JsonBackReference
+    @ManyToOne
+    @JsonBackReference(value = "application-payments")
     private CandidateApplication application;
+    
+    @ManyToOne
+    @JoinColumn(name = "session_id")
+    private Session session;
     
     private String stripeSessionId;
     private String stripePaymentIntentId;
     private Long amount;
     private String currency;
-    private String status; // pending, completed, failed
+    private String status; 
     private LocalDateTime createdDate;
     private LocalDateTime paidDate;
 }

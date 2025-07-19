@@ -16,6 +16,10 @@ import com._projects.registration.model.core.Major;
 import com._projects.registration.model.core.Session;
 
 @Entity
+@Table(indexes = {
+    @Index(name = "idx_application_user", columnList = "user_id"),
+    @Index(name = "idx_application_session", columnList = "session_id")
+})
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
@@ -47,4 +51,8 @@ public class CandidateApplication {
     @ManyToOne
     @JoinColumn(name = "assigned_agent_id")
     private User assignedAgent;
+    
+    @OneToMany(mappedBy = "application")
+    @JsonManagedReference(value = "application-payments")
+    private List<Payment> payments = new ArrayList<>();
 }
