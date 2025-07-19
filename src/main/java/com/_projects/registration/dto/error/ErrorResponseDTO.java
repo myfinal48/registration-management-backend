@@ -5,6 +5,7 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import java.time.LocalDateTime;
+import java.util.Map;
 
 @Data
 @Builder
@@ -16,16 +17,17 @@ public class ErrorResponseDTO {
     private String error;
     private String message;
     private String path;
-    private String code;
+    private String errorCode;
+    private Map<String, String> validationErrors;
     
-    public static ErrorResponseDTO of(int status, String error, String message, String path, String code) {
+    public static ErrorResponseDTO of(int status, String error, String message, String path, String errorCode) {
         return ErrorResponseDTO.builder()
                 .timestamp(LocalDateTime.now())
                 .status(status)
                 .error(error)
                 .message(message)
                 .path(path)
-                .code(code)
+                .errorCode(errorCode)
                 .build();
     }
 }
