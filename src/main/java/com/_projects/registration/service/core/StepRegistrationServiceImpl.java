@@ -65,17 +65,7 @@ public class StepRegistrationServiceImpl implements StepRegistrationService {
         CandidateApplication application;
         if (stepNumber == 1) {
             application = applicationRepo.findByUserId(userId)
-                .orElseGet(() -> {
-                    logger.info("Creating new CandidateApplication for userId: {}", userId);
-                    var user = userRepo.findById(userId)
-                        .orElseThrow(() -> {
-                            logger.error("User not found for id: {}", userId);
-                            return new StepRegistrationException("User not found for id: " + userId, null);
-                        });
-                    CandidateApplication newApp = new CandidateApplication();
-                    newApp.setUser(user);
-                    return applicationRepo.save(newApp);
-                });
+                .orElseThrow(() -> new StepRegistrationException("No application found for user. Please start your application from the main application form.", null));
         } else {
             application = applicationRepo.findByUserId(userId).orElseThrow();
         }
