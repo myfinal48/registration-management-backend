@@ -379,6 +379,17 @@ public class StepRegistrationServiceImpl implements StepRegistrationService {
         return applicationRepo.findByUserId(userId).orElse(null);
     }
 
+    @Override
+    public void markStepAsValidated(Long userId, int stepNumber) {
+        CandidateApplication application = applicationRepo.findByUserId(userId)
+            .orElseThrow(() -> new StepRegistrationException("No application found. Please create your application first.", null));
+        StepRegistration step = stepRepo.findByApplicationAndStepNumber(application, stepNumber)
+            .orElseGet(() -> new StepRegistration(stepNumber, application));
+        step.setStatus(StepStatus.VALIDATED);
+        step.setLastModifiedDate(LocalDateTime.now());
+        stepRepo.save(step);
+    }
+
     private CandidateApplication getOrCreateApplication(Long userId, boolean createIfAbsent) {
         return applicationRepo.findByUserId(userId).orElseGet(() -> {
             if (!createIfAbsent) throw new StepRegistrationException("Candidate application not found for userId: " + userId, null);

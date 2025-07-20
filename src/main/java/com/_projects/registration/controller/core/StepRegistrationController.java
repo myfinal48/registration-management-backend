@@ -107,4 +107,10 @@ public class StepRegistrationController {
             .toList();
         return ResponseEntity.ok(steps);
     }
+
+    @PatchMapping("/4")
+    public ResponseEntity<?> completeStep4(@AuthenticationPrincipal User user) {
+        service.markStepAsValidated(user.getId(), 4);
+        return ResponseEntity.ok("Step 4 marked as completed");
+    }
 }

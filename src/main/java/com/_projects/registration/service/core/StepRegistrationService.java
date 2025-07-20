@@ -29,4 +29,5 @@ public interface StepRegistrationService {
      * (3 étapes normales + upload documents + choix filière)
      */
     double getProgressPercentage(Long userId);
+    void markStepAsValidated(Long userId, int stepNumber);
 }
