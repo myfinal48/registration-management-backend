@@ -21,6 +21,7 @@ import org.springframework.stereotype.Service;
 import com._projects.registration.exceptions.ApiException;
 import org.springframework.http.HttpStatus;
 import com._projects.registration.service.email.EmailService;
+import com._projects.registration.service.core.StepRegistrationService;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -37,6 +38,7 @@ public class ApplicationFinalizationService {
     private final UserRepository userRepo;
     private final MajorRepository majorRepo;
     private final EmailService emailService;
+    private final StepRegistrationService stepRegistrationService;
 
     public void submitApplication(Long userId) {
         CandidateApplication app = applicationRepo.findByUserId(userId)
@@ -88,6 +90,10 @@ public class ApplicationFinalizationService {
         // La filière doit être choisie
         boolean majorSelected = app.getPrimaryMajor() != null;
         return allStepsCompleted && allDocsUploaded && majorSelected;
+    }
+
+    public boolean isReadyForSubmission(Long userId) {
+        return stepRegistrationService.isReadyForSubmission(userId);
     }
     // Optional: method to revert to IN_PROGRESS (admin)
     public void revertToInProgress(Long userId) {
@@ -239,5 +245,9 @@ public class ApplicationFinalizationService {
         application.setAssignedAgent(newAgent);
         applicationRepo.save(application);
         log.info("Agent {} reassigned to application {}", newAgentId, applicationId);
+    }
+
+    public CandidateApplication save(CandidateApplication application) {
+        return applicationRepo.save(application);
     }
 } 

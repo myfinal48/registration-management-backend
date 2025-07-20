@@ -96,6 +96,37 @@ public class ApplicationController {
         return ResponseEntity.ok(applications);
     }
 
+    @PostMapping("/create")
+    @PreAuthorize("hasRole('CANDIDATE')")
+    public ResponseEntity<?> createApplication(@AuthenticationPrincipal com._projects.registration.model.security.User user) {
+        if (service.getApplicationsByCandidate(user.getId()).stream().anyMatch(app -> app.getApplicationStatus() != null && (app.getApplicationStatus().name().equals("IN_PROGRESS") || app.getApplicationStatus().name().equals("SUBMITTED")))) {
+            return ResponseEntity.status(HttpStatus.CONFLICT).body("User already has an application");
+        }
+        var application = new com._projects.registration.model.core.CandidateApplication();
+        application.setUser(user);
+        application.setApplicationStatus(com._projects.registration.model.core.enums.ApplicationStatus.IN_PROGRESS);
+        application.setSubmissionDate(java.time.LocalDateTime.now());
+        var saved = service.save(application);
+        return ResponseEntity.ok(saved);
+    }
+
+    @PostMapping("/submit")
+    @PreAuthorize("hasRole('CANDIDATE')")
+    public ResponseEntity<?> submitApplication(@AuthenticationPrincipal com._projects.registration.model.security.User user) {
+        var app = service.getApplicationsByCandidate(user.getId()).stream().findFirst()
+            .orElseThrow(() -> new com._projects.registration.exceptions.ApiException("No application found", HttpStatus.NOT_FOUND, null));
+        if (app.getApplicationStatus() == com._projects.registration.model.core.enums.ApplicationStatus.SUBMITTED) {
+            return ResponseEntity.status(HttpStatus.CONFLICT).body("Application already submitted");
+        }
+        // Vérifier la complétude (étapes, documents, filière)
+        if (!service.isReadyForSubmission(user.getId())) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Application not ready for submission. Complete all steps, upload all documents, and select a major.");
+        }
+        app.setApplicationStatus(com._projects.registration.model.core.enums.ApplicationStatus.SUBMITTED);
+        app.setSubmissionDate(java.time.LocalDateTime.now());
+        service.save(app);
+        return ResponseEntity.ok("Application submitted successfully");
+    }
 
 
     // GET /applications/assigned - Get applications assigned to the agent

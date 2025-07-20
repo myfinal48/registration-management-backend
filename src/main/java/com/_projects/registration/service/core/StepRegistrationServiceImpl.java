@@ -62,13 +62,8 @@ public class StepRegistrationServiceImpl implements StepRegistrationService {
             throw new StepModificationNotAllowedException(
                 "Step " + stepNumber + " cannot be updated because it is already validated/rejected or the application is approved/submitted");
         }
-        CandidateApplication application;
-        if (stepNumber == 1) {
-            application = applicationRepo.findByUserId(userId)
-                .orElseThrow(() -> new StepRegistrationException("No application found for user. Please start your application from the main application form.", null));
-        } else {
-            application = applicationRepo.findByUserId(userId).orElseThrow();
-        }
+        CandidateApplication application = applicationRepo.findByUserId(userId)
+            .orElseThrow(() -> new StepRegistrationException("No application found. Please create your application first.", null));
         // Authorization check: l'utilisateur doit être propriétaire de l'application
         if (!application.getUser().getId().equals(userId)) {
             throw new StepRegistrationException("User is not authorized to modify this application", null);

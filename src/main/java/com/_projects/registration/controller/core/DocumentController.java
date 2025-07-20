@@ -21,6 +21,8 @@ import com._projects.registration.service.audit.AuditLogService;
 import com._projects.registration.dto.audit.AuditLogRequestDTO;
 import com._projects.registration.model.audit.ActionType;
 
+import com._projects.registration.repository.core.CandidateApplicationRepository;
+import org.springframework.http.HttpStatus;
 
 import java.util.List;
 import org.springframework.core.io.InputStreamResource;
@@ -36,6 +38,7 @@ public class DocumentController {
     private final DocumentService documentService;
     private final FileStorageService fileStorageService;
     private final AuditLogService auditLogService;
+    private final CandidateApplicationRepository candidateApplicationRepository;
 
     @Operation(summary = "Upload a document", description = "Upload a file for a given document type.")
     @PostMapping(value = "/upload", consumes = "multipart/form-data")
@@ -62,6 +65,10 @@ public class DocumentController {
     // (Optionnel) Endpoint moderne par applicationId
     @GetMapping("/application/{applicationId}")
     public ResponseEntity<List<UploadedDocument>> getDocumentsByApplication(@PathVariable Long applicationId) {
+        var application = candidateApplicationRepository.findById(applicationId);
+        if (application.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(null);
+        }
         return ResponseEntity.ok(documentService.getDocumentsByApplicationId(applicationId));
     }
 
