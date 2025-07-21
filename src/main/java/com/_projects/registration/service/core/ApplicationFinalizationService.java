@@ -41,8 +41,11 @@ public class ApplicationFinalizationService {
     private final StepRegistrationService stepRegistrationService;
 
     public void submitApplication(Long userId) {
-        CandidateApplication app = applicationRepo.findByUserId(userId)
-                .orElseThrow(() -> new ApiException("Candidate not found", HttpStatus.NOT_FOUND, null));
+        var apps = applicationRepo.findAllByUserId(userId);
+        if (apps.isEmpty()) {
+            throw new ApiException("Candidate not found", HttpStatus.NOT_FOUND, null);
+        }
+        CandidateApplication app = apps.get(0);
         if (app.getApplicationStatus() == ApplicationStatus.SUBMITTED) {
             throw new ApiException("The application has already been submitted.", HttpStatus.CONFLICT, null);
         }
@@ -97,8 +100,11 @@ public class ApplicationFinalizationService {
     }
     // Optional: method to revert to IN_PROGRESS (admin)
     public void revertToInProgress(Long userId) {
-        CandidateApplication app = applicationRepo.findByUserId(userId)
-                .orElseThrow(() -> new RuntimeException("Candidate not found"));
+        var apps = applicationRepo.findAllByUserId(userId);
+        if (apps.isEmpty()) {
+            throw new RuntimeException("Candidate not found");
+        }
+        CandidateApplication app = apps.get(0);
         app.setApplicationStatus(ApplicationStatus.IN_PROGRESS);
         applicationRepo.save(app);
         log.info("Application status reverted to IN_PROGRESS for userId {}", userId);
@@ -106,8 +112,11 @@ public class ApplicationFinalizationService {
 
     // Admin method to reset all steps to IN_PROGRESS for a candidate
     public void resetAllStepsToInProgress(Long userId) {
-        CandidateApplication app = applicationRepo.findByUserId(userId)
-                .orElseThrow(() -> new RuntimeException("Candidate not found"));
+        var apps = applicationRepo.findAllByUserId(userId);
+        if (apps.isEmpty()) {
+            throw new RuntimeException("Candidate not found");
+        }
+        CandidateApplication app = apps.get(0);
 
         // Reset application status
         app.setApplicationStatus(ApplicationStatus.IN_PROGRESS);
@@ -139,7 +148,7 @@ public class ApplicationFinalizationService {
 
     // Get applications for a specific candidate
     public List<CandidateApplication> getApplicationsByCandidate(Long userId) {
-        return applicationRepo.findByUserId(userId).stream().toList();
+        return applicationRepo.findAllByUserId(userId);
     }
 
     // Get applications assigned to a specific agent
@@ -184,7 +193,7 @@ public class ApplicationFinalizationService {
                 .orElseThrow(() -> new ApiException("User not found", HttpStatus.NOT_FOUND, null));
         Session session = sessionRepo.findById(sessionId)
                 .orElseThrow(() -> new ApiException("Session not found", HttpStatus.NOT_FOUND, null));
-        if (applicationRepo.findByUserId(userId).isPresent()) {
+        if (!applicationRepo.findAllByUserId(userId).isEmpty()) {
             throw new ApiException("User already has an application", HttpStatus.CONFLICT, null);
         }
         CandidateApplication application = new CandidateApplication();
@@ -192,14 +201,12 @@ public class ApplicationFinalizationService {
         application.setApplicationStatus(ApplicationStatus.SUBMITTED);
         application.setSession(session);
         application.setSubmissionDate(LocalDateTime.now());
-        Major major = null;
         if (majorId != null) {
-            major = majorRepo.findById(majorId).orElseThrow(() -> new ApiException("Major not found", HttpStatus.NOT_FOUND, null));
+            Major major = majorRepo.findById(majorId).orElseThrow(() -> new ApiException("Major not found", HttpStatus.NOT_FOUND, null));
             application.setPrimaryMajor(major);
         }
         CandidateApplication savedApp = applicationRepo.save(application);
-        // Enregistrer les steps renseignés
-        if (stepIds != null) {
+        if (stepIds != null && !stepIds.isEmpty()) {
             for (Long stepId : stepIds) {
                 StepRegistration step = new StepRegistration();
                 step.setApplication(savedApp);
@@ -209,7 +216,6 @@ public class ApplicationFinalizationService {
                 stepRepo.save(step);
             }
         }
-
         try {
             assignAgentRoundRobin(savedApp.getId());
             log.info("Agent auto-assigned to application {} for userId {}", savedApp.getId(), userId);
@@ -249,5 +255,9 @@ public class ApplicationFinalizationService {
 
     public CandidateApplication save(CandidateApplication application) {
         return applicationRepo.save(application);
+    }
+
+    public CandidateApplication getApplicationByUserAndSession(Long userId, Long sessionId) {
+        return applicationRepo.findByUserIdAndSessionId(userId, sessionId).orElse(null);
     }
 } 

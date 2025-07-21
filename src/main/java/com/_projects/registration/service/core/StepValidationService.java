@@ -28,8 +28,8 @@ public class StepValidationService {
      * Automatically validate step 5 if all conditions are met
      */
     public void autoValidateStep5(Long userId) {
-        CandidateApplication application = applicationRepo.findByUserId(userId)
-                .orElse(null);
+        java.util.List<CandidateApplication> apps = applicationRepo.findAllByUserId(userId);
+        CandidateApplication application = apps.isEmpty() ? null : apps.get(0);
         
         if (application == null) {
             log.warn("No application found for user {}", userId);
@@ -72,8 +72,8 @@ public class StepValidationService {
      * Check if all steps are ready for submission
      */
     public boolean isReadyForSubmission(Long userId) {
-        CandidateApplication application = applicationRepo.findByUserId(userId)
-                .orElse(null);
+        java.util.List<CandidateApplication> apps = applicationRepo.findAllByUserId(userId);
+        CandidateApplication application = apps.isEmpty() ? null : apps.get(0);
         
         if (application == null) {
             return false;

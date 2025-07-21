@@ -9,7 +9,8 @@ import java.util.Optional;
 
 @Repository
 public interface CandidateApplicationRepository extends JpaRepository<CandidateApplication, Long> {
-    Optional<CandidateApplication> findByUserId(Long userId);
+    java.util.List<CandidateApplication> findAllByUserId(Long userId);
     java.util.List<CandidateApplication> findByApplicationStatus(com._projects.registration.model.core.enums.ApplicationStatus status);
     long countByAssignedAgent(User agent);
+    java.util.Optional<CandidateApplication> findByUserIdAndSessionId(Long userId, Long sessionId);
 }

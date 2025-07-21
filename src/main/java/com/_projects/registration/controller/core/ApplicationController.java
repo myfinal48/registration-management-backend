@@ -92,22 +92,28 @@ public class ApplicationController {
     @GetMapping("/mine")
     @PreAuthorize("hasRole('CANDIDATE')")
     public ResponseEntity<?> getMyApplications(@AuthenticationPrincipal com._projects.registration.model.security.User user) {
-        var applications = service.getApplicationsByCandidate(user.getId());
-        return ResponseEntity.ok(applications);
+        if (user == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("User not authenticated");
+        }
+        try {
+            var applications = service.getApplicationsByCandidate(user.getId());
+            return ResponseEntity.ok(applications);
+        } catch (Exception e) {
+            e.printStackTrace(); // Log l'erreur pour debug
+            return ResponseEntity.ok(java.util.Collections.emptyList());
+        }
     }
 
-    @PostMapping("/create")
+    @GetMapping("/mine/session/{sessionId}")
     @PreAuthorize("hasRole('CANDIDATE')")
-    public ResponseEntity<?> createApplication(@AuthenticationPrincipal com._projects.registration.model.security.User user) {
-        if (service.getApplicationsByCandidate(user.getId()).stream().anyMatch(app -> app.getApplicationStatus() != null && (app.getApplicationStatus().name().equals("IN_PROGRESS") || app.getApplicationStatus().name().equals("SUBMITTED")))) {
-            return ResponseEntity.status(HttpStatus.CONFLICT).body("User already has an application");
+    public ResponseEntity<?> getMyApplicationForSession(
+            @AuthenticationPrincipal com._projects.registration.model.security.User user,
+            @PathVariable Long sessionId) {
+        var application = service.getApplicationByUserAndSession(user.getId(), sessionId);
+        if (application == null) {
+            return ResponseEntity.notFound().build();
         }
-        var application = new com._projects.registration.model.core.CandidateApplication();
-        application.setUser(user);
-        application.setApplicationStatus(com._projects.registration.model.core.enums.ApplicationStatus.IN_PROGRESS);
-        application.setSubmissionDate(java.time.LocalDateTime.now());
-        var saved = service.save(application);
-        return ResponseEntity.ok(saved);
+        return ResponseEntity.ok(application);
     }
 
     @PostMapping("/submit")

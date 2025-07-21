@@ -39,8 +39,11 @@ public class AppealService {
 
     @Transactional
     public AppealResponseDTO submitAppeal(Long userId, String reason, Long stepId, java.util.List<Long> documentIds) {
-        CandidateApplication app = applicationRepo.findByUserId(userId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Application not found"));
+        java.util.List<CandidateApplication> apps = applicationRepo.findAllByUserId(userId);
+        if (apps.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Application not found");
+        }
+        CandidateApplication app = apps.get(0);
         boolean canAppeal = false;
         if (app.getApplicationStatus() == ApplicationStatus.REJECTED) {
             canAppeal = true;

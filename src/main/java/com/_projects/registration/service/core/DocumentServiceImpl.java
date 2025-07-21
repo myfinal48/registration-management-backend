@@ -51,11 +51,15 @@ public class DocumentServiceImpl implements DocumentService {
             default:
                 throw new IllegalArgumentException("Type de document non supporté");
         }
-        CandidateApplication app = appRepo.findByUserId(userId).orElseGet(() -> {
+        List<CandidateApplication> apps = appRepo.findAllByUserId(userId);
+        CandidateApplication app;
+        if (apps.isEmpty()) {
             CandidateApplication newApp = new CandidateApplication();
             newApp.setUser(userRepo.findById(userId).orElseThrow());
-            return appRepo.save(newApp);
-        });
+            app = appRepo.save(newApp);
+        } else {
+            app = apps.get(0);
+        }
         // Correction : recherche du document existant par application et type
         UploadedDocument existing = docRepo.findByApplicationId(app.getId()).stream()
             .filter(d -> d.getType() == type)

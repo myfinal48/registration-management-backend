@@ -20,6 +20,7 @@ import com._projects.registration.model.audit.ActionType;
 import com._projects.registration.service.email.EmailService;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -47,8 +48,11 @@ public class PaymentServiceImpl implements PaymentService {
     public String createPaymentSession(Long userId, Long customAmount) {
         Stripe.apiKey = stripeApiKey;
         
-        CandidateApplication app = applicationRepo.findByUserId(userId)
-            .orElseThrow(() -> new ApiException("Application not found", HttpStatus.NOT_FOUND, null));
+        List<CandidateApplication> apps = applicationRepo.findAllByUserId(userId);
+        if (apps.isEmpty()) {
+            throw new ApiException("Application not found", HttpStatus.NOT_FOUND, null);
+        }
+        CandidateApplication app = apps.get(0);
         
         // Check if payment already exists
         Payment existingPayment = paymentRepo.findByApplicationUserId(userId).orElse(null);
