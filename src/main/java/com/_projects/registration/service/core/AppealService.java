@@ -1,8 +1,8 @@
 package com._projects.registration.service.core;
 
-import com._projects.registration.model.core.Application;
+import com._projects.registration.model.core.CandidateApplication;
 import com._projects.registration.model.core.enums.ApplicationStatus;
-import com._projects.registration.repository.core.ApplicationRepository;
+import com._projects.registration.repository.core.CandidateApplicationRepository;
 import com._projects.registration.repository.core.AppealRepository;
 import com._projects.registration.repository.core.UploadedDocumentRepository;
 import com._projects.registration.model.core.Appeal;
@@ -22,7 +22,7 @@ import com._projects.registration.service.email.EmailService;
 @Service
 @RequiredArgsConstructor
 public class AppealService {
-    private final ApplicationRepository applicationRepo;
+    private final CandidateApplicationRepository applicationRepo;
     private final AppealRepository appealRepo;
     private final UploadedDocumentRepository documentRepo;
     private final EmailService emailService;
@@ -39,11 +39,11 @@ public class AppealService {
 
     @Transactional
     public AppealResponseDTO submitAppeal(Long userId, String reason, Long stepId, java.util.List<Long> documentIds) {
-        java.util.List<Application> apps = applicationRepo.findAllByUserId(userId);
+        java.util.List<CandidateApplication> apps = applicationRepo.findAllByUserId(userId);
         if (apps.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Application not found");
         }
-        Application app = apps.get(0);
+        CandidateApplication app = apps.get(0);
         boolean canAppeal = false;
         if (app.getApplicationStatus() == ApplicationStatus.REJECTED) {
             canAppeal = true;
@@ -102,7 +102,7 @@ public class AppealService {
 
     @Transactional
     public AppealResponseDTO respondToAppeal(Long applicationId, String response, boolean approved) {
-        Application app = applicationRepo.findById(applicationId)
+        CandidateApplication app = applicationRepo.findById(applicationId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Application not found"));
         Appeal appeal = app.getAppeals().stream().filter(a -> !a.isResolved()).findFirst()
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "No pending appeal to respond to"));
@@ -111,7 +111,7 @@ public class AppealService {
         appeal.setResolved(true);
         appeal.setApproved(approved);
         if (approved) {
-            app.setApplicationStatus(ApplicationStatus.APPROVED);
+            app.setApplicationStatus(ApplicationStatus.ACCEPTED);
         } else {
             app.setApplicationStatus(ApplicationStatus.REJECTED);
         }
@@ -151,13 +151,6 @@ public class AppealService {
         dto.setResponseDate(appeal.getResponseDate());
         dto.setResolved(appeal.isResolved());
         dto.setApproved(appeal.isApproved());
-        
-        // Ajouter les IDs des documents liés
-        if (appeal.getDocuments() != null && !appeal.getDocuments().isEmpty()) {
-            dto.setDocumentIds(appeal.getDocuments().stream()
-                .map(doc -> doc.getId())
-                .toList());
-        }
         return dto;
     }
 
