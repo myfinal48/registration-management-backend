@@ -1,11 +1,9 @@
 package com._projects.registration.controller.core;
 
 import com._projects.registration.model.core.UploadedDocument;
-import com._projects.registration.dto.core.UploadedDocumentDTO;
 import com._projects.registration.model.core.enums.DocumentStatus;
 import com._projects.registration.model.core.enums.DocumentType;
 import com._projects.registration.service.core.DocumentService;
-import com._projects.registration.service.core.DocumentServiceImpl;
 import com._projects.registration.service.core.storage.FileStorageService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpHeaders;
@@ -42,55 +40,50 @@ public class DocumentController {
     private final AuditLogService auditLogService;
     private final ApplicationRepository applicationRepository;
 
-    @Operation(
-        summary = "Upload a document", 
-        description = "Upload a file for a given document type. Le document aura automatiquement le statut PENDING en attente de validation par un agent ou administrateur."
-    )
+    @Operation(summary = "Upload a document", description = "Upload a file for a given document type.")
     @PostMapping(value = "/upload", consumes = "multipart/form-data")
-    public ResponseEntity<UploadedDocumentDTO> upload(
+    public ResponseEntity<UploadedDocument> upload(
             @Parameter(description = "File to upload", required = true)
             @RequestParam("file") MultipartFile file,
-            @Parameter(description = "Document type. Possible values: CNI_RECTO, CNI_VERSO, BIRTH_CERTIFICATE, DIPLOME_BAC, DIPLOME_SUP, PHOTO_IDENTITE. You must use one of these exact values.", required = true, example = "CNI_RECTO")
+            @Parameter(description = "Document type. Possible values: CNI_RECTO, CNI_VERSO, ACTE_NAISSANCE, DIPLOME_BAC, DIPLOME_SUP, PHOTO_IDENTITE. You must use one of these exact values.", required = true, example = "CNI_RECTO")
             @RequestParam("type") DocumentType type,
             @AuthenticationPrincipal User user) {
         Long userId = user.getId();
-        UploadedDocument document = documentService.upload(file, type, userId);
-        return ResponseEntity.ok(convertToDTO(document));
+        return ResponseEntity.ok(documentService.upload(file, type, userId));
+    }
+
+    /**
+     * @deprecated Utiliser un endpoint par applicationId pour la récupération des documents d'une candidature précise.
+     */
+    @GetMapping("/user")
+    @Deprecated
+    public ResponseEntity<List<UploadedDocument>> getUserDocuments(@AuthenticationPrincipal User user) {
+        Long userId = user.getId();
+        return ResponseEntity.ok(documentService.getDocumentsByUser(userId));
     }
 
     // (Optionnel) Endpoint moderne par applicationId
     @GetMapping("/application/{applicationId}")
-    @Operation(
-        summary = "Get documents by application ID",
-        description = "Récupère tous les documents associés à une candidature spécifique avec leur statut actuel (PENDING, VALIDATED, REJECTED)."
-    )
-    public ResponseEntity<List<UploadedDocumentDTO>> getDocumentsByApplication(@PathVariable Long applicationId) {
+    public ResponseEntity<List<UploadedDocument>> getDocumentsByApplication(@PathVariable Long applicationId) {
         var application = applicationRepository.findById(applicationId);
         if (application.isEmpty()) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body(null);
         }
-        List<UploadedDocument> documents = documentService.getDocumentsByApplicationId(applicationId);
-        List<UploadedDocumentDTO> dtos = documents.stream()
-            .map(this::convertToDTO)
-            .toList();
-        return ResponseEntity.ok(dtos);
+        return ResponseEntity.ok(documentService.getDocumentsByApplicationId(applicationId));
     }
 
     @PatchMapping("/{id}/valider")
-    @Operation(
-        summary = "Validate or reject a document",
-        description = "Permet à un agent ou administrateur de valider (VALIDATED) ou rejeter (REJECTED) un document en attente (PENDING). Un commentaire est obligatoire en cas de rejet."
-    )
-    public ResponseEntity<UploadedDocumentDTO> validate(
+    public ResponseEntity<UploadedDocument> validate(
             @PathVariable Long id,
             @RequestParam DocumentStatus status,
+
             @RequestParam(required = false) String comment,
             @AuthenticationPrincipal User user) {
         if (status == DocumentStatus.REJECTED && (comment == null || comment.isBlank())) {
             return ResponseEntity.badRequest().body(null);
         }
-        UploadedDocument document = documentService.validate(id, status, comment, user);
-        return ResponseEntity.ok(convertToDTO(document));
+        return ResponseEntity.ok(documentService.validate(id, status, comment, user));
+
     }
 
     @GetMapping("/{id}/download")
@@ -153,10 +146,6 @@ public class DocumentController {
     }
 
     @DeleteMapping("/{id}")
-    @Operation(
-        summary = "Delete a document",
-        description = "Supprime un document. Seuls les documents avec le statut PENDING ou REJECTED peuvent être supprimés. Les documents VALIDATED ne peuvent pas être supprimés."
-    )
     public ResponseEntity<?> deleteDocument(@PathVariable Long id, @AuthenticationPrincipal User user) {
         UploadedDocument doc = documentService.getById(id);
         if (doc.getStatus() == com._projects.registration.model.core.enums.DocumentStatus.PENDING ||
@@ -166,35 +155,5 @@ public class DocumentController {
         } else {
             return ResponseEntity.status(403).body("Le document validé ne peut pas être supprimé.");
         }
-    }
-
-    /**
-     * Converts an UploadedDocument entity to an UploadedDocumentDTO
-     * @param document The UploadedDocument entity to convert
-     * @return The converted UploadedDocumentDTO
-     */
-    private UploadedDocumentDTO convertToDTO(UploadedDocument document) {
-        if (document == null) {
-            return null;
-        }
-        
-        UploadedDocumentDTO dto = new UploadedDocumentDTO();
-        dto.setId(document.getId());
-        dto.setType(document.getType());
-        dto.setFileName(document.getFileName());
-        dto.setMimeType(document.getMimeType());
-        dto.setSize(document.getSize());
-        dto.setUploadedAt(document.getUploadedAt());
-        dto.setStatus(document.getStatus());
-        dto.setLabel(document.getLabel());
-        dto.setValid(document.getValid());
-        dto.setValidatedAt(document.getValidatedAt());
-        dto.setValidationComment(document.getValidationComment());
-        
-        if (document.getApplication() != null) {
-            dto.setApplicationId(document.getApplication().getId());
-        }
-        
-        return dto;
     }
 }
