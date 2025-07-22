@@ -4,7 +4,7 @@ import com._projects.registration.model.core.CandidateApplication;
 import com._projects.registration.model.core.UploadedDocument;
 import com._projects.registration.model.core.enums.DocumentStatus;
 import com._projects.registration.model.core.enums.DocumentType;
-import com._projects.registration.repository.core.CandidateApplicationRepository;
+import com._projects.registration.repository.core.ApplicationRepository;
 import com._projects.registration.repository.core.UploadedDocumentRepository;
 import com._projects.registration.service.core.storage.FileStorageService;
 import com._projects.registration.service.audit.AuditLogService;
@@ -22,7 +22,7 @@ import java.util.List;
 public class DocumentServiceImpl implements DocumentService {
 
     private final UploadedDocumentRepository docRepo;
-    private final CandidateApplicationRepository appRepo;
+    private final ApplicationRepository appRepo;
     private final FileStorageService fileStorageService;
     private final com._projects.registration.repository.security.UserRepository userRepo;
     private final AuditLogService auditLogService;

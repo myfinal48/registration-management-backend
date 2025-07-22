@@ -4,7 +4,7 @@ import com._projects.registration.model.core.CandidateApplication;
 import com._projects.registration.model.core.StepRegistration;
 import com._projects.registration.model.core.enums.DocumentStatus;
 import com._projects.registration.model.core.enums.StepStatus;
-import com._projects.registration.repository.core.CandidateApplicationRepository;
+import com._projects.registration.repository.core.ApplicationRepository;
 import com._projects.registration.repository.core.StepRegistrationRepository;
 import com._projects.registration.repository.core.UploadedDocumentRepository;
 import lombok.RequiredArgsConstructor;
@@ -20,7 +20,7 @@ import java.util.List;
 public class StepValidationService {
     
     private final StepRegistrationRepository stepRepo;
-    private final CandidateApplicationRepository applicationRepo;
+    private final ApplicationRepository applicationRepo;
     private final UploadedDocumentRepository documentRepo;
     private final PaymentService paymentService;
 

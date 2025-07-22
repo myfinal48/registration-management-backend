@@ -10,8 +10,4 @@ public class CreateApplicationRequestDTO {
 
     @NotNull(message = "User ID is required")
     private Long userId;
-
-    private Long majorId; // optionnel
-    private java.util.List<Long> stepIds; // optionnel
-    // Additional fields can be added here if needed for application creation
 } 

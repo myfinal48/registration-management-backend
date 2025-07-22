@@ -2,7 +2,7 @@ package com._projects.registration.service.core;
 
 import com._projects.registration.model.core.CandidateApplication;
 import com._projects.registration.model.core.Payment;
-import com._projects.registration.repository.core.CandidateApplicationRepository;
+import com._projects.registration.repository.core.ApplicationRepository;
 import com._projects.registration.repository.core.PaymentRepository;
 import com._projects.registration.exceptions.ApiException;
 import com._projects.registration.dto.core.PaymentDTO;
@@ -27,7 +27,7 @@ import java.util.List;
 @Slf4j
 public class PaymentServiceImpl implements PaymentService {
     private final PaymentRepository paymentRepo;
-    private final CandidateApplicationRepository applicationRepo;
+    private final ApplicationRepository applicationRepo;
     private final AuditLogService auditLogService;
     private final EmailService emailService;
     

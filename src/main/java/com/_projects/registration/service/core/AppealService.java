@@ -2,7 +2,7 @@ package com._projects.registration.service.core;
 
 import com._projects.registration.model.core.CandidateApplication;
 import com._projects.registration.model.core.enums.ApplicationStatus;
-import com._projects.registration.repository.core.CandidateApplicationRepository;
+import com._projects.registration.repository.core.ApplicationRepository;
 import com._projects.registration.repository.core.AppealRepository;
 import com._projects.registration.repository.core.UploadedDocumentRepository;
 import com._projects.registration.model.core.Appeal;
@@ -22,7 +22,7 @@ import com._projects.registration.service.email.EmailService;
 @Service
 @RequiredArgsConstructor
 public class AppealService {
-    private final CandidateApplicationRepository applicationRepo;
+    private final ApplicationRepository applicationRepo;
     private final AppealRepository appealRepo;
     private final UploadedDocumentRepository documentRepo;
     private final EmailService emailService;
@@ -111,7 +111,7 @@ public class AppealService {
         appeal.setResolved(true);
         appeal.setApproved(approved);
         if (approved) {
-            app.setApplicationStatus(ApplicationStatus.ACCEPTED);
+            app.setApplicationStatus(ApplicationStatus.APPROVED);
         } else {
             app.setApplicationStatus(ApplicationStatus.REJECTED);
         }

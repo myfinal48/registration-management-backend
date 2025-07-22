@@ -8,10 +8,12 @@ import java.util.List;
 public class CandidateApplicationResponseDTO {
     private Long id;
     private Long userId;
-    private String userEmail;
+    private Long assignedAgentId;
+    private Long sessionId;
     private String applicationStatus;
     private LocalDateTime submissionDate;
-    private MajorDTO primaryMajor;
-    private MajorDTO secondaryMajor;
-    private List<StepStatusDTO> steps;
+    private Long primaryMajorId;
+    private Long secondaryMajorId;
+    private List<Long> stepIds;
+    private List<Long> appealIds;
 } 
