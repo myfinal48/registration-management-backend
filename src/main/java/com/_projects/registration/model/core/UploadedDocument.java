@@ -32,7 +32,7 @@ public class UploadedDocument {
     private DocumentStatus status = DocumentStatus.PENDING;
 
     @ManyToOne(optional = false)
-    private CandidateApplication application;
+    private Application application;
 
     private String label; // For higher diplomas (e.g. Master, Bachelor, etc.)
 

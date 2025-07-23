@@ -1,29 +1,29 @@
 package com._projects.registration.mapper.core;
 
-import com._projects.registration.dto.core.CandidateApplicationResponseDTO;
-import com._projects.registration.model.core.CandidateApplication;
+import com._projects.registration.dto.core.ApplicationResponseDTO;
+import com._projects.registration.model.core.Application;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
 import java.util.stream.Collectors;
 
 /**
- * Mapper pour les entités CandidateApplication
+ * Mapper pour les entités Application
  */
 @Component
 public class ApplicationMapper {
 
     /**
-     * Convertit une entité CandidateApplication en DTO de réponse
+     * Convertit une entité Application en DTO de réponse
      * @param application L'entité à convertir
      * @return Le DTO de réponse
      */
-    public CandidateApplicationResponseDTO toResponseDTO(CandidateApplication application) {
+    public ApplicationResponseDTO toResponseDTO(Application application) {
         if (application == null) {
             return null;
         }
 
-        CandidateApplicationResponseDTO dto = new CandidateApplicationResponseDTO();
+        ApplicationResponseDTO dto = new ApplicationResponseDTO();
         dto.setId(application.getId());
         dto.setUserId(application.getUser() != null ? application.getUser().getId() : null);
         dto.setAssignedAgentId(application.getAssignedAgent() != null ? application.getAssignedAgent().getId() : null);
@@ -48,11 +48,11 @@ public class ApplicationMapper {
     }
 
     /**
-     * Convertit une liste d'entités CandidateApplication en liste de DTOs
+     * Convertit une liste d'entités Application en liste de DTOs
      * @param applications La liste d'entités à convertir
      * @return La liste de DTOs
      */
-    public List<CandidateApplicationResponseDTO> toResponseDTOList(List<CandidateApplication> applications) {
+    public List<ApplicationResponseDTO> toResponseDTOList(List<Application> applications) {
         if (applications == null) {
             return null;
         }

@@ -1,6 +1,6 @@
 package com._projects.registration.service.core;
 
-import com._projects.registration.model.core.CandidateApplication;
+import com._projects.registration.model.core.Application;
 import com._projects.registration.model.core.StepRegistration;
 import com._projects.registration.model.core.enums.DocumentStatus;
 import com._projects.registration.model.core.enums.StepStatus;
@@ -28,8 +28,8 @@ public class StepValidationService {
      * Automatically validate step 5 if all conditions are met
      */
     public void autoValidateStep5(Long userId) {
-        java.util.List<CandidateApplication> apps = applicationRepo.findAllByUserId(userId);
-        CandidateApplication application = apps.isEmpty() ? null : apps.get(0);
+        java.util.List<Application> apps = applicationRepo.findAllByUserId(userId);
+        Application application = apps.isEmpty() ? null : apps.get(0);
         
         if (application == null) {
             log.warn("No application found for user {}", userId);
@@ -72,8 +72,8 @@ public class StepValidationService {
      * Check if all steps are ready for submission
      */
     public boolean isReadyForSubmission(Long userId) {
-        java.util.List<CandidateApplication> apps = applicationRepo.findAllByUserId(userId);
-        CandidateApplication application = apps.isEmpty() ? null : apps.get(0);
+        java.util.List<Application> apps = applicationRepo.findAllByUserId(userId);
+        Application application = apps.isEmpty() ? null : apps.get(0);
         
         if (application == null) {
             return false;

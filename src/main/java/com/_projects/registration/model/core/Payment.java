@@ -18,7 +18,7 @@ public class Payment {
     
     @OneToOne
     @JsonBackReference
-    private CandidateApplication application;
+    private Application application;
     
     private String stripeSessionId;
     private String stripePaymentIntentId;

@@ -1,6 +1,6 @@
 package com._projects.registration.service.core;
 
-import com._projects.registration.model.core.CandidateApplication;
+import com._projects.registration.model.core.Application;
 import com._projects.registration.model.core.Payment;
 import com._projects.registration.repository.core.ApplicationRepository;
 import com._projects.registration.repository.core.PaymentRepository;
@@ -48,11 +48,11 @@ public class PaymentServiceImpl implements PaymentService {
     public String createPaymentSession(Long userId, Long customAmount) {
         Stripe.apiKey = stripeApiKey;
         
-        List<CandidateApplication> apps = applicationRepo.findAllByUserId(userId);
+        List<Application> apps = applicationRepo.findAllByUserId(userId);
         if (apps.isEmpty()) {
             throw new ApiException("Application not found", HttpStatus.NOT_FOUND, null);
         }
-        CandidateApplication app = apps.get(0);
+        Application app = apps.get(0);
         
         // Check if payment already exists
         Payment existingPayment = paymentRepo.findByApplicationUserId(userId).orElse(null);
@@ -111,7 +111,7 @@ public class PaymentServiceImpl implements PaymentService {
         log.info("Payment completed for session: {}", sessionId);
         // Audit log
         try {
-            CandidateApplication app = payment.getApplication();
+            Application app = payment.getApplication();
             Long userId = app != null && app.getUser() != null ? app.getUser().getId() : null;
             String userRole = app != null && app.getUser() != null && app.getUser().getRole() != null ? app.getUser().getRole().name() : null;
             AuditLogRequestDTO logDto = new AuditLogRequestDTO();
@@ -127,7 +127,7 @@ public class PaymentServiceImpl implements PaymentService {
             System.err.println("Erreur lors du logging d'audit (paiement): " + e.getMessage());
         }
         // Envoi d'un email de confirmation à l'étudiant (candidat)
-        CandidateApplication app = payment.getApplication();
+        Application app = payment.getApplication();
         if (app != null && app.getUser() != null && app.getUser().getEmail() != null) {
             String subject = "Confirmation de paiement pour " + payment.getApplication().getUser().getFirstName() + " " + payment.getApplication().getUser().getLastName();
             String body = "Votre paiement a été reçu avec succès. Merci pour votre inscription." + payment.getApplication().getApplicationStatus();

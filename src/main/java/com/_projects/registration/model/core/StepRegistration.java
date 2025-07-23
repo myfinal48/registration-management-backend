@@ -32,9 +32,9 @@ public class StepRegistration {
 
     @ManyToOne
     @JsonBackReference
-    private CandidateApplication application;
+    private Application application;
 
-    public StepRegistration(int stepNumber, CandidateApplication application) {
+    public StepRegistration(int stepNumber, Application application) {
         this.stepNumber = stepNumber;
         this.application = application;
         this.status = StepStatus.IN_PROGRESS;

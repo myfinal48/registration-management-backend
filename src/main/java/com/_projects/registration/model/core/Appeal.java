@@ -19,7 +19,7 @@ public class Appeal {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "application_id")
     @JsonBackReference
-    private CandidateApplication application;
+    private Application application;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "step_id")

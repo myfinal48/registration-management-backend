@@ -11,15 +11,12 @@ import lombok.AllArgsConstructor;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
-import com._projects.registration.model.core.Appeal;
-import com._projects.registration.model.core.Major;
-import com._projects.registration.model.core.Session;
 
 @Entity
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
-public class CandidateApplication {
+public class Application {
     @Id
     @GeneratedValue
     private Long id;

@@ -1,6 +1,6 @@
 package com._projects.registration.service.core;
 
-import com._projects.registration.model.core.CandidateApplication;
+import com._projects.registration.model.core.Application;
 import com._projects.registration.model.core.UploadedDocument;
 import com._projects.registration.model.core.enums.DocumentStatus;
 import com._projects.registration.model.core.enums.DocumentType;
@@ -51,10 +51,10 @@ public class DocumentServiceImpl implements DocumentService {
             default:
                 throw new IllegalArgumentException("Type de document non supporté");
         }
-        List<CandidateApplication> apps = appRepo.findAllByUserId(userId);
-        CandidateApplication app;
+        List<Application> apps = appRepo.findAllByUserId(userId);
+        Application app;
         if (apps.isEmpty()) {
-            CandidateApplication newApp = new CandidateApplication();
+            Application newApp = new Application();
             newApp.setUser(userRepo.findById(userId).orElseThrow());
             app = appRepo.save(newApp);
         } else {
