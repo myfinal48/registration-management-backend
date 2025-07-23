@@ -1,9 +1,9 @@
 package com._projects.registration.service.core;
 
-import com._projects.registration.dto.core.CandidateApplicationResponseDTO;
+import com._projects.registration.dto.core.ApplicationResponseDTO;
 import com._projects.registration.exceptions.ApiException;
 import com._projects.registration.mapper.core.ApplicationMapper;
-import com._projects.registration.model.core.CandidateApplication;
+import com._projects.registration.model.core.Application;
 import com._projects.registration.model.core.Session;
 import com._projects.registration.model.core.StepRegistration;
 import com._projects.registration.model.core.UploadedDocument;
@@ -53,7 +53,7 @@ public class ApplicationServiceImpl implements ApplicationService {
     /**
      * Vérifie si une candidature est prête pour la soumission (logique interne)
      */
-    private boolean isReadyForSubmissionInternal(CandidateApplication application) {
+    private boolean isReadyForSubmissionInternal(Application application) {
         if (application == null) {
             return false;
         }
@@ -78,12 +78,12 @@ public class ApplicationServiceImpl implements ApplicationService {
     public void revertToInProgress(Long userId) {
         log.info("Remise au statut IN_PROGRESS pour l'utilisateur {}", userId);
         
-        List<CandidateApplication> applications = applicationRepository.findAllByUserId(userId);
+        List<Application> applications = applicationRepository.findAllByUserId(userId);
         if (applications.isEmpty()) {
             throw new ApiException("Aucune candidature trouvée pour cet utilisateur", HttpStatus.NOT_FOUND, null);
         }
 
-        CandidateApplication application = applications.get(0);
+        Application application = applications.get(0);
         application.setApplicationStatus(ApplicationStatus.IN_PROGRESS);
         applicationRepository.save(application);
         
@@ -94,12 +94,12 @@ public class ApplicationServiceImpl implements ApplicationService {
     public void resetAllStepsToInProgress(Long userId) {
         log.info("Réinitialisation de toutes les étapes pour l'utilisateur {}", userId);
         
-        List<CandidateApplication> applications = applicationRepository.findAllByUserId(userId);
+        List<Application> applications = applicationRepository.findAllByUserId(userId);
         if (applications.isEmpty()) {
             throw new ApiException("Aucune candidature trouvée pour cet utilisateur", HttpStatus.NOT_FOUND, null);
         }
 
-        CandidateApplication application = applications.get(0);
+        Application application = applications.get(0);
 
         // Remise du statut de candidature à IN_PROGRESS
         application.setApplicationStatus(ApplicationStatus.IN_PROGRESS);
@@ -118,21 +118,21 @@ public class ApplicationServiceImpl implements ApplicationService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<CandidateApplicationResponseDTO> getAllByStatus(ApplicationStatus status) {
-        List<CandidateApplication> applications = applicationRepository.findByApplicationStatus(status);
+    public List<ApplicationResponseDTO> getAllByStatus(ApplicationStatus status) {
+        List<Application> applications = applicationRepository.findByApplicationStatus(status);
         return applicationMapper.toResponseDTOList(applications);
     }
 
     @Override
     @Transactional(readOnly = true)
-    public List<CandidateApplicationResponseDTO> getAll() {
-        List<CandidateApplication> applications = applicationRepository.findAll();
+    public List<ApplicationResponseDTO> getAll() {
+        List<Application> applications = applicationRepository.findAll();
         return applicationMapper.toResponseDTOList(applications);
     }
 
     @Override
     @Transactional(readOnly = true)
-    public CandidateApplicationResponseDTO getById(Long id) {
+    public ApplicationResponseDTO getById(Long id) {
         return applicationRepository.findById(id)
                 .map(applicationMapper::toResponseDTO)
                 .orElse(null);
@@ -140,18 +140,18 @@ public class ApplicationServiceImpl implements ApplicationService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<CandidateApplicationResponseDTO> getApplicationsByCandidate(Long userId) {
-        List<CandidateApplication> applications = applicationRepository.findAllByUserId(userId);
+    public List<ApplicationResponseDTO> getApplicationsByCandidate(Long userId) {
+        List<Application> applications = applicationRepository.findAllByUserId(userId);
         return applicationMapper.toResponseDTOList(applications);
     }
 
     @Override
     @Transactional(readOnly = true)
-    public List<CandidateApplicationResponseDTO> getApplicationsByAgent(Long agentId) {
+    public List<ApplicationResponseDTO> getApplicationsByAgent(Long agentId) {
         User agent = userRepository.findById(agentId)
                 .orElseThrow(() -> new ApiException("Agent non trouvé", HttpStatus.NOT_FOUND, null));
         
-        List<CandidateApplication> applications = applicationRepository.findByAssignedAgent(agent);
+        List<Application> applications = applicationRepository.findByAssignedAgent(agent);
         return applicationMapper.toResponseDTOList(applications);
     }
 
@@ -159,7 +159,7 @@ public class ApplicationServiceImpl implements ApplicationService {
     public void assignAgentToApplication(Long applicationId, Long agentId) {
         log.info("Assignation de l'agent {} à la candidature {}", agentId, applicationId);
         
-        CandidateApplication application = applicationRepository.findById(applicationId)
+        Application application = applicationRepository.findById(applicationId)
                 .orElseThrow(() -> new ApiException("Candidature non trouvée", HttpStatus.NOT_FOUND, null));
 
         User agent = userRepository.findById(agentId)
@@ -179,7 +179,7 @@ public class ApplicationServiceImpl implements ApplicationService {
     public void reassignAgentToApplication(Long applicationId, Long newAgentId) {
         log.info("Réassignation de l'agent {} à la candidature {}", newAgentId, applicationId);
         
-        CandidateApplication application = applicationRepository.findById(applicationId)
+        Application application = applicationRepository.findById(applicationId)
                 .orElseThrow(() -> new ApiException("Candidature non trouvée", HttpStatus.NOT_FOUND, null));
 
         User newAgent = userRepository.findById(newAgentId)
@@ -196,7 +196,7 @@ public class ApplicationServiceImpl implements ApplicationService {
     }
 
     @Override
-    public CandidateApplicationResponseDTO createApplication(Long userId, Long sessionId) {
+    public ApplicationResponseDTO createApplication(Long userId, Long sessionId) {
         log.info("Création et soumission d'une nouvelle candidature pour l'utilisateur {} et la session {}", userId, sessionId);
         
         User user = userRepository.findById(userId)
@@ -210,13 +210,13 @@ public class ApplicationServiceImpl implements ApplicationService {
             throw new ApiException("L'utilisateur a déjà une candidature", HttpStatus.CONFLICT, null);
         }
 
-        CandidateApplication application = new CandidateApplication();
+        Application application = new Application();
         application.setUser(user);
         application.setApplicationStatus(ApplicationStatus.IN_PROGRESS);
         application.setSession(session);
         application.setSubmissionDate(LocalDateTime.now());
 
-        CandidateApplication savedApplication = applicationRepository.save(application);
+        Application savedApplication = applicationRepository.save(application);
 
         log.info("Candidature créée et soumise avec succès pour l'utilisateur {}", userId);
         return applicationMapper.toResponseDTO(savedApplication);
@@ -226,7 +226,7 @@ public class ApplicationServiceImpl implements ApplicationService {
     public void submitApplication(Long applicationId) {
         log.info("Tentative de soumission de candidature {}", applicationId);
 
-        CandidateApplication application = applicationRepository.findById(applicationId)
+        Application application = applicationRepository.findById(applicationId)
                 .orElseThrow(() -> new ApiException("Aucune candidature trouvée", HttpStatus.NOT_FOUND, null));
 
         if (application.getApplicationStatus() == ApplicationStatus.SUBMITTED) {
@@ -260,13 +260,13 @@ public class ApplicationServiceImpl implements ApplicationService {
     }
 
     @Override
-    public CandidateApplication save(CandidateApplication application) {
+    public Application save(Application application) {
         return applicationRepository.save(application);
     }
 
     @Override
     @Transactional(readOnly = true)
-    public CandidateApplicationResponseDTO getApplicationByUserAndSession(Long userId, Long sessionId) {
+    public ApplicationResponseDTO getApplicationByUserAndSession(Long userId, Long sessionId) {
         return applicationRepository.findByUserIdAndSessionId(userId, sessionId)
                 .map(applicationMapper::toResponseDTO)
                 .orElse(null);
@@ -274,8 +274,8 @@ public class ApplicationServiceImpl implements ApplicationService {
 
     @Override
     @Transactional(readOnly = true)
-    public CandidateApplication getFirstApplicationEntityByUserId(Long userId) {
-        List<CandidateApplication> applications = applicationRepository.findAllByUserId(userId);
+    public Application getFirstApplicationEntityByUserId(Long userId) {
+        List<Application> applications = applicationRepository.findAllByUserId(userId);
         return applications.isEmpty() ? null : applications.get(0);
     }
 
@@ -295,7 +295,7 @@ public class ApplicationServiceImpl implements ApplicationService {
     public void validateApplication(Long applicationId, Long agentId) {
         log.info("Validation de la candidature {} par l'agent {}", applicationId, agentId);
         
-        CandidateApplication application = applicationRepository.findById(applicationId)
+        Application application = applicationRepository.findById(applicationId)
                 .orElseThrow(() -> new ApiException("Candidature non trouvée", HttpStatus.NOT_FOUND, null));
 
         User agent = userRepository.findById(agentId)
@@ -327,7 +327,7 @@ public class ApplicationServiceImpl implements ApplicationService {
     public void rejectApplication(Long applicationId, Long agentId, String reason) {
         log.info("Rejet de la candidature {} par l'agent {} pour la raison: {}", applicationId, agentId, reason);
         
-        CandidateApplication application = applicationRepository.findById(applicationId)
+        Application application = applicationRepository.findById(applicationId)
                 .orElseThrow(() -> new ApiException("Candidature non trouvée", HttpStatus.NOT_FOUND, null));
 
         User agent = userRepository.findById(agentId)
@@ -350,7 +350,7 @@ public class ApplicationServiceImpl implements ApplicationService {
     public void markAsPaid(Long applicationId) {
         log.info("Marquage de la candidature {} comme payée", applicationId);
         
-        CandidateApplication application = applicationRepository.findById(applicationId)
+        Application application = applicationRepository.findById(applicationId)
                 .orElseThrow(() -> new ApiException("Candidature non trouvée", HttpStatus.NOT_FOUND, null));
 
         if (application.getApplicationStatus() != ApplicationStatus.APPROVED) {
@@ -386,7 +386,7 @@ public class ApplicationServiceImpl implements ApplicationService {
     /**
      * Envoie une notification à l'agent assigné
      */
-    private void sendNotificationToAgent(CandidateApplication application) {
+    private void sendNotificationToAgent(Application application) {
         if (application.getAssignedAgent() != null && application.getAssignedAgent().getEmail() != null) {
             String subject = "Nouvelle candidature soumise";
             String body = String.format(
@@ -407,7 +407,7 @@ public class ApplicationServiceImpl implements ApplicationService {
     /**
      * Envoie une notification de validation au candidat
      */
-    private void sendValidationNotificationToCandidate(CandidateApplication application) {
+    private void sendValidationNotificationToCandidate(Application application) {
         if (application.getUser() != null && application.getUser().getEmail() != null) {
             String subject = "Candidature approuvée";
             String body = String.format(
@@ -428,7 +428,7 @@ public class ApplicationServiceImpl implements ApplicationService {
     /**
      * Envoie une notification de rejet au candidat
      */
-    private void sendRejectionNotificationToCandidate(CandidateApplication application, String reason) {
+    private void sendRejectionNotificationToCandidate(Application application, String reason) {
         if (application.getUser() != null && application.getUser().getEmail() != null) {
             String subject = "Candidature rejetée";
             String body = String.format(

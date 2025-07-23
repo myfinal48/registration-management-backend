@@ -2,9 +2,9 @@ package com._projects.registration.dto.core;
 
 import com._projects.registration.model.core.enums.DocumentStatus;
 import com._projects.registration.model.core.enums.DocumentType;
+import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-import lombok.AllArgsConstructor;
 
 import java.time.LocalDateTime;
 
@@ -19,9 +19,9 @@ public class UploadedDocumentDTO {
     private long size;
     private LocalDateTime uploadedAt;
     private DocumentStatus status;
+    private Long applicationId;
     private String label;
     private Boolean valid;
     private LocalDateTime validatedAt;
     private String validationComment;
-    private Long applicationId;
 }

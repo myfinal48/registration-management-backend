@@ -1,6 +1,6 @@
 package com._projects.registration.service.core;
 
-import com._projects.registration.model.core.CandidateApplication;
+import com._projects.registration.model.core.Application;
 import com._projects.registration.model.core.enums.ApplicationStatus;
 import com._projects.registration.repository.core.ApplicationRepository;
 import com._projects.registration.repository.core.AppealRepository;
@@ -39,11 +39,11 @@ public class AppealService {
 
     @Transactional
     public AppealResponseDTO submitAppeal(Long userId, String reason, Long stepId, java.util.List<Long> documentIds) {
-        java.util.List<CandidateApplication> apps = applicationRepo.findAllByUserId(userId);
+        java.util.List<Application> apps = applicationRepo.findAllByUserId(userId);
         if (apps.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Application not found");
         }
-        CandidateApplication app = apps.get(0);
+        Application app = apps.get(0);
         boolean canAppeal = false;
         if (app.getApplicationStatus() == ApplicationStatus.REJECTED) {
             canAppeal = true;
@@ -102,7 +102,7 @@ public class AppealService {
 
     @Transactional
     public AppealResponseDTO respondToAppeal(Long applicationId, String response, boolean approved) {
-        CandidateApplication app = applicationRepo.findById(applicationId)
+        Application app = applicationRepo.findById(applicationId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Application not found"));
         Appeal appeal = app.getAppeals().stream().filter(a -> !a.isResolved()).findFirst()
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "No pending appeal to respond to"));
@@ -151,6 +151,13 @@ public class AppealService {
         dto.setResponseDate(appeal.getResponseDate());
         dto.setResolved(appeal.isResolved());
         dto.setApproved(appeal.isApproved());
+        
+        // Ajouter les IDs des documents liés
+        if (appeal.getDocuments() != null && !appeal.getDocuments().isEmpty()) {
+            dto.setDocumentIds(appeal.getDocuments().stream()
+                .map(doc -> doc.getId())
+                .toList());
+        }
         return dto;
     }
 

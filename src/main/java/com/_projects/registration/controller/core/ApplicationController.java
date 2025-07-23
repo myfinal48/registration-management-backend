@@ -2,8 +2,8 @@ package com._projects.registration.controller.core;
 
 import com._projects.registration.exceptions.ApiException;
 import com._projects.registration.model.core.enums.ApplicationStatus;
-import com._projects.registration.dto.core.CreateApplicationRequestDTO;
-import com._projects.registration.dto.core.CandidateApplicationResponseDTO;
+import com._projects.registration.dto.core.ApplicationRequestDTO;
+import com._projects.registration.dto.core.ApplicationResponseDTO;
 import com._projects.registration.model.security.User;
 import com._projects.registration.service.core.ApplicationServiceImpl;
 import lombok.RequiredArgsConstructor;
@@ -14,7 +14,6 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import jakarta.validation.Valid;
 import io.swagger.v3.oas.annotations.Operation;
-import com._projects.registration.model.core.CandidateApplication;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.enums.ParameterIn;
 
@@ -82,7 +81,7 @@ public class ApplicationController {
         description = "Retourne une candidature par son ID. Accessible uniquement aux administrateurs et agents."
     )
     public ResponseEntity<?> getById(@PathVariable Long id) {
-        CandidateApplicationResponseDTO dto = service.getById(id);
+        ApplicationResponseDTO dto = service.getById(id);
         if (dto == null) {
             return ResponseEntity.notFound().build();
         }
@@ -110,8 +109,8 @@ public class ApplicationController {
     )
     public ResponseEntity<?> createApplication(
             @AuthenticationPrincipal User user,
-            @Valid @RequestBody CreateApplicationRequestDTO request) {
-        CandidateApplicationResponseDTO application = service.createApplication(
+            @Valid @RequestBody ApplicationRequestDTO request) {
+        ApplicationResponseDTO application = service.createApplication(
             request.getUserId(),
             request.getSessionId()
         );
@@ -147,7 +146,7 @@ public class ApplicationController {
     public ResponseEntity<?> getMyApplicationForSession(
             @AuthenticationPrincipal User user,
             @PathVariable Long sessionId) {
-        CandidateApplicationResponseDTO application = service.getApplicationByUserAndSession(user.getId(), sessionId);
+        ApplicationResponseDTO application = service.getApplicationByUserAndSession(user.getId(), sessionId);
         if (application == null) {
             return ResponseEntity.notFound().build();
         }
@@ -219,7 +218,7 @@ public class ApplicationController {
     public ResponseEntity<?> deleteApplication(
             @PathVariable Long id,
             @AuthenticationPrincipal User user) {
-        CandidateApplicationResponseDTO application = service.getById(id);
+        ApplicationResponseDTO application = service.getById(id);
         if (application == null) {
             return ResponseEntity.notFound().build();
         }

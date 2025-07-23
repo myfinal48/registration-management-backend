@@ -1,7 +1,7 @@
 package com._projects.registration.service.core;
 
-import com._projects.registration.dto.core.CandidateApplicationResponseDTO;
-import com._projects.registration.model.core.CandidateApplication;
+import com._projects.registration.dto.core.ApplicationResponseDTO;
+import com._projects.registration.model.core.Application;
 import com._projects.registration.model.core.enums.ApplicationStatus;
 
 import java.util.List;
@@ -42,34 +42,34 @@ public interface ApplicationService {
      * @param status Le statut à filtrer
      * @return Liste des candidatures
      */
-    List<CandidateApplicationResponseDTO> getAllByStatus(ApplicationStatus status);
+    List<ApplicationResponseDTO> getAllByStatus(ApplicationStatus status);
 
     /**
      * Récupère toutes les candidatures
      * @return Liste de toutes les candidatures
      */
-    List<CandidateApplicationResponseDTO> getAll();
+    List<ApplicationResponseDTO> getAll();
 
     /**
      * Récupère une candidature par son ID
      * @param id ID de la candidature
      * @return La candidature ou null si non trouvée
      */
-    CandidateApplicationResponseDTO getById(Long id);
+    ApplicationResponseDTO getById(Long id);
 
     /**
      * Récupère les candidatures d'un candidat
      * @param userId ID de l'utilisateur candidat
      * @return Liste des candidatures du candidat
      */
-    List<CandidateApplicationResponseDTO> getApplicationsByCandidate(Long userId);
+    List<ApplicationResponseDTO> getApplicationsByCandidate(Long userId);
 
     /**
      * Récupère les candidatures assignées à un agent
      * @param agentId ID de l'agent
      * @return Liste des candidatures assignées
      */
-    List<CandidateApplicationResponseDTO> getApplicationsByAgent(Long agentId);
+    List<ApplicationResponseDTO> getApplicationsByAgent(Long agentId);
 
     /**
      * Assigne un agent à une candidature
@@ -91,7 +91,7 @@ public interface ApplicationService {
      * @param sessionId ID de la session
      * @return La candidature créée
      */
-    CandidateApplicationResponseDTO createApplication(Long userId, Long sessionId);
+    ApplicationResponseDTO createApplication(Long userId, Long sessionId);
 
 
     /**
@@ -99,7 +99,7 @@ public interface ApplicationService {
      * @param application La candidature à sauvegarder
      * @return La candidature sauvegardée
      */
-    CandidateApplication save(CandidateApplication application);
+    Application save(Application application);
 
     /**
      * Récupère une candidature par utilisateur et session
@@ -107,14 +107,14 @@ public interface ApplicationService {
      * @param sessionId ID de la session
      * @return La candidature ou null si non trouvée
      */
-    CandidateApplicationResponseDTO getApplicationByUserAndSession(Long userId, Long sessionId);
+    ApplicationResponseDTO getApplicationByUserAndSession(Long userId, Long sessionId);
 
     /**
      * Récupère la première candidature d'un utilisateur (entité)
      * @param userId ID de l'utilisateur
      * @return La première candidature ou null
      */
-    CandidateApplication getFirstApplicationEntityByUserId(Long userId);
+    Application getFirstApplicationEntityByUserId(Long userId);
 
     /**
      * Supprime une candidature par son ID
