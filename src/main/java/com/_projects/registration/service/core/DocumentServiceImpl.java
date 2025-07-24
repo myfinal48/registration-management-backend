@@ -38,7 +38,7 @@ public class DocumentServiceImpl implements DocumentService {
         }
         String filename = file.getOriginalFilename();
         switch (type) {
-            case DIPLOME_BAC, DIPLOME_SUP, ACTE_NAISSANCE:
+            case DIPLOME_BAC, DIPLOME_SUP, BIRTH_CERTIFICATE:
                 if (!contentType.equals("application/pdf") && (filename == null || !filename.toLowerCase().endsWith(".pdf"))) {
                     throw new IllegalArgumentException("Le fichier doit être un PDF");
                 }
@@ -72,15 +72,29 @@ public class DocumentServiceImpl implements DocumentService {
             }
         }
         String path = fileStorageService.saveFile(file, userId, type.name());
-        UploadedDocument doc = new UploadedDocument();
-        doc.setApplication(app);
-        doc.setType(type);
-        doc.setFileName(file.getOriginalFilename());
-        doc.setFilePath(path);
-        doc.setMimeType(file.getContentType());
-        doc.setSize(file.getSize());
-        doc.setStatus(DocumentStatus.PENDING);
-        return docRepo.save(doc);
+        // Utilisation du constructeur pour garantir le statut PENDING
+        UploadedDocument doc = new UploadedDocument(
+            type,
+            file.getOriginalFilename(),
+            path,
+            file.getContentType(),
+            file.getSize(),
+            app
+        );
+        
+        // Double vérification pour garantir le statut PENDING
+        if (doc.getStatus() != DocumentStatus.PENDING) {
+            doc.setStatus(DocumentStatus.PENDING);
+        }
+        
+        UploadedDocument savedDoc = docRepo.save(doc);
+        
+        // Log pour vérification
+        org.slf4j.LoggerFactory.getLogger(DocumentServiceImpl.class)
+            .info("Document uploadé avec succès - ID: {}, Type: {}, Statut: {}, Utilisateur: {}", 
+                savedDoc.getId(), savedDoc.getType(), savedDoc.getStatus(), userId);
+        
+        return savedDoc;
     }
 
     /**

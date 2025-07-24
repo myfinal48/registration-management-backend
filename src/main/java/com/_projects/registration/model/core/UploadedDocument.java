@@ -14,6 +14,19 @@ import java.time.LocalDateTime;
 @NoArgsConstructor
 @AllArgsConstructor
 public class UploadedDocument {
+    
+    public UploadedDocument(DocumentType type, String fileName, String filePath, 
+                           String mimeType, long size, Application application) {
+        this.type = type;
+        this.fileName = fileName;
+        this.filePath = filePath;
+        this.mimeType = mimeType;
+        this.size = size;
+        this.application = application;
+        this.uploadedAt = LocalDateTime.now();
+        this.status = DocumentStatus.PENDING; // Garantir le statut PENDING
+        this.valid = false;
+    }
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -29,6 +42,7 @@ public class UploadedDocument {
     private LocalDateTime uploadedAt = LocalDateTime.now();
 
     @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
     private DocumentStatus status = DocumentStatus.PENDING;
 
     @ManyToOne(optional = false)
