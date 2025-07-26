@@ -159,9 +159,12 @@ public class ApplicationController {
         summary = "Submit the candidate's application (CANDIDATE/ADMIN only)",
         description = "Permet à un candidat de soumettre sa candidature après vérification de la complétude. Accessible uniquement aux candidats."
     )
-    public ResponseEntity<?> submitApplication(@PathVariable Long id) {
+    public ResponseEntity<?> submitApplication(
+            @PathVariable Long id,
+            @RequestParam(required = false) Long primaryMajorId,
+            @RequestParam(required = false) Long secondaryMajorId) {
         try {
-            service.submitApplication(id);
+            service.submitApplication(id, primaryMajorId, secondaryMajorId);
             return ResponseEntity.ok("Application submitted successfully");
         } catch (ApiException e) {
             return ResponseEntity.status(e.getStatus()).body(e.getMessage());
@@ -207,6 +210,23 @@ public class ApplicationController {
             @RequestParam Long newAgentId) {
         service.reassignAgentToApplication(id, newAgentId);
         return ResponseEntity.ok("Agent reassigned successfully");
+    }
+
+    @GetMapping("/{id}/submission-status")
+    @PreAuthorize("hasAnyRole('ADMIN', 'CANDIDATE')")
+    @Operation(
+        summary = "Check submission readiness status (ADMIN or CANDIDATE)",
+        description = "Vérifie le statut de préparation pour la soumission d'une candidature avec diagnostic détaillé."
+    )
+    public ResponseEntity<?> checkSubmissionStatus(@PathVariable Long id) {
+        ApplicationResponseDTO application = service.getById(id);
+        if (application == null) {
+            return ResponseEntity.notFound().build();
+        }
+        
+        java.util.Map<String, Object> details = service.getSubmissionReadinessDetails(application.getUserId());
+        
+        return ResponseEntity.ok(details);
     }
 
     @DeleteMapping("/{id}")

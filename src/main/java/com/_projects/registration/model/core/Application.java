@@ -26,7 +26,7 @@ public class Application {
     private ApplicationStatus applicationStatus = ApplicationStatus.IN_PROGRESS;
     private LocalDateTime submissionDate;
     @OneToMany(mappedBy = "application", cascade = CascadeType.ALL)
-    @JsonManagedReference
+        @JsonManagedReference("application-steps")
     private List<StepRegistration> steps = new ArrayList<>();
     @ManyToOne
     @JoinColumn(name = "primary_major_id")
@@ -35,8 +35,12 @@ public class Application {
     @JoinColumn(name = "secondary_major_id")
     private Major secondaryMajor;
     @OneToMany(mappedBy = "application", cascade = CascadeType.ALL, orphanRemoval = true)
-    @JsonManagedReference
+    @JsonManagedReference("application-appeals")
     private List<Appeal> appeals = new ArrayList<>();
+
+    @OneToMany(mappedBy = "application", cascade = CascadeType.ALL, orphanRemoval = true)
+    @JsonManagedReference("application-documents")
+    private List<UploadedDocument> documents = new ArrayList<>();
     @ManyToOne
     @JoinColumn(name = "session_id")
     private Session session;

@@ -11,4 +11,5 @@ import java.util.Optional;
 public interface StepRegistrationRepository extends JpaRepository<StepRegistration, Long> {
     Optional<StepRegistration> findByApplicationAndStepNumber(Application application, int stepNumber);
     List<StepRegistration> findByApplicationId(Long applicationId);
+    List<StepRegistration> findByApplication(Application application);
 }

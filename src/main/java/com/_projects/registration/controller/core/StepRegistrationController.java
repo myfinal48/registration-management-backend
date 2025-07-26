@@ -17,6 +17,7 @@ import com._projects.registration.dto.core.StepRegistrationDTO;
 import jakarta.validation.Valid;
 import com._projects.registration.model.core.StepRegistration;
 import com._projects.registration.dto.core.ApplicationSubmissionResponseDTO;
+import com._projects.registration.dto.core.RejectionDTO;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -180,13 +181,42 @@ public class StepRegistrationController {
         return ResponseEntity.ok(validatedSteps);
     }
 
-    @PatchMapping("/4")
+    @PostMapping("/4")
     @Operation(
-        summary = "Complete step 4",
-        description = "Marque l'étape 4 comme complétée"
+        summary = "Submit step 4",
+        description = "Soumet l'étape 4 pour validation"
     )
-    public ResponseEntity<StepRegistrationDTO> completeStep4(@AuthenticationPrincipal User user) {
-        StepRegistration step = service.markStepAsValidated(user.getId(), 4);
+    public ResponseEntity<StepRegistrationDTO> submitStep4(@AuthenticationPrincipal User user) {
+        StepRegistration step = service.submitStep(user.getId(), 4);
+        return ResponseEntity.ok(convertToDTO(step));
+    }
+
+    @PostMapping("/{userId}/{stepNumber}/validate")
+    @PreAuthorize("hasAnyRole('AGENT', 'ADMIN')")
+    @Operation(
+        summary = "Validate a step for a user",
+        description = "Marque une étape comme validée pour un utilisateur donné. Accessible uniquement aux agents et administrateurs."
+    )
+    public ResponseEntity<StepRegistrationDTO> validateStep(
+            @PathVariable Long userId, 
+            @PathVariable int stepNumber, 
+            @AuthenticationPrincipal User agent) {
+        StepRegistration step = service.validateStep(userId, stepNumber, agent.getId());
+        return ResponseEntity.ok(convertToDTO(step));
+    }
+
+    @PostMapping("/{userId}/{stepNumber}/reject")
+    @PreAuthorize("hasAnyRole('AGENT', 'ADMIN')")
+    @Operation(
+        summary = "Reject a step for a user",
+        description = "Rejette une étape pour un utilisateur donné avec une raison. Accessible uniquement aux agents et administrateurs."
+    )
+    public ResponseEntity<StepRegistrationDTO> rejectStep(
+            @PathVariable Long userId, 
+            @PathVariable int stepNumber, 
+            @Valid @RequestBody RejectionDTO rejectionDTO, 
+            @AuthenticationPrincipal User agent) {
+        StepRegistration step = service.rejectStep(userId, stepNumber, rejectionDTO.getReason(), agent.getId());
         return ResponseEntity.ok(convertToDTO(step));
     }
 

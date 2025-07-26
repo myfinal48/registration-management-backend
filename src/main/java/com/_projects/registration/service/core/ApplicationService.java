@@ -14,16 +14,25 @@ public interface ApplicationService {
     /**
      * Soumet une candidature
      * @param userId ID de l'utilisateur
+     * @param primaryMajorId ID de la majeure principale
+     * @param secondaryMajorId ID de la majeure secondaire
      * @throws com._projects.registration.exceptions.ApiException si la candidature n'est pas prête ou déjà soumise
      */
-    void submitApplication(Long userId);
+    void submitApplication(Long userId, Long primaryMajorId, Long secondaryMajorId);
 
     /**
      * Vérifie si une candidature est prête pour la soumission
      * @param userId ID de l'utilisateur
      * @return true si la candidature est prête
      */
-    boolean isReadyForSubmission(Long userId);
+    boolean isReadyForSubmission(Application application);
+
+    /**
+     * Diagnostic détaillé de l'état de préparation pour la soumission
+     * @param userId ID de l'utilisateur
+     * @return Map contenant les détails de chaque condition
+     */
+    java.util.Map<String, Object> getSubmissionReadinessDetails(Long userId);
 
     /**
      * Remet une candidature au statut IN_PROGRESS (admin uniquement)

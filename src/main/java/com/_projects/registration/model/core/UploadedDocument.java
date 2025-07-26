@@ -5,6 +5,7 @@ import com._projects.registration.model.core.enums.DocumentType;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Data;
+import com.fasterxml.jackson.annotation.JsonBackReference;
 import lombok.NoArgsConstructor;
 
 import java.time.LocalDateTime;
@@ -46,6 +47,7 @@ public class UploadedDocument {
     private DocumentStatus status = DocumentStatus.PENDING;
 
     @ManyToOne(optional = false)
+    @JsonBackReference("application-documents")
     private Application application;
 
     private String label; // For higher diplomas (e.g. Master, Bachelor, etc.)

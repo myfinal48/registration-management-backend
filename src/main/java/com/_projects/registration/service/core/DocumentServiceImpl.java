@@ -2,30 +2,49 @@ package com._projects.registration.service.core;
 
 import com._projects.registration.model.core.Application;
 import com._projects.registration.model.core.UploadedDocument;
+import com._projects.registration.model.core.StepRegistration;
 import com._projects.registration.model.core.enums.DocumentStatus;
 import com._projects.registration.model.core.enums.DocumentType;
+import com._projects.registration.model.core.enums.StepStatus;
 import com._projects.registration.repository.core.ApplicationRepository;
 import com._projects.registration.repository.core.UploadedDocumentRepository;
+import com._projects.registration.repository.core.StepRegistrationRepository;
 import com._projects.registration.service.core.storage.FileStorageService;
 import com._projects.registration.service.audit.AuditLogService;
 import com._projects.registration.dto.audit.AuditLogRequestDTO;
 import com._projects.registration.model.audit.ActionType;
 import com._projects.registration.model.security.User;
 import lombok.RequiredArgsConstructor;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
+import com.fasterxml.jackson.databind.ObjectMapper;
 
 import java.util.List;
+import java.util.Arrays;
+import java.util.stream.Collectors;
+import java.time.LocalDateTime;
 
+/**
+ * Implémentation du service de gestion des documents.
+ * Gère l'upload, la validation des documents et la synchronisation avec l'étape 4.
+ */
 @Service
 @RequiredArgsConstructor
+@Transactional
 public class DocumentServiceImpl implements DocumentService {
+
+    private static final Logger logger = LoggerFactory.getLogger(DocumentServiceImpl.class);
 
     private final UploadedDocumentRepository docRepo;
     private final ApplicationRepository appRepo;
+    private final StepRegistrationRepository stepRepo;
     private final FileStorageService fileStorageService;
     private final com._projects.registration.repository.security.UserRepository userRepo;
     private final AuditLogService auditLogService;
+    private final ObjectMapper objectMapper;
 
     @Override
     public UploadedDocument upload(MultipartFile file, DocumentType type, Long userId) {
@@ -89,9 +108,11 @@ public class DocumentServiceImpl implements DocumentService {
         
         UploadedDocument savedDoc = docRepo.save(doc);
         
+        // Synchroniser l'étape 4 avec les documents
+        synchronizeStep4WithDocuments(app.getId());
+        
         // Log pour vérification
-        org.slf4j.LoggerFactory.getLogger(DocumentServiceImpl.class)
-            .info("Document uploadé avec succès - ID: {}, Type: {}, Statut: {}, Utilisateur: {}", 
+        logger.info("Document uploadé avec succès - ID: {}, Type: {}, Statut: {}, Utilisateur: {}", 
                 savedDoc.getId(), savedDoc.getType(), savedDoc.getStatus(), userId);
         
         return savedDoc;
@@ -111,16 +132,24 @@ public class DocumentServiceImpl implements DocumentService {
         return docRepo.findByApplicationId(applicationId);
     }
 
+    /**
+     * @deprecated Utiliser validate(Long, DocumentStatus, String, User) pour une meilleure traçabilité
+     */
+    @Deprecated
     public UploadedDocument validate(Long documentId, DocumentStatus status, String comment) {
         UploadedDocument doc = docRepo.findById(documentId).orElseThrow();
         doc.setStatus(status);
-        doc.setValidatedAt(java.time.LocalDateTime.now());
+        doc.setValidatedAt(LocalDateTime.now());
         if (status == DocumentStatus.REJECTED) {
             doc.setValidationComment(comment);
         } else {
             doc.setValidationComment(null);
         }
         UploadedDocument savedDoc = docRepo.save(doc);
+        
+        // Synchroniser l'étape 4 avec les documents
+        synchronizeStep4WithDocuments(doc.getApplication().getId());
+        
         // Audit log
         try {
             Long userId = doc.getApplication().getUser().getId();
@@ -134,21 +163,33 @@ public class DocumentServiceImpl implements DocumentService {
             logDto.setDetails("Document " + status.name().toLowerCase());
             auditLogService.log(logDto);
         } catch (Exception e) {
-            System.err.println("Erreur lors du logging d'audit (validation document): " + e.getMessage());
+            logger.error("Erreur lors du logging d'audit (validation document): {}", e.getMessage());
         }
         return savedDoc;
     }
 
+    @Override
     public UploadedDocument validate(Long documentId, DocumentStatus status, String comment, User user) {
-        UploadedDocument doc = docRepo.findById(documentId).orElseThrow();
+        logger.info("Validation du document {} par l'utilisateur {} avec le statut {}", 
+                   documentId, user != null ? user.getId() : "inconnu", status);
+        
+        UploadedDocument doc = docRepo.findById(documentId).orElseThrow(
+            () -> new IllegalArgumentException("Document non trouvé avec l'ID: " + documentId)
+        );
+        
         doc.setStatus(status);
-        doc.setValidatedAt(java.time.LocalDateTime.now());
+        doc.setValidatedAt(LocalDateTime.now());
         if (status == DocumentStatus.REJECTED) {
             doc.setValidationComment(comment);
         } else {
             doc.setValidationComment(null);
         }
+        
         UploadedDocument savedDoc = docRepo.save(doc);
+        
+        // Synchroniser l'étape 4 avec les documents après validation
+        synchronizeStep4WithDocuments(doc.getApplication().getId());
+        
         // Audit log
         try {
             Long userId = user != null ? user.getId() : null;
@@ -160,11 +201,13 @@ public class DocumentServiceImpl implements DocumentService {
             logDto.setTarget("UploadedDocument");
             logDto.setTargetId(doc.getId());
             logDto.setSuccess(true);
-            logDto.setDetails("Document " + status.name().toLowerCase());
+            logDto.setDetails("Document " + status.name().toLowerCase() + 
+                             (comment != null ? " - " + comment : ""));
             auditLogService.log(logDto);
         } catch (Exception e) {
-            System.err.println("Erreur lors du logging d'audit (validation document): " + e.getMessage());
+            logger.error("Erreur lors du logging d'audit (validation document): {}", e.getMessage());
         }
+        
         return savedDoc;
     }
 
@@ -175,6 +218,100 @@ public class DocumentServiceImpl implements DocumentService {
 
     @Override
     public void delete(Long id) {
+        logger.info("Suppression du document avec l'ID: {}", id);
+        
+        UploadedDocument doc = docRepo.findById(id).orElseThrow(
+            () -> new IllegalArgumentException("Document non trouvé avec l'ID: " + id)
+        );
+        
+        Long applicationId = doc.getApplication().getId();
         docRepo.deleteById(id);
+        
+        // Synchroniser l'étape 4 après suppression
+        synchronizeStep4WithDocuments(applicationId);
+    }
+
+    @Override
+    public void synchronizeStep4WithDocuments(Long applicationId) {
+        logger.debug("Synchronisation de l'étape 4 pour la candidature: {}", applicationId);
+        
+        try {
+            // Récupérer tous les documents de la candidature
+            List<UploadedDocument> documents = docRepo.findByApplicationId(applicationId);
+            List<Long> documentIds = documents.stream()
+                    .map(UploadedDocument::getId)
+                    .collect(Collectors.toList());
+            
+            // Récupérer ou créer l'étape 4
+            Application application = appRepo.findById(applicationId).orElseThrow(
+                () -> new IllegalArgumentException("Candidature non trouvée avec l'ID: " + applicationId)
+            );
+            
+            StepRegistration step4 = stepRepo.findByApplicationAndStepNumber(application, 4)
+                    .orElse(new StepRegistration(4, application, StepStatus.NOT_STARTED));
+            
+            // Mettre à jour les IDs de documents
+            step4.setDocumentIds(documentIds);
+            step4.setLastModifiedDate(LocalDateTime.now());
+            
+            // Déterminer le statut de l'étape 4 basé sur l'état des documents
+            StepStatus newStatus = determineStep4Status(documents);
+            step4.setStatus(newStatus);
+            
+            stepRepo.save(step4);
+            
+            logger.debug("Étape 4 synchronisée avec {} documents, statut: {}", 
+                        documentIds.size(), newStatus);
+            
+        } catch (Exception e) {
+            logger.error("Erreur lors de la synchronisation de l'étape 4: {}", e.getMessage(), e);
+        }
+    }
+
+    @Override
+    public boolean areAllDocumentsValidated(Long applicationId) {
+        List<UploadedDocument> documents = docRepo.findByApplicationId(applicationId);
+        
+        // Vérifier que tous les types de documents requis sont présents et validés
+        boolean allTypesPresent = Arrays.stream(DocumentType.values())
+                .allMatch(type -> documents.stream()
+                        .anyMatch(doc -> doc.getType() == type && doc.getStatus() == DocumentStatus.VALIDATED));
+        
+        return allTypesPresent && documents.stream()
+                .allMatch(doc -> doc.getStatus() == DocumentStatus.VALIDATED);
+    }
+
+    @Override
+    public boolean hasAnyDocumentRejected(Long applicationId) {
+        List<UploadedDocument> documents = docRepo.findByApplicationId(applicationId);
+        return documents.stream()
+                .anyMatch(doc -> doc.getStatus() == DocumentStatus.REJECTED);
+    }
+
+    /**
+     * Détermine le statut de l'étape 4 basé sur l'état des documents
+     */
+    private StepStatus determineStep4Status(List<UploadedDocument> documents) {
+        if (documents.isEmpty()) {
+            return StepStatus.NOT_STARTED;
+        }
+        
+        // Si au moins un document est rejeté
+        if (documents.stream().anyMatch(doc -> doc.getStatus() == DocumentStatus.REJECTED)) {
+            return StepStatus.REJECTED;
+        }
+        
+        // Si tous les documents requis sont présents et validés
+        boolean allTypesPresent = Arrays.stream(DocumentType.values())
+                .allMatch(type -> documents.stream()
+                        .anyMatch(doc -> doc.getType() == type));
+        
+        if (allTypesPresent && documents.stream()
+                .allMatch(doc -> doc.getStatus() == DocumentStatus.VALIDATED)) {
+            return StepStatus.VALIDATED;
+        }
+        
+        // Si au moins un document est uploadé mais pas tous validés
+        return StepStatus.IN_PROGRESS;
     }
 }
