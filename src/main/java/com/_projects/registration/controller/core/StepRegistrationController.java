@@ -1,5 +1,6 @@
 package com._projects.registration.controller.core;
 
+import com._projects.registration.exceptions.ApiException;
 import com._projects.registration.dto.core.SubmissionStatusDTO;
 import com._projects.registration.service.core.StepRegistrationService;
 import com._projects.registration.mapper.core.StepRegistrationMapper;
@@ -11,7 +12,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import com._projects.registration.model.security.User;
 import com._projects.registration.dto.core.Step1DTO;
-import com._projects.registration.dto.core.Step2DTO;
+
 import com._projects.registration.dto.core.Step3DTO;
 import com._projects.registration.dto.core.StepRegistrationDTO;
 import jakarta.validation.Valid;
@@ -95,9 +96,13 @@ public class StepRegistrationController {
         summary = "Get step data",
         description = "Récupère les données d'une étape spécifique du processus d'inscription"
     )
-    public ResponseEntity<StepRegistrationDTO> getStep(@PathVariable int number, @AuthenticationPrincipal User user) {
-        StepRegistration step = service.getStepByUserAndNumber(user.getId(), number);
-        return ResponseEntity.ok(mapper.toDto(step));
+    public ResponseEntity<?> getStep(@PathVariable int number, @AuthenticationPrincipal User user) {
+        try {
+            StepRegistration step = service.getStepByUserAndNumber(user.getId(), number);
+            return ResponseEntity.ok(convertToDTO(step));
+        } catch (ApiException e) {
+            return ResponseEntity.status(e.getStatus()).body(e.getMessage());
+        }
     }
 
     @GetMapping("/progress")
