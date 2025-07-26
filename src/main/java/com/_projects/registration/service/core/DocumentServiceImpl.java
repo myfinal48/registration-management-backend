@@ -38,7 +38,7 @@ public class DocumentServiceImpl implements DocumentService {
         }
         String filename = file.getOriginalFilename();
         switch (type) {
-            case DIPLOME_BAC, DIPLOME_SUP, ACTE_NAISSANCE:
+            case DIPLOME_BAC, DIPLOME_SUP, BIRTH_CERTIFICATE:
                 if (!contentType.equals("application/pdf") && (filename == null || !filename.toLowerCase().endsWith(".pdf"))) {
                     throw new IllegalArgumentException("Le fichier doit être un PDF");
                 }

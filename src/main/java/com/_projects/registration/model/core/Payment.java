@@ -21,7 +21,7 @@ Payment {
     @GeneratedValue
     private Long id;
     
-    @OneToOne
+    @ManyToOne
     @JsonBackReference
     private Application application;
     

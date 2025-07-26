@@ -2,7 +2,7 @@ package com._projects.registration.service.core;
 
 import com._projects.registration.dto.core.StatDetailDTO;
 import com._projects.registration.model.core.Stat;
-import com._projects.registration.model.core.CandidateApplication;
+import com._projects.registration.model.core.Application;
 import com._projects.registration.model.core.Payment;
 import com._projects.registration.repository.core.StatRepository;
 import com._projects.registration.repository.core.PaymentRepository;
@@ -69,7 +69,7 @@ public class StatDetailServiceImpl implements StatDetailService {
         List<StatDetailDTO.ApplicationPaymentDTO> applicationDTOs = new ArrayList<>();
         
         if (stat.getApplications() != null) {
-            for (CandidateApplication app : stat.getApplications()) {
+            for (Application app : stat.getApplications()) {
                 // Count by status
                 if (app.getApplicationStatus() != null) {
                     switch (app.getApplicationStatus()) {

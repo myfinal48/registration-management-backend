@@ -2,10 +2,10 @@ package com._projects.registration.service.core;
 
 import com._projects.registration.model.core.Stat;
 import com._projects.registration.model.core.Session;
-import com._projects.registration.model.core.CandidateApplication;
+import com._projects.registration.model.core.Application;
 import com._projects.registration.repository.core.StatRepository;
 import com._projects.registration.repository.core.SessionRepository;
-import com._projects.registration.repository.core.CandidateApplicationRepository;
+import com._projects.registration.repository.core.ApplicationRepository;
 import com._projects.registration.exceptions.ApiException;
 import com._projects.registration.service.audit.AuditLogService;
 import com._projects.registration.dto.audit.AuditLogRequestDTO;
@@ -26,7 +26,7 @@ import java.time.LocalDateTime;
 public class StatistiqueServiceImpl implements StatistiqueService {
     private final StatRepository statRepo;
     private final SessionRepository sessionRepo;
-    private final CandidateApplicationRepository applicationRepo;
+    private final ApplicationRepository applicationRepo;
     private final AuditLogService auditLogService;
 
     @Override
@@ -121,7 +121,7 @@ public class StatistiqueServiceImpl implements StatistiqueService {
         Session activeSession = activeSessions.get(0);
         
         // Find applications without session
-        java.util.List<CandidateApplication> appsWithoutSession = applicationRepo.findAll().stream()
+        java.util.List<Application> appsWithoutSession = applicationRepo.findAll().stream()
             .filter(app -> app.getSession() == null)
             .toList();
         

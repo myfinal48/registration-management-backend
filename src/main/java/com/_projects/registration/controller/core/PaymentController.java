@@ -1,9 +1,6 @@
 package com._projects.registration.controller.core;
 
 import com._projects.registration.service.core.PaymentService;
-import com._projects.registration.dto.core.PaymentDTO;
-import com._projects.registration.dto.core.PaymentDetailDTO;
-import java.util.List;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -39,21 +36,11 @@ public class PaymentController {
     }
 
     @GetMapping("/status")
-    @Operation(summary = "Get payment status", description = "Checks if payment has been completed for the user in the current session")
+    @Operation(summary = "Get payment status", description = "Checks if payment has been completed for the user")
     @ApiResponse(responseCode = "200", description = "Payment status retrieved successfully")
     public ResponseEntity<Boolean> getPaymentStatus(
             @Parameter(hidden = true) @AuthenticationPrincipal User user) {
         boolean completed = paymentService.isPaymentCompleted(user.getId());
-        return ResponseEntity.ok(completed);
-    }
-    
-    @GetMapping("/status/session/{sessionId}")
-    @Operation(summary = "Get payment status for specific session", description = "Checks if payment has been completed for the user in a specific session")
-    @ApiResponse(responseCode = "200", description = "Payment status retrieved successfully")
-    public ResponseEntity<Boolean> getPaymentStatusForSession(
-            @PathVariable Long sessionId,
-            @Parameter(hidden = true) @AuthenticationPrincipal User user) {
-        boolean completed = paymentService.isPaymentCompletedForSession(user.getId(), sessionId);
         return ResponseEntity.ok(completed);
     }
 
@@ -61,7 +48,7 @@ public class PaymentController {
     @Operation(summary = "Get current user's payment", description = "Retrieves payment information for the current user")
     @ApiResponse(responseCode = "200", description = "Payment information retrieved")
     @ApiResponse(responseCode = "404", description = "No payment found")
-    public ResponseEntity<PaymentDTO> getCurrentPayment(
+    public ResponseEntity<?> getCurrentPayment(
             @Parameter(hidden = true) @AuthenticationPrincipal User user) {
         return ResponseEntity.ok(paymentService.getPaymentByUserId(user.getId()));
     }
@@ -72,57 +59,17 @@ public class PaymentController {
     public ResponseEntity<String> createPaymentSessionWithAmount(
             @PathVariable @Min(5000) Long amount,
             @Parameter(hidden = true) @AuthenticationPrincipal User user) {
-        String sessionUrl = paymentService.createPaymentSessionWithAmount(user.getId(), amount);
-        return ResponseEntity.ok(sessionUrl);
-    }
-    
-    @PostMapping("/create-session/{amount}/session/{sessionId}")
-    @Operation(summary = "Create payment session for specific session", description = "Creates a Stripe payment session with specified amount for a specific session")
-    @ApiResponse(responseCode = "200", description = "Payment session URL created successfully")
-    @ApiResponse(responseCode = "404", description = "Session not found")
-    @ApiResponse(responseCode = "409", description = "Payment already exists for this session")
-    public ResponseEntity<String> createPaymentSessionForSpecificSession(
-            @PathVariable @Min(5000) Long amount,
-            @PathVariable Long sessionId,
-            @Parameter(hidden = true) @AuthenticationPrincipal User user) {
-        String sessionUrl = paymentService.createPaymentSessionWithAmount(user.getId(), amount, sessionId);
+        String sessionUrl = paymentService.createPaymentSession(user.getId(), amount);
         return ResponseEntity.ok(sessionUrl);
     }
 
-    // La méthode de suppression des paiements a été retirée car elle n'est plus nécessaire
-    // avec la nouvelle gestion des paiements par session
-
-    @GetMapping("/registration-fee")
-    @Operation(summary = "Get registration fee", description = "Gets the registration fee amount for the current user's session")
-    @ApiResponse(responseCode = "200", description = "Registration fee retrieved successfully")
-    public ResponseEntity<Long> getRegistrationFee(
+    @DeleteMapping("/current")
+    @Operation(summary = "Delete current user's payment", description = "Deletes payment session for the current user")
+    @ApiResponse(responseCode = "200", description = "Payment deleted successfully")
+    @ApiResponse(responseCode = "404", description = "No payment found")
+    public ResponseEntity<String> deleteCurrentPayment(
             @Parameter(hidden = true) @AuthenticationPrincipal User user) {
-        Long fee = paymentService.getSessionRegistrationFee(user.getId());
-        return ResponseEntity.ok(fee);
-    }
-    
-    @GetMapping("/history")
-    @Operation(summary = "Get payment history", description = "Gets all payment information for the current user")
-    @ApiResponse(responseCode = "200", description = "Payment history retrieved successfully")
-    @ApiResponse(responseCode = "404", description = "Application not found")
-    public ResponseEntity<List<PaymentDTO>> getPaymentHistory(
-            @Parameter(hidden = true) @AuthenticationPrincipal User user) {
-        return ResponseEntity.ok(paymentService.getAllPaymentsByUserId(user.getId()));
-    }
-    
-    // @GetMapping("/{id}")
-    // @Operation(summary = "Get payment by ID", description = "Gets payment information by payment ID")
-    // @ApiResponse(responseCode = "200", description = "Payment information retrieved successfully")
-    // @ApiResponse(responseCode = "404", description = "Payment not found")
-    // public ResponseEntity<PaymentDTO> getPaymentById(@PathVariable Long id) {
-    //     return ResponseEntity.ok(paymentService.getPaymentById(id));
-    // }
-    
-    @GetMapping("/{id}/detail")
-    @Operation(summary = "Get detailed payment by ID", description = "Gets payment information with user details by payment ID")
-    @ApiResponse(responseCode = "200", description = "Payment information with user details retrieved successfully")
-    @ApiResponse(responseCode = "404", description = "Payment not found")
-    public ResponseEntity<PaymentDetailDTO> getPaymentDetailById(@PathVariable Long id) {
-        return ResponseEntity.ok(paymentService.getPaymentDetailById(id));
+        paymentService.deletePaymentByUserId(user.getId());
+        return ResponseEntity.ok("Payment deleted successfully");
     }
 }
