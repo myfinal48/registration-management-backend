@@ -1,110 +1,225 @@
 package com._projects.registration.controller.core;
 
+import com._projects.registration.exceptions.ApiException;
 import com._projects.registration.dto.core.SubmissionStatusDTO;
 import com._projects.registration.service.core.StepRegistrationService;
+import com._projects.registration.mapper.core.StepRegistrationMapper;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import com._projects.registration.model.security.User;
 import com._projects.registration.dto.core.Step1DTO;
+
 import com._projects.registration.dto.core.Step3DTO;
+import com._projects.registration.dto.core.StepRegistrationDTO;
 import jakarta.validation.Valid;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com._projects.registration.model.core.StepRegistration;
 import com._projects.registration.dto.core.ApplicationSubmissionResponseDTO;
-
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import java.io.IOException;
+import java.util.List;
 import java.util.Map;
 
 @RestController
 @RequestMapping("${api.prefix}/steps")
 @RequiredArgsConstructor
-@PreAuthorize("hasRole('CANDIDATE')")
+@Slf4j
+@Tag(name = "Step Registration", description = "API pour la gestion des étapes d'inscription. Permet aux candidats de sauvegarder, modifier et consulter les différentes étapes de leur processus d'inscription.")
 public class StepRegistrationController {
 
     private final StepRegistrationService service;
+    private final StepRegistrationMapper mapper;
     private final ObjectMapper objectMapper;
 
     @PostMapping("/1")
-    public ResponseEntity<?> saveStep1(@Valid @RequestBody Step1DTO dto, @AuthenticationPrincipal User user) {
+    @PreAuthorize("hasRole('CANDIDATE')")
+    @Operation(
+        summary = "Sauvegarder les données de l'étape 1",
+        description = "Enregistre ou met à jour les informations personnelles du candidat (étape 1 du processus d'inscription). Accessible uniquement aux candidats."
+    )
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "Données de l'étape 1 sauvegardées avec succès",
+                    content = @Content(schema = @Schema(implementation = StepRegistrationDTO.class))),
+        @ApiResponse(responseCode = "400", description = "Données invalides fournies"),
+        @ApiResponse(responseCode = "403", description = "Accès refusé - Seuls les candidats peuvent accéder à cette ressource"),
+        @ApiResponse(responseCode = "409", description = "Étape déjà validée et ne peut pas être modifiée")
+    })
+    public ResponseEntity<StepRegistrationDTO> saveStep1(
+            @Parameter(description = "Données de l'étape 1 (informations personnelles)", required = true)
+            @Valid @RequestBody Step1DTO dto, 
+            @AuthenticationPrincipal User user) throws IOException {
+        
+        log.info("Sauvegarde de l'étape 1 pour l'utilisateur: {}", user.getId());
+        
         Long agentId = user.getRole().name().equals("AGENT") ? user.getId() : null;
-        StepRegistration saved = service.saveOrUpdateStep(user.getId(), 1, objectMapper.convertValue(dto, Map.class), agentId);
-        return ResponseEntity.ok(saved);
+        StepRegistration saved = service.saveOrUpdateStep1(user.getId(), dto, agentId);
+        
+        return ResponseEntity.ok(mapper.toDto(saved));
     }
 
     @PostMapping("/3")
-    public ResponseEntity<?> saveStep3(@Valid @RequestBody Step3DTO dto, @AuthenticationPrincipal User user) {
+    @Operation(
+        summary = "Save step 3 data",
+        description = "Enregistre les données de l'étape 3 du processus d'inscription"
+    )
+    public ResponseEntity<StepRegistrationDTO> saveStep3(@Valid @RequestBody Step3DTO dto, @AuthenticationPrincipal User user) throws IOException {
         Long agentId = user.getRole().name().equals("AGENT") ? user.getId() : null;
         StepRegistration saved = service.saveOrUpdateStep(user.getId(), 3, objectMapper.convertValue(dto, Map.class), agentId);
-        return ResponseEntity.ok(saved);
+        return ResponseEntity.ok(mapper.toDto(saved));
     }
 
 
     @PostMapping("/2")
-    public ResponseEntity<?> saveStep2(@Valid @RequestBody com._projects.registration.dto.core.Step2DTO dto, @AuthenticationPrincipal User user) {
+    @Operation(
+        summary = "Save step 2 data",
+        description = "Enregistre les données de l'étape 2 du processus d'inscription"
+    )
+    public ResponseEntity<StepRegistrationDTO> saveStep2(@Valid @RequestBody com._projects.registration.dto.core.Step2DTO dto, @AuthenticationPrincipal User user) throws IOException {
         Long agentId = user.getRole().name().equals("AGENT") ? user.getId() : null;
-        StepRegistration saved = service.saveOrUpdateStep(user.getId(), 2, objectMapper.convertValue(dto, java.util.Map.class), agentId);
-        return ResponseEntity.ok(saved);
+        StepRegistration saved = service.saveOrUpdateStep(user.getId(), 2, objectMapper.convertValue(dto, Map.class), agentId);
+        return ResponseEntity.ok(mapper.toDto(saved));
     }
 
     @GetMapping("/{number}")
     @PreAuthorize("hasAnyRole('ADMIN', 'AGENT', 'CANDIDATE')")
+    @Operation(
+        summary = "Get step data",
+        description = "Récupère les données d'une étape spécifique du processus d'inscription"
+    )
     public ResponseEntity<?> getStep(@PathVariable int number, @AuthenticationPrincipal User user) {
-        return ResponseEntity.ok(service.getStepByUserAndNumber(user.getId(), number));
+        try {
+            StepRegistration step = service.getStepByUserAndNumber(user.getId(), number);
+            return ResponseEntity.ok(convertToDTO(step));
+        } catch (ApiException e) {
+            return ResponseEntity.status(e.getStatus()).body(e.getMessage());
+        }
     }
 
     @GetMapping("/progress")
     @PreAuthorize("hasAnyRole('ADMIN', 'AGENT', 'CANDIDATE')")
+    @Operation(
+        summary = "Get registration progress",
+        description = "Récupère la progression du processus d'inscription"
+    )
     public ResponseEntity<?> getProgress(@AuthenticationPrincipal User user) {
         return ResponseEntity.ok(service.getProgress(user.getId()));
     }
 
     @GetMapping("/{number}/can-modify")
     @PreAuthorize("hasAnyRole('ADMIN', 'AGENT', 'CANDIDATE')")
+    @Operation(
+        summary = "Check if step can be modified",
+        description = "Vérifie si une étape peut être modifiée"
+    )
     public ResponseEntity<Boolean> canModifyStep(@PathVariable int number, @AuthenticationPrincipal User user) {
         boolean canModify = service.canModifyStep(user.getId(), number);
         return ResponseEntity.ok(canModify);
     }
 
     @PutMapping("/1")
-    public ResponseEntity<?> updateStep1(@Valid @RequestBody Step1DTO dto, @AuthenticationPrincipal User user) {
-        StepRegistration updated = service.updateStep(user.getId(), 1, objectMapper.convertValue(dto, Map.class));
-        return ResponseEntity.ok(updated);
+    @Operation(
+        summary = "Update step 1 data",
+        description = "Met à jour les données de l'étape 1 du processus d'inscription"
+    )
+    public ResponseEntity<StepRegistrationDTO> updateStep1(@Valid @RequestBody Step1DTO dto, @AuthenticationPrincipal User user) throws IOException {
+        StepRegistration updated = service.updateStep1(user.getId(), dto);
+        return ResponseEntity.ok(mapper.toDto(updated));
     }
 
     @PutMapping("/3")
-    public ResponseEntity<?> updateStep3(@Valid @RequestBody Step3DTO dto, @AuthenticationPrincipal User user) {
+    @Operation(
+        summary = "Update step 3 data",
+        description = "Met à jour les données de l'étape 3 du processus d'inscription"
+    )
+    public ResponseEntity<StepRegistrationDTO> updateStep3(@Valid @RequestBody Step3DTO dto, @AuthenticationPrincipal User user) throws IOException {
         StepRegistration updated = service.updateStep(user.getId(), 3, objectMapper.convertValue(dto, Map.class));
-        return ResponseEntity.ok(updated);
+        return ResponseEntity.ok(mapper.toDto(updated));
     }
 
     @PutMapping("/2")
-    public ResponseEntity<?> updateStep2(@Valid @RequestBody com._projects.registration.dto.core.Step2DTO dto, @AuthenticationPrincipal com._projects.registration.model.security.User user) {
-        StepRegistration updated = service.updateStep(user.getId(), 2, objectMapper.convertValue(dto, java.util.Map.class));
-        return ResponseEntity.ok(updated);
+    @Operation(
+        summary = "Update step 2 data",
+        description = "Met à jour les données de l'étape 2 du processus d'inscription"
+    )
+    public ResponseEntity<StepRegistrationDTO> updateStep2(@Valid @RequestBody com._projects.registration.dto.core.Step2DTO dto, @AuthenticationPrincipal User user) throws IOException {
+        StepRegistration updated = service.updateStep(user.getId(), 2, objectMapper.convertValue(dto, Map.class));
+        return ResponseEntity.ok(mapper.toDto(updated));
     }
     @GetMapping("/submission-status")
+    @Operation(
+        summary = "Get submission status",
+        description = "Récupère le statut de soumission de la demande d'inscription"
+    )
     public ResponseEntity<SubmissionStatusDTO> getSubmissionStatus(@AuthenticationPrincipal User user) {
         SubmissionStatusDTO status = service.getSubmissionStatus(user.getId());
         return ResponseEntity.ok(status);
     }
 
     @PostMapping("/submit")
+    @Operation(
+        summary = "Submit application",
+        description = "Soumet la demande d'inscription pour validation"
+    )
     public ResponseEntity<ApplicationSubmissionResponseDTO> submitApplication(@AuthenticationPrincipal User user) {
         ApplicationSubmissionResponseDTO response = service.submitApplication(user.getId());
         return ResponseEntity.ok(response);
     }
 
     @GetMapping("/all-validated")
-    public ResponseEntity<?> getAllValidated(@AuthenticationPrincipal User user) {
-        var application = service.getApplicationByUserId(user.getId());
-        if (application == null) {
-            return ResponseEntity.ok(java.util.Collections.emptyList());
+    @Operation(
+        summary = "Get all validated steps",
+        description = "Récupère toutes les étapes validées du processus d'inscription"
+    )
+    public ResponseEntity<List<StepRegistrationDTO>> getAllValidated(@AuthenticationPrincipal User user) {
+        List<StepRegistrationDTO> validatedSteps = service.getAllValidatedStepsByUserId(user.getId());
+        return ResponseEntity.ok(validatedSteps);
+    }
+
+    @PatchMapping("/4")
+    @Operation(
+        summary = "Complete step 4",
+        description = "Marque l'étape 4 comme complétée"
+    )
+    public ResponseEntity<StepRegistrationDTO> completeStep4(@AuthenticationPrincipal User user) {
+        StepRegistration step = service.markStepAsValidated(user.getId(), 4);
+        return ResponseEntity.ok(convertToDTO(step));
+    }
+
+    /**
+     * Converts a StepRegistration entity to a StepRegistrationDTO
+     * @param step The StepRegistration entity to convert
+     * @return The converted StepRegistrationDTO
+     */
+    private StepRegistrationDTO convertToDTO(StepRegistration step) {
+        if (step == null) {
+            return null;
         }
-        var steps = application.getSteps().stream()
-            .filter(s -> s.getStatus() == com._projects.registration.model.core.enums.StepStatus.VALIDATED)
-            .toList();
-        return ResponseEntity.ok(steps);
+        
+        StepRegistrationDTO dto = new StepRegistrationDTO();
+        dto.setId(step.getId());
+        dto.setStepNumber(step.getStepNumber());
+        dto.setStatus(step.getStatus());
+        dto.setLastModifiedDate(step.getLastModifiedDate());
+        dto.setVersion(step.getVersion());
+        try {
+            dto.setDataObject(step.getDataObject());
+        } catch (IOException e) {
+            // Handle exception or set to null
+            dto.setDataObject(null);
+        }
+        if (step.getApplication() != null) {
+            dto.setApplicationId(step.getApplication().getId());
+        }
+        return dto;
     }
 }

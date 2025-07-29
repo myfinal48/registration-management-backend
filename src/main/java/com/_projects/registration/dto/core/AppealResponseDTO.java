@@ -2,6 +2,7 @@ package com._projects.registration.dto.core;
 
 import lombok.Data;
 import java.time.LocalDateTime;
+import java.util.List;
 
 @Data
 public class AppealResponseDTO {
@@ -12,4 +13,5 @@ public class AppealResponseDTO {
     private LocalDateTime responseDate;
     private boolean resolved;
     private boolean approved;
+    private List<Long> documentIds;
 } 

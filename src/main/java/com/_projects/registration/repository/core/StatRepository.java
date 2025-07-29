@@ -15,9 +15,9 @@ public interface StatRepository extends JpaRepository<Stat, Long> {
     @Query("SELECT COALESCE(SUM(p.amount), 0) FROM Payment p JOIN p.application a WHERE a.session.id = :sessionId AND p.status = 'completed'")
     BigDecimal calculateTotalReceivedAmount(@Param("sessionId") Long sessionId);
     
-    @Query("SELECT COUNT(a) FROM CandidateApplication a WHERE a.session.id = :sessionId AND a.applicationStatus IN ('IN_PROGRESS', 'SUBMITTED', 'APPROVED', 'REJECTED')")
+    @Query("SELECT COUNT(a) FROM Application a WHERE a.session.id = :sessionId AND a.applicationStatus IN ('IN_PROGRESS', 'SUBMITTED', 'APPROVED', 'REJECTED')")
     Long countSubmittedApplications(@Param("sessionId") Long sessionId);
     
-    @Query("SELECT COUNT(a) FROM CandidateApplication a WHERE a.session.id = :sessionId AND a.applicationStatus = 'REJECTED'")
+    @Query("SELECT COUNT(a) FROM Application a WHERE a.session.id = :sessionId AND a.applicationStatus = 'REJECTED'")
     Long countRejectedApplications(@Param("sessionId") Long sessionId);
 }

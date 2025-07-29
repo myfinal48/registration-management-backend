@@ -1,10 +1,10 @@
 package com._projects.registration.service.core;
 
-import com._projects.registration.model.core.CandidateApplication;
+import com._projects.registration.model.core.Application;
 import com._projects.registration.model.core.UploadedDocument;
 import com._projects.registration.model.core.enums.DocumentStatus;
 import com._projects.registration.model.core.enums.DocumentType;
-import com._projects.registration.repository.core.CandidateApplicationRepository;
+import com._projects.registration.repository.core.ApplicationRepository;
 import com._projects.registration.repository.core.UploadedDocumentRepository;
 import com._projects.registration.service.core.storage.FileStorageService;
 import com._projects.registration.service.audit.AuditLogService;
@@ -22,7 +22,7 @@ import java.util.List;
 public class DocumentServiceImpl implements DocumentService {
 
     private final UploadedDocumentRepository docRepo;
-    private final CandidateApplicationRepository appRepo;
+    private final ApplicationRepository appRepo;
     private final FileStorageService fileStorageService;
     private final com._projects.registration.repository.security.UserRepository userRepo;
     private final AuditLogService auditLogService;
@@ -38,7 +38,7 @@ public class DocumentServiceImpl implements DocumentService {
         }
         String filename = file.getOriginalFilename();
         switch (type) {
-            case DIPLOME_BAC, DIPLOME_SUP, ACTE_NAISSANCE:
+            case DIPLOME_BAC, DIPLOME_SUP, BIRTH_CERTIFICATE:
                 if (!contentType.equals("application/pdf") && (filename == null || !filename.toLowerCase().endsWith(".pdf"))) {
                     throw new IllegalArgumentException("Le fichier doit être un PDF");
                 }
@@ -51,11 +51,15 @@ public class DocumentServiceImpl implements DocumentService {
             default:
                 throw new IllegalArgumentException("Type de document non supporté");
         }
-        CandidateApplication app = appRepo.findByUserId(userId).orElseGet(() -> {
-            CandidateApplication newApp = new CandidateApplication();
+        List<Application> apps = appRepo.findAllByUserId(userId);
+        Application app;
+        if (apps.isEmpty()) {
+            Application newApp = new Application();
             newApp.setUser(userRepo.findById(userId).orElseThrow());
-            return appRepo.save(newApp);
-        });
+            app = appRepo.save(newApp);
+        } else {
+            app = apps.get(0);
+        }
         // Correction : recherche du document existant par application et type
         UploadedDocument existing = docRepo.findByApplicationId(app.getId()).stream()
             .filter(d -> d.getType() == type)

@@ -11,9 +11,6 @@ import lombok.AllArgsConstructor;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
-import com._projects.registration.model.core.Appeal;
-import com._projects.registration.model.core.Major;
-import com._projects.registration.model.core.Session;
 
 @Entity
 @Table(indexes = {
@@ -23,7 +20,7 @@ import com._projects.registration.model.core.Session;
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
-public class CandidateApplication {
+public class Application {
     @Id
     @GeneratedValue
     private Long id;
@@ -33,7 +30,7 @@ public class CandidateApplication {
     private ApplicationStatus applicationStatus = ApplicationStatus.IN_PROGRESS;
     private LocalDateTime submissionDate;
     @OneToMany(mappedBy = "application", cascade = CascadeType.ALL)
-    @JsonManagedReference
+        @JsonManagedReference("application-steps")
     private List<StepRegistration> steps = new ArrayList<>();
     @ManyToOne
     @JoinColumn(name = "primary_major_id")
@@ -42,8 +39,12 @@ public class CandidateApplication {
     @JoinColumn(name = "secondary_major_id")
     private Major secondaryMajor;
     @OneToMany(mappedBy = "application", cascade = CascadeType.ALL, orphanRemoval = true)
-    @JsonManagedReference
+    @JsonManagedReference("application-appeals")
     private List<Appeal> appeals = new ArrayList<>();
+
+    @OneToMany(mappedBy = "application", cascade = CascadeType.ALL, orphanRemoval = true)
+    @JsonManagedReference("application-documents")
+    private List<UploadedDocument> documents = new ArrayList<>();
     @ManyToOne
     @JoinColumn(name = "session_id")
     private Session session;

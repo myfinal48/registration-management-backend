@@ -1,15 +1,12 @@
 package com._projects.registration.service.core;
 
-import com._projects.registration.model.core.CandidateApplication;
+import com._projects.registration.dto.core.PaymentDetailDTO;
+import com._projects.registration.model.core.Application;
 import com._projects.registration.model.core.Payment;
-import com._projects.registration.model.core.StepRegistration;
-import com._projects.registration.model.security.User;
-import com._projects.registration.repository.core.CandidateApplicationRepository;
+import com._projects.registration.repository.core.ApplicationRepository;
 import com._projects.registration.repository.core.PaymentRepository;
-import com._projects.registration.repository.core.SessionRepository;
 import com._projects.registration.exceptions.ApiException;
 import com._projects.registration.dto.core.PaymentDTO;
-import com._projects.registration.dto.core.PaymentDetailDTO;
 import com.stripe.Stripe;
 import com.stripe.model.checkout.Session;
 import com.stripe.param.checkout.SessionCreateParams;
@@ -24,167 +21,123 @@ import com._projects.registration.model.audit.ActionType;
 import com._projects.registration.service.email.EmailService;
 
 import java.time.LocalDateTime;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.HashMap;
 import java.util.Optional;
+import com._projects.registration.model.security.User;
 
 @Service
 @RequiredArgsConstructor
 @Slf4j
 public class PaymentServiceImpl implements PaymentService {
+
+    private static final String PAYMENT_STATUS_COMPLETED = "completed";
+    private static final String PAYMENT_STATUS_PENDING = "pending";
+    private static final String ERROR_PAYMENT_NOT_FOUND = "Payment not found";
+    private static final String ERROR_APPLICATION_NOT_FOUND = "Application not found";
+    private static final String ERROR_PAYMENT_ALREADY_COMPLETED = "Payment already completed";
+    private static final String ERROR_PAYMENT_SESSION_EXISTS = "Payment session already exists";
+    private static final String ERROR_NO_PAYMENT_FOR_USER = "No payment found for user";
+    private static final String ERROR_PAYMENT_SESSION_CREATION_FAILED = "Payment session creation failed";
+
     private final PaymentRepository paymentRepo;
-    private final CandidateApplicationRepository applicationRepo;
-    private final SessionRepository sessionRepo;
+    private final ApplicationRepository applicationRepo;
     private final AuditLogService auditLogService;
     private final EmailService emailService;
-    
+
     @Value("${stripe.api.key}")
     private String stripeApiKey;
-    
+
     @Value("${stripe.payment.amount}")
     private Long paymentAmount;
-    
+
     @Value("${stripe.payment.currency}")
     private String currency;
-    
-    @Value("${stripe.success.url}")
-    private String stripeSuccessUrl;
-    
-    @Value("${stripe.cancel.url}")
-    private String stripeCancelUrl;
-
-
-    private com._projects.registration.model.core.Session getCurrentActiveSession() {
-        java.time.LocalDate today = java.time.LocalDate.now();
-        java.util.List<com._projects.registration.model.core.Session> activeSessions = 
-            sessionRepo.findByStartDateLessThanEqualAndEndDateGreaterThanEqual(today, today);
-        
-        if (activeSessions.isEmpty()) {
-            throw new ApiException("No active session found", HttpStatus.NOT_FOUND, null);
-        }
-        
-        return activeSessions.get(0);
-    }
-
 
     @Override
     public String createPaymentSession(Long userId) {
-        // Get the registration fee for the user's session
-        Long sessionFee = getSessionRegistrationFee(userId);
-        
-        // Get the current active session
-        com._projects.registration.model.core.Session currentSession = getCurrentActiveSession();
-        
-        // Check if user already has a completed payment for this session
-        Optional<Payment> existingCompletedPayment = paymentRepo.findCompletedPaymentByUserIdAndSessionId(userId, currentSession.getId());
-        if (existingCompletedPayment.isPresent()) {
-            throw new ApiException("Payment already completed for the current session", HttpStatus.CONFLICT, null);
-        }
-        
-        // Delegate to the overloaded method that accepts a custom amount
-        return createPaymentSessionWithAmount(userId, sessionFee, currentSession.getId());
+        return createPaymentSession(userId, paymentAmount);
     }
 
-
+    @Override
     public String createPaymentSessionWithAmount(Long userId, Long customAmount) {
-        // Get the current active session
-        com._projects.registration.model.core.Session activeSession = getCurrentActiveSession();
-        
-        return createPaymentSessionWithAmount(userId, customAmount, activeSession.getId());
+        return createPaymentSession(userId, customAmount);
     }
-    
 
+    @Override
     public String createPaymentSessionWithAmount(Long userId, Long customAmount, Long sessionId) {
+        // TODO: Implement logic that uses the sessionId
+        return createPaymentSession(userId, customAmount);
+    }
+
+    public String createPaymentSession(Long userId, Long customAmount) {
         Stripe.apiKey = stripeApiKey;
-        
-        CandidateApplication app = applicationRepo.findByUserId(userId)
-            .orElseThrow(() -> new ApiException("Application not found", HttpStatus.NOT_FOUND, null));
-            
-        // Validate application status is APPROVED
-        if (app.getApplicationStatus() != com._projects.registration.model.core.enums.ApplicationStatus.APPROVED) {
-            throw new ApiException("Payment not allowed: Application must be APPROVED before payment", HttpStatus.FORBIDDEN, null);
+
+        List<Application> apps = applicationRepo.findAllByUserId(userId);
+        if (apps.isEmpty()) {
+            throw new ApiException(ERROR_APPLICATION_NOT_FOUND, HttpStatus.NOT_FOUND, null);
         }
-        
-        // Get the session
-        com._projects.registration.model.core.Session session = sessionRepo.findById(sessionId)
-            .orElseThrow(() -> new ApiException("Session not found", HttpStatus.NOT_FOUND, null));
-            
-        // Check if payment already exists for this session
-        Optional<Payment> existingPaymentOpt = paymentRepo.findByUserIdAndSessionId(userId, sessionId);
-        if (existingPaymentOpt.isPresent()) {
-            Payment existingPayment = existingPaymentOpt.get();
-            if ("completed".equals(existingPayment.getStatus())) {
-                throw new ApiException("Payment already completed for this session", HttpStatus.CONFLICT, null);
-            }
-            if ("pending".equals(existingPayment.getStatus())) {
-                throw new ApiException("Payment session already exists for this session", HttpStatus.CONFLICT, null);
-            }
+        Application app = apps.get(0);
+
+        // Check if payment already exists
+        Payment existingPayment = paymentRepo.findByApplicationUserId(userId).orElse(null);
+        if (existingPayment != null && PAYMENT_STATUS_COMPLETED.equals(existingPayment.getStatus())) {
+            throw new ApiException(ERROR_PAYMENT_ALREADY_COMPLETED, HttpStatus.CONFLICT, null);
         }
-        
-        Long sessionFee = getSessionRegistrationFee(userId);
-        
-        // Validate that the payment amount matches the session fee
-        if (customAmount != null && !customAmount.equals(sessionFee)) {
-            throw new ApiException("Payment amount must match the session registration fee: " + sessionFee, HttpStatus.BAD_REQUEST, null);
+        if (existingPayment != null && PAYMENT_STATUS_PENDING.equals(existingPayment.getStatus())) {
+            throw new ApiException(ERROR_PAYMENT_SESSION_EXISTS, HttpStatus.CONFLICT, null);
         }
-        
-        Long finalAmount = sessionFee; // Always use the session fee
-        
+
+        Long finalAmount = customAmount != null ? customAmount : paymentAmount;
+
         try {
             SessionCreateParams params = SessionCreateParams.builder()
-                .setMode(SessionCreateParams.Mode.PAYMENT)
-                .setSuccessUrl(stripeSuccessUrl)
-                .setCancelUrl(stripeCancelUrl)
-                .addLineItem(SessionCreateParams.LineItem.builder()
-                    .setQuantity(1L)
-                    .setPriceData(SessionCreateParams.LineItem.PriceData.builder()
-                        .setCurrency(currency)
-                        .setUnitAmount(finalAmount)
-                        .setProductData(SessionCreateParams.LineItem.PriceData.ProductData.builder()
-                            .setName("Registration Fee")
+                    .setMode(SessionCreateParams.Mode.PAYMENT)
+                    .setSuccessUrl("http://localhost:3000/payment/success?session_id={CHECKOUT_SESSION_ID}")
+                    .setCancelUrl("http://localhost:3000/payment/cancel")
+                    .addLineItem(SessionCreateParams.LineItem.builder()
+                            .setQuantity(1L)
+                            .setPriceData(SessionCreateParams.LineItem.PriceData.builder()
+                                    .setCurrency(currency)
+                                    .setUnitAmount(finalAmount)
+                                    .setProductData(SessionCreateParams.LineItem.PriceData.ProductData.builder()
+                                            .setName("Registration Fee")
+                                            .build())
+                                    .build())
                             .build())
-                        .build())
-                    .build())
-                .build();
-            
-            Session stripeSession = Session.create(params);
-            
+                    .build();
+
+            Session session = Session.create(params);
+
             Payment payment = new Payment();
             payment.setApplication(app);
-            payment.setSession(this.sessionRepo.findById(sessionId).orElse(null));
-            payment.setStripeSessionId(stripeSession.getId());
+            payment.setStripeSessionId(session.getId());
             payment.setAmount(finalAmount);
             payment.setCurrency(currency);
-            payment.setStatus("pending");
+            payment.setStatus(PAYMENT_STATUS_PENDING);
             payment.setCreatedDate(LocalDateTime.now());
             paymentRepo.save(payment);
-            
-            return stripeSession.getUrl();
+
+            return session.getUrl();
         } catch (Exception e) {
-            throw new ApiException("Payment session creation failed", HttpStatus.INTERNAL_SERVER_ERROR, e.getMessage());
+            throw new ApiException(ERROR_PAYMENT_SESSION_CREATION_FAILED, HttpStatus.INTERNAL_SERVER_ERROR, e.getMessage());
         }
     }
 
     @Override
     public void handlePaymentSuccess(String sessionId) {
         Payment payment = paymentRepo.findByStripeSessionId(sessionId)
-            .orElseThrow(() -> new ApiException("Payment not found", HttpStatus.NOT_FOUND, null));
-        
-        // Check if payment is already completed (idempotence)
-        if ("completed".equals(payment.getStatus())) {
-            log.info("Payment already marked as completed for session: {}", sessionId);
-            return;
-        }
-        
-        payment.setStatus("completed");
+                .orElseThrow(() -> new ApiException(ERROR_PAYMENT_NOT_FOUND, HttpStatus.NOT_FOUND, null));
+
+        payment.setStatus(PAYMENT_STATUS_COMPLETED);
         payment.setPaidDate(LocalDateTime.now());
         paymentRepo.save(payment);
-        
+
         log.info("Payment completed for session: {}", sessionId);
         // Audit log
         try {
-            CandidateApplication app = payment.getApplication();
+            Application app = payment.getApplication();
             Long userId = app != null && app.getUser() != null ? app.getUser().getId() : null;
             String userRole = app != null && app.getUser() != null && app.getUser().getRole() != null ? app.getUser().getRole().name() : null;
             AuditLogRequestDTO logDto = new AuditLogRequestDTO();
@@ -197,14 +150,14 @@ public class PaymentServiceImpl implements PaymentService {
             logDto.setDetails("Payment completed for session: " + sessionId);
             auditLogService.log(logDto);
         } catch (Exception e) {
-            log.error("Error logging payment audit: {}", e.getMessage(), e);
+            System.err.println("Erreur lors du logging d'audit (paiement): " + e.getMessage());
         }
         // Envoi d'un email de confirmation à l'étudiant (candidat)
-        CandidateApplication app = payment.getApplication();
+        Application app = payment.getApplication();
         if (app != null && app.getUser() != null && app.getUser().getEmail() != null) {
             String subject = "Confirmation de paiement pour " + payment.getApplication().getUser().getFirstName() + " " + payment.getApplication().getUser().getLastName();
             String body = "Votre paiement a été reçu avec succès. Merci pour votre inscription." + payment.getApplication().getApplicationStatus();
-    
+
             try {
                 emailService.sendEmail(app.getUser().getEmail(), subject, body);
             } catch (Exception e) {
@@ -216,73 +169,61 @@ public class PaymentServiceImpl implements PaymentService {
 
     @Override
     public boolean isPaymentCompleted(Long userId) {
-        try {
-            // Get the current active session
-            com._projects.registration.model.core.Session activeSession = getCurrentActiveSession();
-            return isPaymentCompletedForSession(userId, activeSession.getId());
-        } catch (ApiException e) {
-            // If no active session is found, payment can't be completed
-            return false;
-        }
+        return paymentRepo.findByApplicationUserId(userId)
+                .map(payment -> PAYMENT_STATUS_COMPLETED.equals(payment.getStatus()))
+                .orElse(false);
     }
-    
 
+    @Override
     public boolean isPaymentCompletedForSession(Long userId, Long sessionId) {
-        return paymentRepo.findCompletedPaymentByUserIdAndSessionId(userId, sessionId).isPresent();
+        Optional<Payment> paymentOpt = paymentRepo.findCompletedPaymentByUserIdAndSessionId(userId, sessionId);
+        return paymentOpt.isPresent();
+    }
+
+    @Override
+    public Long getSessionRegistrationFee(Long userId) {
+        // TODO: Implement this method
+        return paymentAmount; // Returning default amount for now
+    }
+
+    @Override
+    public List<PaymentDTO> getAllPaymentsByUserId(Long userId) {
+        List<Payment> payments = paymentRepo.findAllPaymentsByUserId(userId);
+        return payments.stream()
+                .map(payment -> new PaymentDTO(
+                        payment.getId(),
+                        payment.getStripeSessionId(),
+                        payment.getStripePaymentIntentId(),
+                        payment.getAmount(),
+                        payment.getCurrency(),
+                        payment.getStatus(),
+                        payment.getCreatedDate(),
+                        payment.getPaidDate()
+                ))
+                .toList();
+    }
+
+    @Override
+    public PaymentDTO getPaymentById(Long paymentId) {
+        return paymentRepo.findById(paymentId)
+                .map(payment -> new PaymentDTO(
+                        payment.getId(),
+                        payment.getStripeSessionId(),
+                        payment.getStripePaymentIntentId(),
+                        payment.getAmount(),
+                        payment.getCurrency(),
+                        payment.getStatus(),
+                        payment.getCreatedDate(),
+                        payment.getPaidDate()))
+                .orElseThrow(() -> new ApiException(ERROR_PAYMENT_NOT_FOUND, HttpStatus.NOT_FOUND, null));
     }
 
     @Override
     public PaymentDTO getPaymentByUserId(Long userId) {
         Payment payment = paymentRepo.findByApplicationUserId(userId)
-            .orElseThrow(() -> new ApiException("No payment found for user", HttpStatus.NOT_FOUND, null));
-        
+                .orElseThrow(() -> new ApiException(ERROR_NO_PAYMENT_FOR_USER, HttpStatus.NOT_FOUND, null));
+
         return new PaymentDTO(
-            payment.getId(),
-            payment.getStripeSessionId(),
-            payment.getStripePaymentIntentId(),
-            payment.getAmount(),
-            payment.getCurrency(),
-            payment.getStatus(),
-            payment.getCreatedDate(),
-            payment.getPaidDate()
-        );
-    }
-
-    // La méthode deletePaymentByUserId a été retirée car elle n'est plus nécessaire
-    // avec la nouvelle gestion des paiements par session qui permet de conserver
-    // l'historique complet des paiements
-
-    @Override
-    public Long getSessionRegistrationFee(Long userId) {
-        CandidateApplication app = applicationRepo.findByUserId(userId).orElse(null);
-        
-        // If user has application with session, use that fee
-        if (app != null && app.getSession() != null) {
-            return app.getSession().getRegistrationFee().longValue();
-        }
-        
-        // Check for current active session
-        try {
-            com._projects.registration.model.core.Session activeSession = getCurrentActiveSession();
-            return activeSession.getRegistrationFee().longValue();
-        } catch (ApiException e) {
-            // Continue to the exception below
-        }
-        
-        // No active session - throw exception to indicate admin must create session first
-        throw new ApiException("No active registration session found. Admin must create an active session with registration fee.", HttpStatus.NOT_FOUND, null);
-    }
-    
-    @Override
-    public List<PaymentDTO> getAllPaymentsByUserId(Long userId) {
-        // Check if application exists
-        applicationRepo.findByUserId(userId)
-            .orElseThrow(() -> new ApiException("Application not found", HttpStatus.NOT_FOUND, null));
-            
-        List<Payment> payments = paymentRepo.findAllPaymentsByUserId(userId);
-        
-        return payments.stream()
-            .map(payment -> new PaymentDTO(
                 payment.getId(),
                 payment.getStripeSessionId(),
                 payment.getStripePaymentIntentId(),
@@ -291,92 +232,34 @@ public class PaymentServiceImpl implements PaymentService {
                 payment.getStatus(),
                 payment.getCreatedDate(),
                 payment.getPaidDate()
-            ))
-            .collect(java.util.stream.Collectors.toList());
-    }
-    
-    @Override
-    public PaymentDTO getPaymentById(Long paymentId) {
-        Payment payment = paymentRepo.findById(paymentId)
-            .orElseThrow(() -> new ApiException("Payment not found", HttpStatus.NOT_FOUND, null));
-            
-        return new PaymentDTO(
-            payment.getId(),
-            payment.getStripeSessionId(),
-            payment.getStripePaymentIntentId(),
-            payment.getAmount(),
-            payment.getCurrency(),
-            payment.getStatus(),
-            payment.getCreatedDate(),
-            payment.getPaidDate()
         );
     }
-    
+
     @Override
     public PaymentDetailDTO getPaymentDetailById(Long paymentId) {
         Payment payment = paymentRepo.findById(paymentId)
-            .orElseThrow(() -> new ApiException("Payment not found", HttpStatus.NOT_FOUND, null));
-        
-        // Get user information from the application
+                .orElseThrow(() -> new ApiException(ERROR_PAYMENT_NOT_FOUND, HttpStatus.NOT_FOUND, null));
+
         Map<String, Object> userInfo = new HashMap<>();
-        try {
-            CandidateApplication app = payment.getApplication();
-            if (app != null && app.getUser() != null) {
-                // Add basic user info
-                User user = app.getUser();
-                userInfo.put("firstName", user.getFirstName());
-                userInfo.put("lastName", user.getLastName());
-                userInfo.put("email", user.getEmail());
-                
-                // Try to get additional info from step 1 if available
-                for (StepRegistration step : app.getSteps()) {
-                    if (step.getStepNumber() == 1 && step.getData() != null) {
-                        try {
-                            // Parse the JSON data manually without using objectMapper
-                            String data = step.getData();
-                            // Simple parsing for common fields
-                            if (data.contains("\"gender\":")) {
-                                int start = data.indexOf("\"gender\":") + 10;
-                                int end = data.indexOf("\"", start);
-                                if (start > 0 && end > start) {
-                                    userInfo.put("gender", data.substring(start, end));
-                                }
-                            }
-                            if (data.contains("\"birthDate\":")) {
-                                int start = data.indexOf("\"birthDate\":") + 13;
-                                int end = data.indexOf("\"", start);
-                                if (start > 0 && end > start) {
-                                    userInfo.put("birthDate", data.substring(start, end));
-                                }
-                            }
-                            if (data.contains("\"nationality\":")) {
-                                int start = data.indexOf("\"nationality\":") + 15;
-                                int end = data.indexOf("\"", start);
-                                if (start > 0 && end > start) {
-                                    userInfo.put("nationality", data.substring(start, end));
-                                }
-                            }
-                        } catch (Exception e) {
-                            log.error("Error parsing step data for user: {}", user.getId(), e);
-                        }
-                        break;
-                    }
-                }
-            }
-        } catch (Exception e) {
-            log.error("Error retrieving user information for payment: {}", paymentId, e);
+        Application application = payment.getApplication();
+        if (application != null && application.getUser() != null) {
+            User user = application.getUser();
+            userInfo.put("userId", user.getId());
+            userInfo.put("firstName", user.getFirstName());
+            userInfo.put("lastName", user.getLastName());
+            userInfo.put("email", user.getEmail());
         }
-        
+
         return new PaymentDetailDTO(
-            payment.getId(),
-            payment.getStripeSessionId(),
-            payment.getStripePaymentIntentId(),
-            payment.getAmount(),
-            payment.getCurrency(),
-            payment.getStatus(),
-            payment.getCreatedDate(),
-            payment.getPaidDate(),
-            userInfo
+                payment.getId(),
+                payment.getStripeSessionId(),
+                payment.getStripePaymentIntentId(),
+                payment.getAmount(),
+                payment.getCurrency(),
+                payment.getStatus(),
+                payment.getCreatedDate(),
+                payment.getPaidDate(),
+                userInfo
         );
     }
 }

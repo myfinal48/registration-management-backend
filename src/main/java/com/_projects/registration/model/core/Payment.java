@@ -22,8 +22,8 @@ Payment {
     private Long id;
     
     @ManyToOne
-    @JsonBackReference(value = "application-payments")
-    private CandidateApplication application;
+    @JsonBackReference
+    private Application application;
     
     @ManyToOne
     @JoinColumn(name = "session_id")

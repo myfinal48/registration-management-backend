@@ -45,5 +45,5 @@ public class Stat {
     @OneToMany(fetch = FetchType.LAZY)
     @JoinColumn(name = "session_id", referencedColumnName = "sessionId", insertable = false, updatable = false)
     @JsonIgnore
-    private List<CandidateApplication> applications;
+    private List<Application> applications;
 }

@@ -1,12 +1,31 @@
 package com._projects.registration.model.core.enums;
 
+/**
+ * Statuts d'une candidature dans l'ordre chronologique du processus
+ */
 public enum ApplicationStatus {
+    /**
+     * Candidature en cours de création/modification par le candidat
+     */
     IN_PROGRESS,
+    
+    /**
+     * Candidature soumise par le candidat, en attente de traitement
+     */
     SUBMITTED,
-    APPROVED,
+    
+    /**
+     * Candidature rejetée par l'agent/admin
+     */
     REJECTED,
-    UNDER_REVIEW,
-    PENDING_PAYMENT,
-    PAID,
-    ACCEPTED,
+    
+    /**
+     * Candidature approuvée par l'agent/admin
+     */
+    APPROVED,
+    
+    /**
+     * Candidature payée par le candidat
+     */
+    PAID
 }

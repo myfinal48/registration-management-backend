@@ -1,6 +1,7 @@
 package com._projects.registration.controller.core;
 
 import com._projects.registration.model.core.UploadedDocument;
+import com._projects.registration.dto.core.UploadedDocumentDTO;
 import com._projects.registration.model.core.enums.DocumentStatus;
 import com._projects.registration.model.core.enums.DocumentType;
 import com._projects.registration.service.core.DocumentService;
@@ -21,6 +22,8 @@ import com._projects.registration.service.audit.AuditLogService;
 import com._projects.registration.dto.audit.AuditLogRequestDTO;
 import com._projects.registration.model.audit.ActionType;
 
+import com._projects.registration.repository.core.ApplicationRepository;
+import org.springframework.http.HttpStatus;
 
 import java.util.List;
 import org.springframework.core.io.InputStreamResource;
@@ -36,17 +39,19 @@ public class DocumentController {
     private final DocumentService documentService;
     private final FileStorageService fileStorageService;
     private final AuditLogService auditLogService;
+    private final ApplicationRepository applicationRepository;
 
     @Operation(summary = "Upload a document", description = "Upload a file for a given document type.")
     @PostMapping(value = "/upload", consumes = "multipart/form-data")
-    public ResponseEntity<UploadedDocument> upload(
+    public ResponseEntity<UploadedDocumentDTO> upload(
             @Parameter(description = "File to upload", required = true)
             @RequestParam("file") MultipartFile file,
             @Parameter(description = "Document type. Possible values: CNI_RECTO, CNI_VERSO, ACTE_NAISSANCE, DIPLOME_BAC, DIPLOME_SUP, PHOTO_IDENTITE. You must use one of these exact values.", required = true, example = "CNI_RECTO")
             @RequestParam("type") DocumentType type,
             @AuthenticationPrincipal User user) {
         Long userId = user.getId();
-        return ResponseEntity.ok(documentService.upload(file, type, userId));
+        UploadedDocument document = documentService.upload(file, type, userId);
+        return ResponseEntity.ok(convertToDTO(document));
     }
 
     /**
@@ -54,29 +59,40 @@ public class DocumentController {
      */
     @GetMapping("/user")
     @Deprecated
-    public ResponseEntity<List<UploadedDocument>> getUserDocuments(@AuthenticationPrincipal User user) {
+    public ResponseEntity<List<UploadedDocumentDTO>> getUserDocuments(@AuthenticationPrincipal User user) {
         Long userId = user.getId();
-        return ResponseEntity.ok(documentService.getDocumentsByUser(userId));
+        List<UploadedDocument> documents = documentService.getDocumentsByUser(userId);
+        List<UploadedDocumentDTO> dtos = documents.stream()
+            .map(this::convertToDTO)
+            .toList();
+        return ResponseEntity.ok(dtos);
     }
 
     // (Optionnel) Endpoint moderne par applicationId
     @GetMapping("/application/{applicationId}")
-    public ResponseEntity<List<UploadedDocument>> getDocumentsByApplication(@PathVariable Long applicationId) {
-        return ResponseEntity.ok(documentService.getDocumentsByApplicationId(applicationId));
+    public ResponseEntity<List<UploadedDocumentDTO>> getDocumentsByApplication(@PathVariable Long applicationId) {
+        var application = applicationRepository.findById(applicationId);
+        if (application.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(null);
+        }
+        List<UploadedDocument> documents = documentService.getDocumentsByApplicationId(applicationId);
+        List<UploadedDocumentDTO> dtos = documents.stream()
+            .map(this::convertToDTO)
+            .toList();
+        return ResponseEntity.ok(dtos);
     }
 
     @PatchMapping("/{id}/valider")
-    public ResponseEntity<UploadedDocument> validate(
+    public ResponseEntity<UploadedDocumentDTO> validate(
             @PathVariable Long id,
             @RequestParam DocumentStatus status,
-
             @RequestParam(required = false) String comment,
             @AuthenticationPrincipal User user) {
         if (status == DocumentStatus.REJECTED && (comment == null || comment.isBlank())) {
             return ResponseEntity.badRequest().body(null);
         }
-        return ResponseEntity.ok(documentService.validate(id, status, comment, user));
-
+        UploadedDocument document = documentService.validate(id, status, comment, user);
+        return ResponseEntity.ok(convertToDTO(document));
     }
 
     @GetMapping("/{id}/download")
@@ -148,5 +164,35 @@ public class DocumentController {
         } else {
             return ResponseEntity.status(403).body("Le document validé ne peut pas être supprimé.");
         }
+    }
+    
+    /**
+     * Converts an UploadedDocument entity to an UploadedDocumentDTO
+     * @param document The UploadedDocument entity to convert
+     * @return The converted UploadedDocumentDTO
+     */
+    private UploadedDocumentDTO convertToDTO(UploadedDocument document) {
+        if (document == null) {
+            return null;
+        }
+        
+        UploadedDocumentDTO dto = new UploadedDocumentDTO();
+        dto.setId(document.getId());
+        dto.setType(document.getType());
+        dto.setFileName(document.getFileName());
+        dto.setMimeType(document.getMimeType());
+        dto.setSize(document.getSize());
+        dto.setUploadedAt(document.getUploadedAt());
+        dto.setStatus(document.getStatus());
+        dto.setLabel(document.getLabel());
+        dto.setValid(document.getValid());
+        dto.setValidatedAt(document.getValidatedAt());
+        dto.setValidationComment(document.getValidationComment());
+        
+        if (document.getApplication() != null) {
+            dto.setApplicationId(document.getApplication().getId());
+        }
+        
+        return dto;
     }
 }
