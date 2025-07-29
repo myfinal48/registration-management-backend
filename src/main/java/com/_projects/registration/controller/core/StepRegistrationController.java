@@ -99,9 +99,18 @@ public class StepRegistrationController {
     public ResponseEntity<?> getStep(@PathVariable int number, @AuthenticationPrincipal User user) {
         try {
             StepRegistration step = service.getStepByUserAndNumber(user.getId(), number);
-            return ResponseEntity.ok(convertToDTO(step));
+            if (step == null) {
+                return ResponseEntity.notFound().build();
+            }
+            StepRegistrationDTO dto = convertToDTO(step);
+            log.info("Returning step {} data: {}", number, dto);
+            return ResponseEntity.ok(dto);
         } catch (ApiException e) {
+            log.error("Error getting step {}: {}", number, e.getMessage());
             return ResponseEntity.status(e.getStatus()).body(e.getMessage());
+        } catch (Exception e) {
+            log.error("Unexpected error getting step {}: {}", number, e.getMessage(), e);
+            return ResponseEntity.status(500).body("Internal server error");
         }
     }
 

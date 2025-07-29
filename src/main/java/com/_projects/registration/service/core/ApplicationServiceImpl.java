@@ -3,10 +3,7 @@ package com._projects.registration.service.core;
 import com._projects.registration.dto.core.ApplicationResponseDTO;
 import com._projects.registration.exceptions.ApiException;
 import com._projects.registration.mapper.core.ApplicationMapper;
-import com._projects.registration.model.core.Application;
-import com._projects.registration.model.core.Session;
-import com._projects.registration.model.core.StepRegistration;
-import com._projects.registration.model.core.UploadedDocument;
+import com._projects.registration.model.core.*;
 import com._projects.registration.model.core.enums.ApplicationStatus;
 import com._projects.registration.model.core.enums.StepStatus;
 import com._projects.registration.model.security.Role;
@@ -55,23 +52,70 @@ public class ApplicationServiceImpl implements ApplicationService {
      */
     private boolean isReadyForSubmissionInternal(Application application) {
         if (application == null) {
+            log.warn("Application is null");
             return false;
         }
 
-        // Vérification des étapes - toutes doivent être IN_PROGRESS ou VALIDATED
-        List<StepRegistration> steps = stepRepository.findByApplicationId(application.getId());
-        boolean allStepsCompleted = steps.stream()
-                .allMatch(step -> step.getStatus() == StepStatus.IN_PROGRESS || step.getStatus() == StepStatus.VALIDATED);
+        log.info("Vérification de la candidature {} pour soumission", application.getId());
 
-        // Vérification des documents - tous les types requis doivent être uploadés
+        // Vérification des étapes 1, 2, 3 - doivent être IN_PROGRESS ou VALIDATED
+        List<StepRegistration> steps = stepRepository.findByApplicationId(application.getId());
+        log.info("Nombre d'étapes trouvées: {}", steps.size());
+        
+        boolean step1Completed = steps.stream()
+                .filter(step -> step.getStepNumber() == 1)
+                .anyMatch(step -> {
+                    log.info("Étape 1: status = {}", step.getStatus());
+                    return step.getStatus() == StepStatus.IN_PROGRESS || step.getStatus() == StepStatus.VALIDATED;
+                });
+        
+        boolean step2Completed = steps.stream()
+                .filter(step -> step.getStepNumber() == 2)
+                .anyMatch(step -> {
+                    log.info("Étape 2: status = {}", step.getStatus());
+                    return step.getStatus() == StepStatus.IN_PROGRESS || step.getStatus() == StepStatus.VALIDATED;
+                });
+        
+        boolean step3Completed = steps.stream()
+                .filter(step -> step.getStepNumber() == 3)
+                .anyMatch(step -> {
+                    log.info("Étape 3: status = {}", step.getStatus());
+                    return step.getStatus() == StepStatus.IN_PROGRESS || step.getStatus() == StepStatus.VALIDATED;
+                });
+        
+        boolean allStepsCompleted = step1Completed && step2Completed && step3Completed;
+        log.info("Toutes les étapes complétées: {} (1:{}, 2:{}, 3:{})", allStepsCompleted, step1Completed, step2Completed, step3Completed);
+
+        // Vérification des documents - tous les types requis doivent être uploadés (sauf DIPLOME_SUP qui est optionnel)
         List<UploadedDocument> documents = documentRepository.findByApplicationId(application.getId());
-        boolean allDocsUploaded = java.util.Arrays.stream(com._projects.registration.model.core.enums.DocumentType.values())
-                .allMatch(type -> documents.stream().anyMatch(doc -> doc.getType() == type));
+        log.info("Nombre de documents trouvés: {}", documents.size());
+        
+        com._projects.registration.model.core.enums.DocumentType[] requiredTypes = 
+            java.util.Arrays.stream(com._projects.registration.model.core.enums.DocumentType.values())
+                .filter(type -> type != com._projects.registration.model.core.enums.DocumentType.DIPLOME_SUP)
+                .toArray(com._projects.registration.model.core.enums.DocumentType[]::new);
+        log.info("Types de documents requis: {}", java.util.Arrays.toString(requiredTypes));
+        
+        for (UploadedDocument doc : documents) {
+            log.info("Document trouvé: type = {}", doc.getType());
+        }
+        
+        boolean allDocsUploaded = java.util.Arrays.stream(requiredTypes)
+                .allMatch(type -> {
+                    boolean hasType = documents.stream().anyMatch(doc -> doc.getType() == type);
+                    log.info("Type {} présent: {}", type, hasType);
+                    return hasType;
+                });
+        log.info("Tous les documents requis uploadés: {}", allDocsUploaded);
 
         // Vérification de la filière principale
         boolean majorSelected = application.getPrimaryMajor() != null;
+        log.info("Filière principale sélectionnée: {} (primaryMajor = {})", majorSelected, application.getPrimaryMajor());
 
-        return allStepsCompleted && allDocsUploaded && majorSelected;
+        boolean isReady = allStepsCompleted && allDocsUploaded && majorSelected;
+        log.info("Candidature prête pour soumission: {}", isReady);
+        
+        return isReady;
     }
 
     @Override
@@ -224,13 +268,29 @@ public class ApplicationServiceImpl implements ApplicationService {
 
     @Override
     public void submitApplication(Long applicationId) {
-        log.info("Tentative de soumission de candidature {}", applicationId);
+        submitApplication(applicationId, null, null);
+    }
+
+    public void submitApplication(Long applicationId, Long primaryMajorId, Long secondaryMajorId) {
+        log.info("Tentative de soumission de candidature {} avec majors: primary={}, secondary={}", applicationId, primaryMajorId, secondaryMajorId);
 
         Application application = applicationRepository.findById(applicationId)
                 .orElseThrow(() -> new ApiException("Aucune candidature trouvée", HttpStatus.NOT_FOUND, null));
 
         if (application.getApplicationStatus() == ApplicationStatus.SUBMITTED) {
             throw new ApiException("Cette candidature a déjà été soumise", HttpStatus.CONFLICT, null);
+        }
+
+        // Assigner les majors si fournis
+        if (primaryMajorId != null) {
+            Major primaryMajor = new Major();
+            primaryMajor.setId(primaryMajorId);
+            application.setPrimaryMajor(primaryMajor);
+        }
+        if (secondaryMajorId != null) {
+            Major secondaryMajor = new Major();
+            secondaryMajor.setId(secondaryMajorId);
+            application.setSecondaryMajor(secondaryMajor);
         }
 
         if (!isReadyForSubmissionInternal(application)) {
