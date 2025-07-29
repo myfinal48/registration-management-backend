@@ -159,9 +159,12 @@ public class ApplicationController {
         summary = "Submit the candidate's application (CANDIDATE/ADMIN only)",
         description = "Permet à un candidat de soumettre sa candidature après vérification de la complétude. Accessible uniquement aux candidats."
     )
-    public ResponseEntity<?> submitApplication(@PathVariable Long id) {
+    public ResponseEntity<?> submitApplication(
+            @PathVariable Long id,
+            @RequestParam Long primaryMajorId,
+            @RequestParam(required = false) Long secondaryMajorId) {
         try {
-            service.submitApplication(id);
+            service.submitApplication(id, primaryMajorId, secondaryMajorId);
             return ResponseEntity.ok("Application submitted successfully");
         } catch (ApiException e) {
             return ResponseEntity.status(e.getStatus()).body(e.getMessage());

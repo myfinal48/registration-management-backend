@@ -33,6 +33,7 @@ import com._projects.registration.dto.core.StepInfoDTO;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
+import com.fasterxml.jackson.core.JsonProcessingException;
 
 @Service
 @RequiredArgsConstructor
@@ -159,6 +160,12 @@ public class StepRegistrationServiceImpl implements StepRegistrationService {
         if (!application.getUser().getId().equals(userId)) {
             throw new StepRegistrationException("User is not authorized to access this application", null);
         }
+        
+        // Traitement spécial pour l'étape 4 (documents)
+        if (stepNumber == 4) {
+            return getOrCreateStep4WithDocuments(application);
+        }
+        
         return stepRepo.findByApplicationAndStepNumber(application, stepNumber).orElse(null);
     }
 
@@ -231,15 +238,53 @@ public class StepRegistrationServiceImpl implements StepRegistrationService {
             throw new StepRegistrationException("Invalid userId", null);
         }
         
-        List<StepStatus> allSteps = getProgress(userId);
+        List<Application> apps = applicationRepo.findAllByUserId(userId);
+        if (apps.isEmpty()) {
+            return 0.0;
+        }
         
-        // Compter les étapes complétées (IN_PROGRESS ou VALIDATED)
-        long completedSteps = allSteps.stream()
-                .mapToLong(status -> (status == StepStatus.IN_PROGRESS || status == StepStatus.VALIDATED) ? 1 : 0)
-                .sum();
+        Application application = apps.get(0);
+        List<StepRegistration> steps = stepRepo.findByApplicationId(application.getId());
         
-        // Calculer le pourcentage sur base de 5 étapes
-        return (completedSteps * 100.0) / 5.0;
+        double percentage = 0.0;
+        
+        // Étapes 1, 2, 3 - 20% chacune
+        for (int i = 1; i <= 3; i++) {
+            final int stepNumber = i;
+            boolean stepCompleted = steps.stream()
+                    .filter(step -> step.getStepNumber() == stepNumber)
+                    .anyMatch(step -> step.getStatus() == StepStatus.IN_PROGRESS || step.getStatus() == StepStatus.VALIDATED);
+            
+            if (stepCompleted) {
+                percentage += 20.0;
+            }
+        }
+        
+        // Étape 4 : Documents - 20%
+        List<UploadedDocument> docs = documentService.getDocumentsByApplicationId(application.getId());
+        DocumentType[] requiredTypes = java.util.Arrays.stream(DocumentType.values())
+                .filter(type -> type != DocumentType.DIPLOME_SUP)
+                .toArray(DocumentType[]::new);
+        
+        boolean allDocsUploaded = java.util.Arrays.stream(requiredTypes)
+                .allMatch(type -> docs.stream().anyMatch(doc -> doc.getType() == type));
+        
+        boolean someDocsUploaded = docs.size() > 0;
+        
+        if (allDocsUploaded || someDocsUploaded) {
+            percentage += 20.0;
+        }
+        
+        // Étape 5 : Soumission avec choix de filière - 20%
+        boolean isSubmitted = application.getApplicationStatus() == ApplicationStatus.SUBMITTED ||
+                            application.getApplicationStatus() == ApplicationStatus.APPROVED ||
+                            application.getApplicationStatus() == ApplicationStatus.PAID;
+        
+        if (isSubmitted && application.getPrimaryMajor() != null) {
+            percentage += 20.0;
+        }
+        
+        return Math.min(percentage, 100.0);
     }
 
     @Override
@@ -567,5 +612,60 @@ public class StepRegistrationServiceImpl implements StepRegistrationService {
             return applicationRepo.save(app);
         }
         return apps.get(0);
+    }
+    
+    /**
+     * Récupère ou crée l'étape 4 avec les IDs des documents
+     */
+    private StepRegistration getOrCreateStep4WithDocuments(Application application) {
+        // Chercher l'étape 4 existante
+        StepRegistration step4 = stepRepo.findByApplicationAndStepNumber(application, 4)
+                .orElse(null);
+        
+        // Si elle n'existe pas, la créer
+        if (step4 == null) {
+            step4 = new StepRegistration(4, application);
+            step4.setStatus(StepStatus.NOT_STARTED);
+            step4.setLastModifiedDate(LocalDateTime.now());
+        }
+        
+        // Récupérer les documents de l'application
+        List<UploadedDocument> documents = documentService.getDocumentsByApplicationId(application.getId());
+        
+        // Créer un objet avec les IDs des documents
+        Map<String, Object> documentsData = new java.util.HashMap<>();
+        documentsData.put("documentIds", documents.stream()
+                .map(UploadedDocument::getId)
+                .collect(java.util.stream.Collectors.toList()));
+        
+        // Mettre à jour le statut selon les documents présents
+        DocumentType[] requiredTypes = java.util.Arrays.stream(DocumentType.values())
+                .filter(type -> type != DocumentType.DIPLOME_SUP)
+                .toArray(DocumentType[]::new);
+        
+        boolean allDocsUploaded = java.util.Arrays.stream(requiredTypes)
+                .allMatch(type -> documents.stream().anyMatch(doc -> doc.getType() == type));
+        
+        boolean someDocsUploaded = documents.size() > 0;
+        
+        if (allDocsUploaded) {
+            step4.setStatus(StepStatus.VALIDATED);
+        } else if (someDocsUploaded) {
+            step4.setStatus(StepStatus.IN_PROGRESS);
+        } else {
+            step4.setStatus(StepStatus.NOT_STARTED);
+        }
+        
+        // Sauvegarder les données des documents dans l'étape
+        try {
+            step4.setData(objectMapper.writeValueAsString(documentsData));
+        } catch (JsonProcessingException e) {
+            logger.error("Erreur lors de la sérialisation des données de l'étape 4", e);
+        }
+        
+        step4.setLastModifiedDate(LocalDateTime.now());
+        
+        // Sauvegarder l'étape
+        return stepRepo.save(step4);
     }
 }

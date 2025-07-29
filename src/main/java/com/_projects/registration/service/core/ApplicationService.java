@@ -19,6 +19,15 @@ public interface ApplicationService {
     void submitApplication(Long userId);
 
     /**
+     * Soumet une candidature avec sélection des majors
+     * @param applicationId ID de la candidature
+     * @param primaryMajorId ID de la major principale
+     * @param secondaryMajorId ID de la major secondaire (optionnel)
+     * @throws com._projects.registration.exceptions.ApiException si la candidature n'est pas prête ou déjà soumise
+     */
+    void submitApplication(Long applicationId, Long primaryMajorId, Long secondaryMajorId);
+
+    /**
      * Vérifie si une candidature est prête pour la soumission
      * @param userId ID de l'utilisateur
      * @return true si la candidature est prête
