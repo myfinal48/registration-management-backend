@@ -139,11 +139,6 @@
 			<version>2.15.1</version>
 		</dependency>
 
-    <!-- Spring Boot Web for servlet support -->
-		<dependency>
-			<groupId>org.springframework.boot</groupId>
-			<artifactId>spring-boot-starter-web</artifactId>
-		</dependency>
 
 		<!-- Servlet API for HttpServletResponse -->
 		<dependency>
