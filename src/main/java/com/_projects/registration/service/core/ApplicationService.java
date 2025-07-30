@@ -132,19 +132,13 @@ public interface ApplicationService {
     void deleteById(Long id);
 
     /**
-     * Valide une candidature (passage au statut APPROVED)
+     * Valide ou rejette une candidature (passage au statut APPROVED ou REJECTED)
      * @param applicationId ID de la candidature
-     * @param agentId ID de l'agent qui valide
+     * @param agentId ID de l'agent qui effectue l'action
+     * @param status Le nouveau statut (APPROVED ou REJECTED)
+     * @param comment Un commentaire (obligatoire si rejet)
      */
-    void validateApplication(Long applicationId, Long agentId);
-
-    /**
-     * Rejette une candidature (passage au statut REJECTED)
-     * @param applicationId ID de la candidature
-     * @param agentId ID de l'agent qui rejette
-     * @param reason Raison du rejet
-     */
-    void rejectApplication(Long applicationId, Long agentId, String reason);
+    void validateOrRejectApplication(Long applicationId, Long agentId, ApplicationStatus status, String comment);
 
     /**
      * Marque une candidature comme payée (passage au statut PAID)

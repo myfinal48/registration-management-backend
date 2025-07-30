@@ -52,6 +52,7 @@ public class Application {
     @ManyToOne
     @JoinColumn(name = "assigned_agent_id")
     private User assignedAgent;
+    private String rejectionReason;
     
     @OneToMany(mappedBy = "application")
     @JsonManagedReference(value = "application-payments")
