@@ -266,6 +266,7 @@ public class StepRegistrationController {
         dto.setStatus(step.getStatus());
         dto.setLastModifiedDate(step.getLastModifiedDate());
         dto.setVersion(step.getVersion());
+        dto.setValidationComment(step.getValidationComment());
         try {
             dto.setDataObject(step.getDataObject());
         } catch (IOException e) {

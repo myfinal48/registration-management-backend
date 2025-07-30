@@ -20,7 +20,7 @@ package com._projects.registration.model.core.enums;
  * - APPEAL: Étape en recours suite à un rejet
  */
 public enum StepStatus {
-    NOT_STARTED, IN_PROGRESS, SUBMITTED, VALIDATED, REJECTED, APPEAL
+    IN_PROGRESS, VALIDATED, REJECTED
 }
 
 
