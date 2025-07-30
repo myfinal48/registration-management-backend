@@ -58,4 +58,11 @@ public interface StepRegistrationService {
     List<StepRegistrationDTO> getAllValidatedStepsByUserId(Long userId);
 
     StepRegistration validateOrRejectStep(Long stepId, StepStatus status, String comment, User agent);
+
+    /**
+     * Retrieve a step by its unique ID.
+     * @param stepId the step ID
+     * @return the StepRegistration entity or null if not found
+     */
+    StepRegistration getStepById(Long stepId);
 }
