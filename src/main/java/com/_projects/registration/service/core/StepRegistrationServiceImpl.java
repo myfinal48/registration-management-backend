@@ -202,11 +202,11 @@ public class StepRegistrationServiceImpl implements StepRegistrationService {
         if (apps.isEmpty()) {
             // Retourne un tableau de statuts par défaut (5 étapes toutes à NOT_STARTED)
             return java.util.Arrays.asList(
-                StepStatus.NOT_STARTED,
-                StepStatus.NOT_STARTED,
-                StepStatus.NOT_STARTED,
-                StepStatus.NOT_STARTED,  // Étape documents
-                StepStatus.NOT_STARTED   // Étape choix filière
+                StepStatus.IN_PROGRESS,
+                StepStatus.IN_PROGRESS,
+                StepStatus.IN_PROGRESS,
+                StepStatus.IN_PROGRESS,  // Étape documents
+                StepStatus.IN_PROGRESS   // Étape choix filière
             );
         }
         Application application = apps.get(0);
@@ -222,7 +222,7 @@ public class StepRegistrationServiceImpl implements StepRegistrationService {
                     .filter(step -> step.getStepNumber() == stepNumber)
                     .map(StepRegistration::getStatus)
                     .findFirst()
-                    .orElse(StepStatus.NOT_STARTED);
+                    .orElse(StepStatus.IN_PROGRESS);
             allSteps.add(status);
         }
         
@@ -230,11 +230,11 @@ public class StepRegistrationServiceImpl implements StepRegistrationService {
         List<UploadedDocument> docs = documentService.getDocumentsByApplicationId(application.getId());
         boolean allDocsUploaded = java.util.Arrays.stream(DocumentType.values())
                 .allMatch(type -> docs.stream().anyMatch(doc -> doc.getType() == type));
-        allSteps.add(allDocsUploaded ? StepStatus.VALIDATED : StepStatus.NOT_STARTED);
+        allSteps.add(allDocsUploaded ? StepStatus.VALIDATED : StepStatus.IN_PROGRESS);
         
         // Étape 5 : Choix des filières
         boolean majorSelected = application.getPrimaryMajor() != null;
-        allSteps.add(majorSelected ? StepStatus.VALIDATED : StepStatus.NOT_STARTED);
+        allSteps.add(majorSelected ? StepStatus.VALIDATED : StepStatus.IN_PROGRESS);
         
         return allSteps;
     }
@@ -690,7 +690,7 @@ public class StepRegistrationServiceImpl implements StepRegistrationService {
         // Si elle n'existe pas, la créer
         if (step4 == null) {
             step4 = new StepRegistration(4, application);
-            step4.setStatus(StepStatus.NOT_STARTED);
+            step4.setStatus(StepStatus.IN_PROGRESS);
             step4.setLastModifiedDate(LocalDateTime.now());
         }
         
@@ -718,7 +718,7 @@ public class StepRegistrationServiceImpl implements StepRegistrationService {
         } else if (someDocsUploaded) {
             step4.setStatus(StepStatus.IN_PROGRESS);
         } else {
-            step4.setStatus(StepStatus.NOT_STARTED);
+            step4.setStatus(StepStatus.IN_PROGRESS);
         }
         
         // Sauvegarder les données des documents dans l'étape

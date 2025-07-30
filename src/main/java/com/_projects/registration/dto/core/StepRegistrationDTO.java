@@ -19,4 +19,5 @@ public class StepRegistrationDTO {
     private Long version;
     private Map<String, Object> dataObject;
     private Long applicationId;
+    private String validationComment;
 }
