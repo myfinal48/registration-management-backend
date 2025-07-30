@@ -9,6 +9,8 @@ import com._projects.registration.dto.core.Step3DTO;
 import com._projects.registration.model.core.Application;
 import com._projects.registration.model.core.StepRegistration;
 import com._projects.registration.model.core.enums.StepStatus;
+import com._projects.registration.model.security.User;
+
 import java.util.List;
 import java.util.Map;
 
@@ -54,4 +56,6 @@ public interface StepRegistrationService {
      * @return Liste des DTOs des étapes validées
      */
     List<StepRegistrationDTO> getAllValidatedStepsByUserId(Long userId);
+
+    StepRegistration validateOrRejectStep(Long stepId, StepStatus status, String comment, User agent);
 }

@@ -1,42 +1,36 @@
 package com._projects.registration.service.core;
 
 import com._projects.registration.dto.audit.AuditLogRequestDTO;
-import com._projects.registration.dto.core.RegistrationFormDTO;
-import com._projects.registration.dto.core.StepRegistrationDTO;
-import com._projects.registration.dto.core.SubmissionStatusDTO;
+import com._projects.registration.dto.core.*;
 import com._projects.registration.exceptions.ApiException;
+import com._projects.registration.exceptions.ResourceNotFoundException;
+import com._projects.registration.exceptions.StepModificationNotAllowedException;
+import com._projects.registration.exceptions.StepRegistrationException;
 import com._projects.registration.model.audit.ActionType;
 import com._projects.registration.model.core.Application;
 import com._projects.registration.model.core.StepRegistration;
-import com._projects.registration.model.core.enums.StepStatus;
+import com._projects.registration.model.core.UploadedDocument;
 import com._projects.registration.model.core.enums.ApplicationStatus;
+import com._projects.registration.model.core.enums.DocumentType;
+import com._projects.registration.model.core.enums.StepStatus;
+import com._projects.registration.model.security.User;
 import com._projects.registration.repository.core.ApplicationRepository;
 import com._projects.registration.repository.core.StepRegistrationRepository;
 import com._projects.registration.repository.security.UserRepository;
 import com._projects.registration.service.audit.AuditLogService;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import com._projects.registration.service.email.EmailService;
 import com.fasterxml.jackson.core.JsonProcessingException;
-import lombok.RequiredArgsConstructor;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
-import com._projects.registration.exceptions.StepRegistrationException;
-import com._projects.registration.exceptions.StepModificationNotAllowedException;
-import com._projects.registration.model.core.UploadedDocument;
-import com._projects.registration.model.core.enums.DocumentType;
-import com._projects.registration.dto.core.ApplicationSubmissionResponseDTO;
-import com._projects.registration.dto.core.DocumentInfoDTO;
-import com._projects.registration.dto.core.MajorInfoDTO;
-import com._projects.registration.dto.core.StepInfoDTO;
 
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
-import com.fasterxml.jackson.core.JsonProcessingException;
 
 @Service
-@RequiredArgsConstructor
 public class StepRegistrationServiceImpl implements StepRegistrationService {
     private static final Logger logger = LoggerFactory.getLogger(StepRegistrationServiceImpl.class);
     private final StepRegistrationRepository stepRepo;
@@ -47,6 +41,19 @@ public class StepRegistrationServiceImpl implements StepRegistrationService {
     private final DocumentService documentService;
     private final AuditLogService auditLogService;
     private final StepValidationService stepValidationService;
+    private final EmailService emailService;
+
+    public StepRegistrationServiceImpl(StepRegistrationRepository stepRepo, ApplicationRepository applicationRepo, UserRepository userRepo, ObjectMapper objectMapper, PaymentService paymentService, DocumentService documentService, AuditLogService auditLogService, StepValidationService stepValidationService, EmailService emailService) {
+        this.stepRepo = stepRepo;
+        this.applicationRepo = applicationRepo;
+        this.userRepo = userRepo;
+        this.objectMapper = objectMapper;
+        this.paymentService = paymentService;
+        this.documentService = documentService;
+        this.auditLogService = auditLogService;
+        this.stepValidationService = stepValidationService;
+        this.emailService = emailService;
+    }
 
     @Override
     public StepRegistration saveOrUpdateStep(Long userId, int stepNumber, Map<String, Object> data, Long agentId) {
@@ -561,16 +568,74 @@ public class StepRegistrationServiceImpl implements StepRegistrationService {
     }
     
     @Override
+    public StepRegistration validateOrRejectStep(Long stepId, StepStatus status, String comment, User agent) {
+        if (stepId == null || status == null || agent == null) {
+            throw new IllegalArgumentException("Step ID, status, and agent cannot be null");
+        }
+
+        if (status == StepStatus.REJECTED && (comment == null || comment.isBlank())) {
+            throw new StepRegistrationException("A comment is required when rejecting a step", null);
+        }
+
+        StepRegistration step = stepRepo.findById(stepId)
+                .orElseThrow(() -> new ResourceNotFoundException("Step not found with id: " + stepId));
+
+        step.setStatus(status);
+        step.setValidationComment(comment);
+        step.setValidatedBy(agent.getId());
+        step.setLastModifiedDate(LocalDateTime.now());
+
+        StepRegistration savedStep = stepRepo.save(step);
+
+        // Check if all steps are validated to update the application status
+        boolean allStepsValidated = stepValidationService.isReadyForSubmission(step.getApplication().getUser().getId());
+        if (allStepsValidated) {
+            // The application status will be updated by the validation service or a dedicated process
+            // when all steps are validated, avoiding circular dependencies
+            logger.info("All steps validated for user {}. Application ready for approval.", step.getApplication().getUser().getId());
+        }
+
+        if (status == StepStatus.REJECTED) {
+            // Send email notification to the candidate
+            Application application = step.getApplication();
+            if (application != null && application.getUser() != null && application.getUser().getEmail() != null) {
+                String to = application.getUser().getEmail();
+                String subject = "Update on your registration step " + step.getStepNumber();
+                String body = String.format(
+                    "Hello,\n\nYour registration step %d has been reviewed and requires your attention.\n\nStatus: REJECTED\nReason: %s\n\nPlease log in to your account to make the necessary changes.",
+                    step.getStepNumber(),
+                    comment
+                );
+                try {
+                    emailService.sendEmail(to, subject, body);
+                    logger.info("Rejection notification sent for step {} to {}", step.getId(), to);
+                } catch (Exception e) {
+                    logger.error("Failed to send rejection email for step {}", step.getId(), e);
+                }
+            }
+        }
+
+        return savedStep;
+    }
+
+    @Override
     public List<StepRegistrationDTO> getAllValidatedStepsByUserId(Long userId) {
         Application application = getApplicationByUserId(userId);
         if (application == null) {
             return java.util.Collections.emptyList();
         }
-        
         return stepRepo.findByApplicationId(application.getId()).stream()
-            .filter(step -> step.getStatus() == StepStatus.VALIDATED)
-            .map(this::convertToDTO)
-            .toList();
+                .filter(step -> step.getStatus() == StepStatus.VALIDATED)
+                .map(this::convertToDTO)
+                .toList();
+    }
+
+    @Override
+    public StepRegistration getStepById(Long stepId) {
+        if (stepId == null || stepId <= 0) {
+            throw new StepRegistrationException("Invalid step ID", null);
+        }
+        return stepRepo.findById(stepId).orElse(null);
     }
     
     /**
