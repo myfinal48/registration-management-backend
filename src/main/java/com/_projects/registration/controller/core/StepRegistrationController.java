@@ -6,6 +6,7 @@ import com._projects.registration.service.core.StepRegistrationService;
 import com._projects.registration.mapper.core.StepRegistrationMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -184,6 +185,29 @@ public class StepRegistrationController {
     public ResponseEntity<ApplicationSubmissionResponseDTO> submitApplication(@AuthenticationPrincipal User user) {
         ApplicationSubmissionResponseDTO response = service.submitApplication(user.getId());
         return ResponseEntity.ok(response);
+    }
+
+    @GetMapping("id/{stepId}")
+    @Operation(
+        summary = "Get step by ID",
+        description = "Récupère les données d'une étape spécifique du processus d'inscription en utilisant son ID unique"
+    )
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "Étape récupérée avec succès",
+                    content = @Content(schema = @Schema(implementation = StepRegistrationDTO.class))),
+        @ApiResponse(responseCode = "403", description = "Accès refusé - Les candidats ne peuvent accéder qu'à leurs propres étapes"),
+        @ApiResponse(responseCode = "404", description = "Étape non trouvée")
+    })
+    public ResponseEntity<StepRegistrationDTO> getStepById(@PathVariable Long stepId, @AuthenticationPrincipal User user) {
+        StepRegistration step = service.getStepById(stepId);
+        if (step == null) {
+            throw new ApiException("Step not found", HttpStatus.NOT_FOUND);
+        }
+        // If candidate, ensure ownership
+        if (user.getRole() == Role.CANDIDATE && !step.getApplication().getUser().getId().equals(user.getId())) {
+            throw new ApiException("Access denied", HttpStatus.FORBIDDEN);
+        }
+        return ResponseEntity.ok(convertToDTO(step));
     }
 
     @GetMapping("/all-validated")
