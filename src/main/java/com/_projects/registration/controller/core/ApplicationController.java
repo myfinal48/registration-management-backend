@@ -2,6 +2,9 @@ package com._projects.registration.controller.core;
 
 import com._projects.registration.exceptions.ApiException;
 import com._projects.registration.model.core.enums.ApplicationStatus;
+import com._projects.registration.dto.core.ApplicationValidationRequestDTO;
+
+import java.util.List;
 import com._projects.registration.dto.core.ApplicationRequestDTO;
 import com._projects.registration.dto.core.ApplicationResponseDTO;
 import com._projects.registration.model.security.User;
@@ -30,7 +33,7 @@ public class ApplicationController {
         summary = "Revert application status to IN_PROGRESS (ADMIN only)",
         description = "Permet à un administrateur de remettre une candidature à l'état IN_PROGRESS. Accessible uniquement aux administrateurs."
     )
-    public ResponseEntity<?> revertToInProgress(@PathVariable Long userId) {
+    public ResponseEntity<String> revertToInProgress(@PathVariable Long userId) {
         service.revertToInProgress(userId);
         return ResponseEntity.ok("Status reverted to IN_PROGRESS");
     }
@@ -42,7 +45,7 @@ public class ApplicationController {
         summary = "Reset all steps to IN_PROGRESS for a candidate (ADMIN only)",
         description = "Permet à un administrateur de réinitialiser toutes les étapes d'une candidature à IN_PROGRESS. Accessible uniquement aux administrateurs."
     )
-    public ResponseEntity<?> resetAllStepsToInProgress(@PathVariable Long userId) {
+    public ResponseEntity<String> resetAllStepsToInProgress(@PathVariable Long userId) {
         service.resetAllStepsToInProgress(userId);
         return ResponseEntity.ok("All steps reset to IN_PROGRESS");
     }
@@ -53,7 +56,7 @@ public class ApplicationController {
         summary = "Get all applications by status (ADMIN only)",
         description = "Returns the list of all applications filtered by status. Accessible uniquement aux utilisateurs ayant le rôle ADMIN. Les agents et candidats n'ont pas accès à cette ressource."
     )
-    public ResponseEntity<?> getAllByStatus(
+    public ResponseEntity<List<ApplicationResponseDTO>> getAllByStatus(
         @Parameter(
             name = "status",
             description = "Status to filter applications",
@@ -80,7 +83,7 @@ public class ApplicationController {
         summary = "Get application by ID (ADMIN/AGENT only)",
         description = "Retourne une candidature par son ID. Accessible uniquement aux administrateurs et agents."
     )
-    public ResponseEntity<?> getById(@PathVariable Long id) {
+    public ResponseEntity<ApplicationResponseDTO> getById(@PathVariable Long id) {
         ApplicationResponseDTO dto = service.getById(id);
         if (dto == null) {
             return ResponseEntity.notFound().build();
@@ -95,7 +98,7 @@ public class ApplicationController {
         summary = "Get all applications of a candidate by userId (ADMIN only)",
         description = "Permet à un administrateur de consulter toutes les candidatures d'un candidat par son userId. Accessible uniquement aux administrateurs."
     )
-    public ResponseEntity<?> getApplicationsByCandidateUserId(@PathVariable Long id) {
+    public ResponseEntity<List<ApplicationResponseDTO>> getApplicationsByCandidateUserId(@PathVariable Long id) {
         var applications = service.getApplicationsByCandidate(id);
         return ResponseEntity.ok(applications);
     }
@@ -107,7 +110,7 @@ public class ApplicationController {
         summary = "Create a new application (CANDIDATE only)",
         description = "Permet à un candidat de créer et soumettre une nouvelle candidature. Accessible uniquement aux candidats."
     )
-    public ResponseEntity<?> createApplication(
+    public ResponseEntity<ApplicationResponseDTO> createApplication(
             @AuthenticationPrincipal User user,
             @Valid @RequestBody ApplicationRequestDTO request) {
         ApplicationResponseDTO application = service.createApplication(
@@ -124,10 +127,7 @@ public class ApplicationController {
         summary = "Get all applications of the authenticated candidate (CANDIDATE only)",
         description = "Retourne toutes les candidatures du candidat authentifié. Accessible uniquement aux candidats."
     )
-    public ResponseEntity<?> getMyApplications(@AuthenticationPrincipal User user) {
-        if (user == null) {
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("User not authenticated");
-        }
+    public ResponseEntity<List<ApplicationResponseDTO>> getMyApplications(@AuthenticationPrincipal User user) {
         try {
             var applications = service.getApplicationsByCandidate(user.getId());
             return ResponseEntity.ok(applications);
@@ -143,7 +143,7 @@ public class ApplicationController {
         summary = "Get candidate's application for a specific session (CANDIDATE only)",
         description = "Retourne la candidature du candidat authentifié pour une session donnée. Accessible uniquement aux candidats."
     )
-    public ResponseEntity<?> getMyApplicationForSession(
+    public ResponseEntity<ApplicationResponseDTO> getMyApplicationForSession(
             @AuthenticationPrincipal User user,
             @PathVariable Long sessionId) {
         ApplicationResponseDTO application = service.getApplicationByUserAndSession(user.getId(), sessionId);
@@ -159,7 +159,7 @@ public class ApplicationController {
         summary = "Submit the candidate's application (CANDIDATE/ADMIN only)",
         description = "Permet à un candidat de soumettre sa candidature après vérification de la complétude. Accessible uniquement aux candidats."
     )
-    public ResponseEntity<?> submitApplication(
+    public ResponseEntity<String> submitApplication(
             @PathVariable Long id,
             @RequestParam Long primaryMajorId,
             @RequestParam(required = false) Long secondaryMajorId) {
@@ -179,7 +179,7 @@ public class ApplicationController {
         summary = "Get applications assigned to the authenticated agent (AGENT only)",
         description = "Retourne la liste des candidatures assignées à l'agent authentifié. Accessible uniquement aux agents."
     )
-    public ResponseEntity<?> getAssignedApplications(@AuthenticationPrincipal User user) {
+    public ResponseEntity<List<ApplicationResponseDTO>> getAssignedApplications(@AuthenticationPrincipal User user) {
         var applications = service.getApplicationsByAgent(user.getId());
         return ResponseEntity.ok(applications);
     }
@@ -212,13 +212,32 @@ public class ApplicationController {
         return ResponseEntity.ok("Agent reassigned successfully");
     }
 
+    @PatchMapping("/{id}/validate")
+    @PreAuthorize("hasRole('AGENT')")
+    @Operation(
+        summary = "Validate or reject an application (AGENT only)",
+        description = "Allows an agent to validate or reject an application, changing its status to APPROVED or REJECTED. A comment is required for rejection."
+    )
+    public ResponseEntity<String> validateOrRejectApplication(
+            @PathVariable Long id,
+            @Valid @RequestBody ApplicationValidationRequestDTO request,
+            @AuthenticationPrincipal User user) {
+        try {
+            service.validateOrRejectApplication(id, user.getId(), request.getStatus(), request.getComment());
+            String action = request.getStatus() == ApplicationStatus.APPROVED ? "validated" : "rejected";
+            return ResponseEntity.ok("Application " + action + " successfully");
+        } catch (ApiException e) {
+            return ResponseEntity.status(e.getStatus()).body(e.getMessage());
+        }
+    }
+
     @DeleteMapping("/{id}")
     @PreAuthorize("hasAnyRole('ADMIN', 'CANDIDATE')")
     @Operation(
         summary = "Delete an application by ID (ADMIN or CANDIDATE)",
         description = "Permet à un administrateur de supprimer n'importe quelle candidature, ou à un candidat de supprimer uniquement la sienne."
     )
-    public ResponseEntity<?> deleteApplication(
+    public ResponseEntity<String> deleteApplication(
             @PathVariable Long id,
             @AuthenticationPrincipal User user) {
         ApplicationResponseDTO application = service.getById(id);

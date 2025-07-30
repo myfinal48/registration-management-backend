@@ -19,6 +19,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -41,6 +42,71 @@ public class ApplicationServiceImpl implements ApplicationService {
     private final StepRegistrationService stepRegistrationService;
     private final ApplicationMapper applicationMapper;
 
+    @Override
+    public void validateOrRejectApplication(Long applicationId, Long agentId, ApplicationStatus status, String comment) {
+        log.info("[START] Agent {} attempts to {} application {} with comment: '{}'", agentId, status, applicationId, comment);
+
+        Application application = applicationRepository.findById(applicationId)
+                .orElseThrow(() -> new ApiException("Application not found", HttpStatus.NOT_FOUND));
+        log.debug("Found application {}", applicationId);
+
+        if (application.getApplicationStatus() != ApplicationStatus.SUBMITTED) {
+            log.warn("Application {} is not in SUBMITTED status. Current status: {}", applicationId, application.getApplicationStatus());
+            throw new ApiException("Application must be in SUBMITTED status to be validated or rejected.", HttpStatus.BAD_REQUEST);
+        }
+
+        if (status == ApplicationStatus.APPROVED) {
+            log.debug("Proceeding with validation for application {}", applicationId);
+            validateApplication(application, agentId);
+        } else if (status == ApplicationStatus.REJECTED) {
+            log.debug("Proceeding with rejection for application {}", applicationId);
+            rejectApplication(application, agentId, comment);
+        } else {
+            log.error("Invalid status '{}' provided for application {}", status, applicationId);
+            throw new ApiException("Invalid status provided for validation/rejection.", HttpStatus.BAD_REQUEST);
+        }
+        log.info("[END] Finished processing validation/rejection for application {}", applicationId);
+    }
+
+    private void validateApplication(Application application, Long agentId) {
+        log.info("[START] Validating application {}", application.getId());
+        List<StepRegistration> steps = stepRepository.findByApplicationId(application.getId());
+        log.debug("Found {} steps for application {}", steps.size(), application.getId());
+
+        boolean allStepsValidated = steps.stream()
+                .allMatch(step -> step.getStatus() == StepStatus.VALIDATED);
+        log.debug("Are all steps validated? {}", allStepsValidated);
+
+        if (!allStepsValidated) {
+            log.warn("Validation failed for application {}: Not all steps are validated.", application.getId());
+            throw new ApiException("All steps must be validated before approving the application", HttpStatus.BAD_REQUEST);
+        }
+
+        application.setApplicationStatus(ApplicationStatus.APPROVED);
+        log.debug("Updating application {} status to APPROVED", application.getId());
+        applicationRepository.save(application);
+        log.debug("Saved application {}", application.getId());
+
+        sendValidationNotificationToCandidate(application);
+        log.info("[END] Application {} approved by agent {}", application.getId(), agentId);
+    }
+
+    private void rejectApplication(Application application, Long agentId, String reason) {
+        log.info("[START] Rejecting application {} with reason: '{}'", application.getId(), reason);
+        if (!StringUtils.hasText(reason)) {
+            log.warn("Rejection failed for application {}: No reason provided.", application.getId());
+            throw new ApiException("A reason is required to reject an application.", HttpStatus.BAD_REQUEST);
+        }
+
+        application.setApplicationStatus(ApplicationStatus.REJECTED);
+        application.setRejectionReason(reason);
+        log.debug("Updating application {} status to REJECTED", application.getId());
+        applicationRepository.save(application);
+        log.debug("Saved application {}", application.getId());
+
+        sendRejectionNotificationToCandidate(application, reason);
+        log.info("[END] Application {} rejected by agent {} with reason: {}", application.getId(), agentId, reason);
+    }
 
     @Override
     public boolean isReadyForSubmission(Long userId) {
@@ -61,45 +127,45 @@ public class ApplicationServiceImpl implements ApplicationService {
         // Vérification des étapes 1, 2, 3 - doivent être IN_PROGRESS ou VALIDATED
         List<StepRegistration> steps = stepRepository.findByApplicationId(application.getId());
         log.info("Nombre d'étapes trouvées: {}", steps.size());
-        
+
         boolean step1Completed = steps.stream()
                 .filter(step -> step.getStepNumber() == 1)
                 .anyMatch(step -> {
                     log.info("Étape 1: status = {}", step.getStatus());
                     return step.getStatus() == StepStatus.IN_PROGRESS || step.getStatus() == StepStatus.VALIDATED;
                 });
-        
+
         boolean step2Completed = steps.stream()
                 .filter(step -> step.getStepNumber() == 2)
                 .anyMatch(step -> {
                     log.info("Étape 2: status = {}", step.getStatus());
                     return step.getStatus() == StepStatus.IN_PROGRESS || step.getStatus() == StepStatus.VALIDATED;
                 });
-        
+
         boolean step3Completed = steps.stream()
                 .filter(step -> step.getStepNumber() == 3)
                 .anyMatch(step -> {
                     log.info("Étape 3: status = {}", step.getStatus());
                     return step.getStatus() == StepStatus.IN_PROGRESS || step.getStatus() == StepStatus.VALIDATED;
                 });
-        
+
         boolean allStepsCompleted = step1Completed && step2Completed && step3Completed;
         log.info("Toutes les étapes complétées: {} (1:{}, 2:{}, 3:{})", allStepsCompleted, step1Completed, step2Completed, step3Completed);
 
         // Vérification des documents - tous les types requis doivent être uploadés (sauf DIPLOME_SUP qui est optionnel)
         List<UploadedDocument> documents = documentRepository.findByApplicationId(application.getId());
         log.info("Nombre de documents trouvés: {}", documents.size());
-        
-        com._projects.registration.model.core.enums.DocumentType[] requiredTypes = 
-            java.util.Arrays.stream(com._projects.registration.model.core.enums.DocumentType.values())
-                .filter(type -> type != com._projects.registration.model.core.enums.DocumentType.DIPLOME_SUP)
-                .toArray(com._projects.registration.model.core.enums.DocumentType[]::new);
+
+        com._projects.registration.model.core.enums.DocumentType[] requiredTypes =
+                java.util.Arrays.stream(com._projects.registration.model.core.enums.DocumentType.values())
+                        .filter(type -> type != com._projects.registration.model.core.enums.DocumentType.DIPLOME_SUP)
+                        .toArray(com._projects.registration.model.core.enums.DocumentType[]::new);
         log.info("Types de documents requis: {}", java.util.Arrays.toString(requiredTypes));
-        
+
         for (UploadedDocument doc : documents) {
             log.info("Document trouvé: type = {}", doc.getType());
         }
-        
+
         boolean allDocsUploaded = java.util.Arrays.stream(requiredTypes)
                 .allMatch(type -> {
                     boolean hasType = documents.stream().anyMatch(doc -> doc.getType() == type);
@@ -114,14 +180,14 @@ public class ApplicationServiceImpl implements ApplicationService {
 
         boolean isReady = allStepsCompleted && allDocsUploaded && majorSelected;
         log.info("Candidature prête pour soumission: {}", isReady);
-        
+
         return isReady;
     }
 
     @Override
     public void revertToInProgress(Long userId) {
         log.info("Remise au statut IN_PROGRESS pour l'utilisateur {}", userId);
-        
+
         List<Application> applications = applicationRepository.findAllByUserId(userId);
         if (applications.isEmpty()) {
             throw new ApiException("Aucune candidature trouvée pour cet utilisateur", HttpStatus.NOT_FOUND, null);
@@ -130,14 +196,14 @@ public class ApplicationServiceImpl implements ApplicationService {
         Application application = applications.get(0);
         application.setApplicationStatus(ApplicationStatus.IN_PROGRESS);
         applicationRepository.save(application);
-        
+
         log.info("Statut de candidature remis à IN_PROGRESS pour l'utilisateur {}", userId);
     }
 
     @Override
     public void resetAllStepsToInProgress(Long userId) {
         log.info("Réinitialisation de toutes les étapes pour l'utilisateur {}", userId);
-        
+
         List<Application> applications = applicationRepository.findAllByUserId(userId);
         if (applications.isEmpty()) {
             throw new ApiException("Aucune candidature trouvée pour cet utilisateur", HttpStatus.NOT_FOUND, null);
@@ -194,7 +260,7 @@ public class ApplicationServiceImpl implements ApplicationService {
     public List<ApplicationResponseDTO> getApplicationsByAgent(Long agentId) {
         User agent = userRepository.findById(agentId)
                 .orElseThrow(() -> new ApiException("Agent non trouvé", HttpStatus.NOT_FOUND, null));
-        
+
         List<Application> applications = applicationRepository.findByAssignedAgent(agent);
         return applicationMapper.toResponseDTOList(applications);
     }
@@ -202,7 +268,7 @@ public class ApplicationServiceImpl implements ApplicationService {
     @Override
     public void assignAgentToApplication(Long applicationId, Long agentId) {
         log.info("Assignation de l'agent {} à la candidature {}", agentId, applicationId);
-        
+
         Application application = applicationRepository.findById(applicationId)
                 .orElseThrow(() -> new ApiException("Candidature non trouvée", HttpStatus.NOT_FOUND, null));
 
@@ -215,14 +281,14 @@ public class ApplicationServiceImpl implements ApplicationService {
 
         application.setAssignedAgent(agent);
         applicationRepository.save(application);
-        
+
         log.info("Agent {} assigné avec succès à la candidature {}", agentId, applicationId);
     }
 
     @Override
     public void reassignAgentToApplication(Long applicationId, Long newAgentId) {
         log.info("Réassignation de l'agent {} à la candidature {}", newAgentId, applicationId);
-        
+
         Application application = applicationRepository.findById(applicationId)
                 .orElseThrow(() -> new ApiException("Candidature non trouvée", HttpStatus.NOT_FOUND, null));
 
@@ -235,14 +301,14 @@ public class ApplicationServiceImpl implements ApplicationService {
 
         application.setAssignedAgent(newAgent);
         applicationRepository.save(application);
-        
+
         log.info("Agent {} réassigné avec succès à la candidature {}", newAgentId, applicationId);
     }
 
     @Override
     public ApplicationResponseDTO createApplication(Long userId, Long sessionId) {
         log.info("Création et soumission d'une nouvelle candidature pour l'utilisateur {} et la session {}", userId, sessionId);
-        
+
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new ApiException("Utilisateur non trouvé", HttpStatus.NOT_FOUND, null));
 
@@ -342,74 +408,19 @@ public class ApplicationServiceImpl implements ApplicationService {
     @Override
     public void deleteById(Long id) {
         log.info("Suppression de la candidature {}", id);
-        
+
         if (!applicationRepository.existsById(id)) {
             throw new ApiException("Candidature non trouvée", HttpStatus.NOT_FOUND, null);
         }
-        
+
         applicationRepository.deleteById(id);
         log.info("Candidature {} supprimée avec succès", id);
     }
 
     @Override
-    public void validateApplication(Long applicationId, Long agentId) {
-        log.info("Validation de la candidature {} par l'agent {}", applicationId, agentId);
-        
-        Application application = applicationRepository.findById(applicationId)
-                .orElseThrow(() -> new ApiException("Candidature non trouvée", HttpStatus.NOT_FOUND, null));
-
-        User agent = userRepository.findById(agentId)
-                .orElseThrow(() -> new ApiException("Agent non trouvé", HttpStatus.NOT_FOUND, null));
-
-        if (application.getApplicationStatus() != ApplicationStatus.SUBMITTED) {
-            throw new ApiException("Seules les candidatures soumises peuvent être validées", HttpStatus.BAD_REQUEST, null);
-        }
-
-        // Vérifier que toutes les étapes sont validées
-        List<StepRegistration> steps = stepRepository.findByApplicationId(applicationId);
-        boolean allStepsValidated = steps.stream()
-                .allMatch(step -> step.getStatus() == StepStatus.VALIDATED);
-
-        if (!allStepsValidated) {
-            throw new ApiException("Toutes les étapes doivent être validées avant d'approuver la candidature", HttpStatus.BAD_REQUEST, null);
-        }
-
-        application.setApplicationStatus(ApplicationStatus.APPROVED);
-        applicationRepository.save(application);
-
-        // Notification au candidat
-        sendValidationNotificationToCandidate(application);
-        
-        log.info("Candidature {} validée avec succès par l'agent {}", applicationId, agentId);
-    }
-
-    @Override
-    public void rejectApplication(Long applicationId, Long agentId, String reason) {
-        log.info("Rejet de la candidature {} par l'agent {} pour la raison: {}", applicationId, agentId, reason);
-        
-        Application application = applicationRepository.findById(applicationId)
-                .orElseThrow(() -> new ApiException("Candidature non trouvée", HttpStatus.NOT_FOUND, null));
-
-        User agent = userRepository.findById(agentId)
-                .orElseThrow(() -> new ApiException("Agent non trouvé", HttpStatus.NOT_FOUND, null));
-
-        if (application.getApplicationStatus() != ApplicationStatus.SUBMITTED) {
-            throw new ApiException("Seules les candidatures soumises peuvent être rejetées", HttpStatus.BAD_REQUEST, null);
-        }
-
-        application.setApplicationStatus(ApplicationStatus.REJECTED);
-        applicationRepository.save(application);
-
-        // Notification au candidat avec la raison du rejet
-        sendRejectionNotificationToCandidate(application, reason);
-        
-        log.info("Candidature {} rejetée avec succès par l'agent {}", applicationId, agentId);
-    }
-
-    @Override
     public void markAsPaid(Long applicationId) {
         log.info("Marquage de la candidature {} comme payée", applicationId);
-        
+
         Application application = applicationRepository.findById(applicationId)
                 .orElseThrow(() -> new ApiException("Candidature non trouvée", HttpStatus.NOT_FOUND, null));
 
@@ -419,7 +430,7 @@ public class ApplicationServiceImpl implements ApplicationService {
 
         application.setApplicationStatus(ApplicationStatus.PAID);
         applicationRepository.save(application);
-        
+
         log.info("Candidature {} marquée comme payée avec succès", applicationId);
     }
 
@@ -450,10 +461,10 @@ public class ApplicationServiceImpl implements ApplicationService {
         if (application.getAssignedAgent() != null && application.getAssignedAgent().getEmail() != null) {
             String subject = "Nouvelle candidature soumise";
             String body = String.format(
-                "Une nouvelle candidature (ID: %d) a été soumise et vous a été assignée. Veuillez la traiter dans les plus brefs délais.",
-                application.getId()
+                    "Une nouvelle candidature (ID: %d) a été soumise et vous a été assignée. Veuillez la traiter dans les plus brefs délais.",
+                    application.getId()
             );
-            
+
             try {
                 emailService.sendEmail(application.getAssignedAgent().getEmail(), subject, body);
                 log.info("Email de notification envoyé à l'agent {}", application.getAssignedAgent().getEmail());
