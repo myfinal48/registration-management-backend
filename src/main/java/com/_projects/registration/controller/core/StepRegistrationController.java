@@ -37,7 +37,7 @@ import com._projects.registration.dto.core.StepValidationRequestDTO;
 @RequestMapping("${api.prefix}/steps")
 @RequiredArgsConstructor
 @Slf4j
-@Tag(name = "Step Registration", description = "API pour la gestion des étapes d'inscription. Permet aux candidats de sauvegarder, modifier et consulter les différentes étapes de leur processus d'inscription.")
+@Tag(name = "step-registration-controller", description = "API pour la gestion des étapes d'inscription. Permet aux candidats de sauvegarder, modifier et consulter les différentes étapes de leur processus d'inscription.")
 public class StepRegistrationController {
 
     private final StepRegistrationService service;
@@ -187,7 +187,7 @@ public class StepRegistrationController {
         return ResponseEntity.ok(response);
     }
 
-    @GetMapping("id/{stepId}")
+    @GetMapping("/{stepId}")
     @Operation(
         summary = "Get step by ID",
         description = "Récupère les données d'une étape spécifique du processus d'inscription en utilisant son ID unique"

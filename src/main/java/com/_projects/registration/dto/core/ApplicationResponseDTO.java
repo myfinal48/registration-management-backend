@@ -15,5 +15,4 @@ public class ApplicationResponseDTO {
     private Long primaryMajorId;
     private Long secondaryMajorId;
     private List<Long> stepIds;
-    private List<Long> appealIds;
 } 

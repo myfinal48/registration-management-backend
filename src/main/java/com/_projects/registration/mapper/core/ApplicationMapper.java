@@ -5,7 +5,6 @@ import com._projects.registration.model.core.Application;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
-import java.util.stream.Collectors;
 
 /**
  * Mapper pour les entités Application
@@ -33,40 +32,32 @@ public class ApplicationMapper {
         dto.setPrimaryMajorId(application.getPrimaryMajor() != null ? application.getPrimaryMajor().getId() : null);
         dto.setSecondaryMajorId(application.getSecondaryMajor() != null ? application.getSecondaryMajor().getId() : null);
         
-        // Conversion des listes d'entités en listes d'IDs - S'assurer que les 4 étapes sont présentes
-        if (application.getSteps() != null) {
-            List<Long> stepIds = new java.util.ArrayList<>();
-            
-            // Vérifier et ajouter les étapes 1, 2, 3, 4
-            for (int stepNumber = 1; stepNumber <= 4; stepNumber++) {
-                final int currentStep = stepNumber;
-                Long stepId = application.getSteps().stream()
-                    .filter(step -> step.getStepNumber() == currentStep)
-                    .map(step -> step.getId())
-                    .findFirst()
-                    .orElse(null);
-                
-                if (stepId != null) {
-                    stepIds.add(stepId);
-                } else {
-                    // Créer une étape virtuelle pour l'étape 4 (documents) si elle n'existe pas
-                    if (stepNumber == 4) {
-                        stepIds.add(-1L); // ID virtuel pour l'étape 4
-                    }
-                }
-            }
-            
-            dto.setStepIds(stepIds);
-        } else {
-            dto.setStepIds(null);
-        }
-        
-        dto.setAppealIds(application.getAppeals() != null ? 
-            application.getAppeals().stream()
-                .map(appeal -> appeal.getId())
-                .collect(Collectors.toList()) : null);
+        dto.setStepIds(getStepIds(application));
 
         return dto;
+    }
+
+    private List<Long> getStepIds(Application application) {
+        if (application.getSteps() == null) {
+            return null;
+        }
+
+        List<Long> stepIds = new java.util.ArrayList<>();
+        for (int stepNumber = 1; stepNumber <= 4; stepNumber++) {
+            final int currentStep = stepNumber;
+            Long stepId = application.getSteps().stream()
+                .filter(step -> step.getStepNumber() == currentStep)
+                .map(step -> step.getId())
+                .findFirst()
+                .orElse(null);
+            
+            if (stepId != null) {
+                stepIds.add(stepId);
+            } else if (stepNumber == 4) {
+                stepIds.add(-1L); // ID virtuel pour l'étape 4
+            }
+        }
+        return stepIds;
     }
 
     /**
@@ -76,11 +67,11 @@ public class ApplicationMapper {
      */
     public List<ApplicationResponseDTO> toResponseDTOList(List<Application> applications) {
         if (applications == null) {
-            return null;
+            return java.util.Collections.emptyList();
         }
         
         return applications.stream()
             .map(this::toResponseDTO)
-            .collect(Collectors.toList());
+            .toList();
     }
 }
