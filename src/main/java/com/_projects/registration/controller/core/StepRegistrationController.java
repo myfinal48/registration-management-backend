@@ -187,7 +187,7 @@ public class StepRegistrationController {
         return ResponseEntity.ok(response);
     }
 
-    @GetMapping("/{stepId}")
+    @GetMapping("/id/{stepId}")
     @Operation(
         summary = "Get step by ID",
         description = "Récupère les données d'une étape spécifique du processus d'inscription en utilisant son ID unique"
