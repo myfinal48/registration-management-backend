@@ -4,7 +4,8 @@ import com._projects.registration.dto.core.ApplicationResponseDTO;
 import com._projects.registration.model.core.Application;
 import org.springframework.stereotype.Component;
 
-import java.util.List;
+import java.util.*;
+import java.util.stream.Collectors;
 
 /**
  * Mapper pour les entités Application
@@ -38,25 +39,25 @@ public class ApplicationMapper {
     }
 
     private List<Long> getStepIds(Application application) {
-        if (application.getSteps() == null) {
-            return null;
+        if (application.getSteps() == null || application.getSteps().isEmpty()) {
+            return Collections.emptyList();
         }
 
-        List<Long> stepIds = new java.util.ArrayList<>();
-        for (int stepNumber = 1; stepNumber <= 4; stepNumber++) {
-            final int currentStep = stepNumber;
-            Long stepId = application.getSteps().stream()
-                .filter(step -> step.getStepNumber() == currentStep)
-                .map(step -> step.getId())
-                .findFirst()
-                .orElse(null);
-            
+        Map<Integer, Long> stepNumberToId = application.getSteps().stream()
+            .collect(Collectors.toMap(
+                step -> step.getStepNumber(),
+                step -> step.getId(),
+                (existing, replacement) -> existing
+            ));
+
+        List<Long> stepIds = new ArrayList<>(4);
+        for (int i = 1; i <= 4; i++) {
+            Long stepId = stepNumberToId.get(i);
             if (stepId != null) {
                 stepIds.add(stepId);
-            } else if (stepNumber == 4) {
-                stepIds.add(-1L); // ID virtuel pour l'étape 4
             }
         }
+        
         return stepIds;
     }
 
