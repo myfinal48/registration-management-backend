@@ -60,11 +60,6 @@ public class StepRegistration {
      * Commentaire de validation/rejet par l'agent
      */
     private String validationComment;
-
-    /**
-     * Commentaire d'appel de l'utilisateur
-     */
-    private String appealComment;
     
     /**
      * Date et heure de validation/rejet

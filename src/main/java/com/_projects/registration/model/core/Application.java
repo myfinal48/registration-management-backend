@@ -39,10 +39,6 @@ public class Application {
     @JoinColumn(name = "secondary_major_id")
     private Major secondaryMajor;
     @OneToMany(mappedBy = "application", cascade = CascadeType.ALL, orphanRemoval = true)
-    @JsonManagedReference("application-appeals")
-    private List<Appeal> appeals = new ArrayList<>();
-
-    @OneToMany(mappedBy = "application", cascade = CascadeType.ALL, orphanRemoval = true)
     @JsonManagedReference("application-documents")
     private List<UploadedDocument> documents = new ArrayList<>();
     @ManyToOne
