@@ -20,6 +20,7 @@ import com._projects.registration.dto.audit.AuditLogRequestDTO;
 import com._projects.registration.model.audit.ActionType;
 import com._projects.registration.service.email.EmailService;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.List;
@@ -45,19 +46,17 @@ public class PaymentServiceImpl implements PaymentService {
     private final ApplicationRepository applicationRepo;
     private final AuditLogService auditLogService;
     private final EmailService emailService;
+    private final SessionService sessionService;
 
     @Value("${stripe.api.key}")
     private String stripeApiKey;
-
-    @Value("${stripe.payment.amount}")
-    private Long paymentAmount;
 
     @Value("${stripe.payment.currency}")
     private String currency;
 
     @Override
     public String createPaymentSession(Long userId) {
-        return createPaymentSession(userId, paymentAmount);
+        return createPaymentSession(userId, null);
     }
 
     @Override
@@ -80,6 +79,13 @@ public class PaymentServiceImpl implements PaymentService {
         }
         Application app = apps.get(0);
 
+        // Get active session to retrieve registration fee
+        List<com._projects.registration.model.core.Session> activeSessions = sessionService.getActiveSessionsToday();
+        if (activeSessions.isEmpty()) {
+            throw new ApiException("No active session found", HttpStatus.NOT_FOUND, null);
+        }
+        com._projects.registration.model.core.Session activeSession = activeSessions.get(0);
+
         // Check if payment already exists
         Payment existingPayment = paymentRepo.findByApplicationUserId(userId).orElse(null);
         if (existingPayment != null && PAYMENT_STATUS_COMPLETED.equals(existingPayment.getStatus())) {
@@ -89,7 +95,8 @@ public class PaymentServiceImpl implements PaymentService {
             throw new ApiException(ERROR_PAYMENT_SESSION_EXISTS, HttpStatus.CONFLICT, null);
         }
 
-        Long finalAmount = customAmount != null ? customAmount : paymentAmount;
+        // Use custom amount if provided, otherwise use session registration fee (already in cents)
+        Long finalAmount = customAmount != null ? customAmount : activeSession.getRegistrationFee().longValue();
 
         try {
             SessionCreateParams params = SessionCreateParams.builder()
@@ -102,16 +109,17 @@ public class PaymentServiceImpl implements PaymentService {
                                     .setCurrency(currency)
                                     .setUnitAmount(finalAmount)
                                     .setProductData(SessionCreateParams.LineItem.PriceData.ProductData.builder()
-                                            .setName("Registration Fee")
+                                            .setName("Registration Fee - " + activeSession.getName())
                                             .build())
                                     .build())
                             .build())
                     .build();
 
-            Session session = Session.create(params);
+            com.stripe.model.checkout.Session session = com.stripe.model.checkout.Session.create(params);
 
             Payment payment = new Payment();
             payment.setApplication(app);
+            payment.setSession(activeSession);
             payment.setStripeSessionId(session.getId());
             payment.setAmount(finalAmount);
             payment.setCurrency(currency);
@@ -182,8 +190,12 @@ public class PaymentServiceImpl implements PaymentService {
 
     @Override
     public Long getSessionRegistrationFee(Long userId) {
-        // TODO: Implement this method
-        return paymentAmount; // Returning default amount for now
+        List<com._projects.registration.model.core.Session> activeSessions = sessionService.getActiveSessionsToday();
+        if (activeSessions.isEmpty()) {
+            throw new ApiException("No active session found", HttpStatus.NOT_FOUND, null);
+        }
+        com._projects.registration.model.core.Session activeSession = activeSessions.get(0);
+        return activeSession.getRegistrationFee().longValue();
     }
 
     @Override

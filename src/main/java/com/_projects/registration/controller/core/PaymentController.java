@@ -89,9 +89,6 @@ public class PaymentController {
         return ResponseEntity.ok(sessionUrl);
     }
 
-    // La méthode de suppression des paiements a été retirée car elle n'est plus nécessaire
-    // avec la nouvelle gestion des paiements par session
-
     @GetMapping("/registration-fee")
     @Operation(summary = "Get registration fee", description = "Gets the registration fee amount for the current user's session")
     @ApiResponse(responseCode = "200", description = "Registration fee retrieved successfully")

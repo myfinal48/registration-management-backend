@@ -13,10 +13,6 @@ import java.util.ArrayList;
 import java.util.List;
 
 @Entity
-@Table(indexes = {
-    @Index(name = "idx_application_user", columnList = "user_id"),
-    @Index(name = "idx_application_session", columnList = "session_id")
-})
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
