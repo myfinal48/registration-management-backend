@@ -33,12 +33,9 @@ import com._projects.registration.model.security.User;
 @Slf4j
 public class PaymentServiceImpl implements PaymentService {
 
-    private static final String PAYMENT_STATUS_COMPLETED = "completed";
-    private static final String PAYMENT_STATUS_PENDING = "pending";
     private static final String ERROR_PAYMENT_NOT_FOUND = "Payment not found";
     private static final String ERROR_APPLICATION_NOT_FOUND = "Application not found";
     private static final String ERROR_PAYMENT_ALREADY_COMPLETED = "Payment already completed";
-    private static final String ERROR_PAYMENT_SESSION_EXISTS = "Payment session already exists";
     private static final String ERROR_NO_PAYMENT_FOR_USER = "No payment found for user";
     private static final String ERROR_PAYMENT_SESSION_CREATION_FAILED = "Payment session creation failed";
 
@@ -86,13 +83,15 @@ public class PaymentServiceImpl implements PaymentService {
         }
         com._projects.registration.model.core.Session activeSession = activeSessions.get(0);
 
-        // Check if payment already exists
+        // Check if payment already exists and handle pending payments
         Payment existingPayment = paymentRepo.findByApplicationUserId(userId).orElse(null);
-        if (existingPayment != null && PAYMENT_STATUS_COMPLETED.equals(existingPayment.getStatus())) {
+        if (existingPayment != null && Boolean.TRUE.equals(existingPayment.getStatus())) {
             throw new ApiException(ERROR_PAYMENT_ALREADY_COMPLETED, HttpStatus.CONFLICT, null);
         }
-        if (existingPayment != null && PAYMENT_STATUS_PENDING.equals(existingPayment.getStatus())) {
-            throw new ApiException(ERROR_PAYMENT_SESSION_EXISTS, HttpStatus.CONFLICT, null);
+        if (existingPayment != null && Boolean.FALSE.equals(existingPayment.getStatus())) {
+            // Supprimer automatiquement l'ancien paiement en cours (false)
+            paymentRepo.delete(existingPayment);
+            log.info("Replaced pending payment for user: {}", userId);
         }
 
         // Use custom amount if provided, otherwise use session registration fee (already in cents)
@@ -123,7 +122,7 @@ public class PaymentServiceImpl implements PaymentService {
             payment.setStripeSessionId(session.getId());
             payment.setAmount(finalAmount);
             payment.setCurrency(currency);
-            payment.setStatus(PAYMENT_STATUS_PENDING);
+            payment.setStatus(false); // false par défaut (en cours)
             payment.setCreatedDate(LocalDateTime.now());
             paymentRepo.save(payment);
 
@@ -138,11 +137,12 @@ public class PaymentServiceImpl implements PaymentService {
         Payment payment = paymentRepo.findByStripeSessionId(sessionId)
                 .orElseThrow(() -> new ApiException(ERROR_PAYMENT_NOT_FOUND, HttpStatus.NOT_FOUND, null));
 
-        payment.setStatus(PAYMENT_STATUS_COMPLETED);
+        payment.setStatus(true); // true quand succès
         payment.setPaidDate(LocalDateTime.now());
         paymentRepo.save(payment);
 
         log.info("Payment completed for session: {}", sessionId);
+
         // Audit log
         try {
             Application app = payment.getApplication();
@@ -158,19 +158,19 @@ public class PaymentServiceImpl implements PaymentService {
             logDto.setDetails("Payment completed for session: " + sessionId);
             auditLogService.log(logDto);
         } catch (Exception e) {
-            System.err.println("Erreur lors du logging d'audit (paiement): " + e.getMessage());
+            log.error("Erreur lors du logging d'audit (paiement): {}", e.getMessage());
         }
+
         // Envoi d'un email de confirmation à l'étudiant (candidat)
         Application app = payment.getApplication();
         if (app != null && app.getUser() != null && app.getUser().getEmail() != null) {
-            String subject = "Confirmation de paiement pour " + payment.getApplication().getUser().getFirstName() + " " + payment.getApplication().getUser().getLastName();
-            String body = "Votre paiement a été reçu avec succès. Merci pour votre inscription." + payment.getApplication().getApplicationStatus();
+            String subject = "Confirmation de paiement pour " + app.getUser().getFirstName() + " " + app.getUser().getLastName();
+            String body = "Votre paiement a été reçu avec succès. Merci pour votre inscription. Statut: " + app.getApplicationStatus();
 
             try {
                 emailService.sendEmail(app.getUser().getEmail(), subject, body);
             } catch (Exception e) {
                 log.error("Erreur lors de l'envoi de l'email de confirmation au candidat ({}): {}", app.getUser().getEmail(), e.getMessage());
-                // Optionnel : notifier un admin, loguer pour retry, etc.
             }
         }
     }
@@ -178,7 +178,7 @@ public class PaymentServiceImpl implements PaymentService {
     @Override
     public boolean isPaymentCompleted(Long userId) {
         return paymentRepo.findByApplicationUserId(userId)
-                .map(payment -> PAYMENT_STATUS_COMPLETED.equals(payment.getStatus()))
+                .map(payment -> Boolean.TRUE.equals(payment.getStatus()))
                 .orElse(false);
     }
 
@@ -208,7 +208,7 @@ public class PaymentServiceImpl implements PaymentService {
                         payment.getStripePaymentIntentId(),
                         payment.getAmount(),
                         payment.getCurrency(),
-                        payment.getStatus(),
+                        payment.getStatus() != null && payment.getStatus() ? "completed" : "pending",
                         payment.getCreatedDate(),
                         payment.getPaidDate()
                 ))
@@ -224,7 +224,7 @@ public class PaymentServiceImpl implements PaymentService {
                         payment.getStripePaymentIntentId(),
                         payment.getAmount(),
                         payment.getCurrency(),
-                        payment.getStatus(),
+                        payment.getStatus() != null && payment.getStatus() ? "completed" : "pending",
                         payment.getCreatedDate(),
                         payment.getPaidDate()))
                 .orElseThrow(() -> new ApiException(ERROR_PAYMENT_NOT_FOUND, HttpStatus.NOT_FOUND, null));
@@ -241,7 +241,7 @@ public class PaymentServiceImpl implements PaymentService {
                 payment.getStripePaymentIntentId(),
                 payment.getAmount(),
                 payment.getCurrency(),
-                payment.getStatus(),
+                payment.getStatus() != null && payment.getStatus() ? "completed" : "pending",
                 payment.getCreatedDate(),
                 payment.getPaidDate()
         );
@@ -268,7 +268,7 @@ public class PaymentServiceImpl implements PaymentService {
                 payment.getStripePaymentIntentId(),
                 payment.getAmount(),
                 payment.getCurrency(),
-                payment.getStatus(),
+                payment.getStatus() != null && payment.getStatus() ? "completed" : "pending",
                 payment.getCreatedDate(),
                 payment.getPaidDate(),
                 userInfo

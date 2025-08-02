@@ -28,15 +28,15 @@ public class StatDetailServiceImpl implements StatDetailService {
     @Override
     public StatDetailDTO getStatDetailBySessionId(Long sessionId) {
         Stat stat = statRepo.findBySessionId(sessionId)
-            .orElseThrow(() -> new ApiException("Statistics not found for session", HttpStatus.NOT_FOUND, null));
-        
+                .orElseThrow(() -> new ApiException("Statistics not found for session", HttpStatus.NOT_FOUND, null));
+
         return convertToDetailDTO(stat);
     }
 
     @Override
     public StatDetailDTO convertToDetailDTO(Stat stat) {
         StatDetailDTO detailDTO = new StatDetailDTO();
-        
+
         // Basic stat information
         detailDTO.setId(stat.getId());
         detailDTO.setSessionId(stat.getSessionId());
@@ -45,29 +45,29 @@ public class StatDetailServiceImpl implements StatDetailService {
         detailDTO.setExpectedAmount(stat.getExpectedAmount());
         detailDTO.setRejectionRate(stat.getRejectionRate());
         detailDTO.setCalculatedDate(stat.getCalculatedDate());
-        
+
         // Session information
         if (stat.getSession() != null) {
             detailDTO.setSessionName(stat.getSession().getName());
             detailDTO.setSessionYear(stat.getSession().getYear());
             detailDTO.setRegistrationFee(stat.getSession().getRegistrationFee());
         }
-        
+
         // Payment summary
         int completedPayments = 0;
         int pendingPayments = 0;
         BigDecimal completedAmount = BigDecimal.ZERO;
         BigDecimal pendingAmount = BigDecimal.ZERO;
-        
+
         // Application status summary
         int submittedApps = 0;
         int approvedApps = 0;
         int rejectedApps = 0;
         int inProgressApps = 0;
-        
+
         // Applications with payment details
         List<StatDetailDTO.ApplicationPaymentDTO> applicationDTOs = new ArrayList<>();
-        
+
         if (stat.getApplications() != null) {
             for (Application app : stat.getApplications()) {
                 // Count by status
@@ -87,41 +87,42 @@ public class StatDetailServiceImpl implements StatDetailService {
                             break;
                     }
                 }
-                
+
                 // Create application DTO
                 StatDetailDTO.ApplicationPaymentDTO appDTO = new StatDetailDTO.ApplicationPaymentDTO();
                 appDTO.setApplicationId(app.getId());
-                
+
                 if (app.getUser() != null) {
                     appDTO.setUserId(app.getUser().getId());
                     appDTO.setUserFirstName(app.getUser().getFirstName());
                     appDTO.setUserLastName(app.getUser().getLastName());
                     appDTO.setUserEmail(app.getUser().getEmail());
                 }
-                
-                appDTO.setApplicationStatus(app.getApplicationStatus() != null ? 
-                    app.getApplicationStatus().name() : "UNKNOWN");
+
+                appDTO.setApplicationStatus(app.getApplicationStatus() != null ?
+                        app.getApplicationStatus().name() : "UNKNOWN");
                 appDTO.setSubmissionDate(app.getSubmissionDate());
-                
+
                 // Find payment for this application
                 Payment payment = null;
                 if (app.getPayments() != null && !app.getPayments().isEmpty()) {
                     payment = app.getPayments().get(0);
                 }
-                
+
                 if (payment != null) {
-                    appDTO.setPaymentStatus(payment.getStatus());
-                    appDTO.setPaymentAmount(payment.getAmount() != null ? 
-                        BigDecimal.valueOf(payment.getAmount()) : BigDecimal.ZERO);
+                    // Convert Boolean status to String
+                    appDTO.setPaymentStatus(payment.getStatus() != null && payment.getStatus() ? "completed" : "pending");
+                    appDTO.setPaymentAmount(payment.getAmount() != null ?
+                            BigDecimal.valueOf(payment.getAmount()) : BigDecimal.ZERO);
                     appDTO.setPaymentDate(payment.getPaidDate());
-                    
-                    // Count payments
-                    if ("completed".equalsIgnoreCase(payment.getStatus())) {
+
+                    // Count payments using Boolean status
+                    if (payment.getStatus() != null && payment.getStatus()) {
                         completedPayments++;
                         if (payment.getAmount() != null) {
                             completedAmount = completedAmount.add(BigDecimal.valueOf(payment.getAmount()));
                         }
-                    } else if ("pending".equalsIgnoreCase(payment.getStatus())) {
+                    } else {
                         pendingPayments++;
                         if (payment.getAmount() != null) {
                             pendingAmount = pendingAmount.add(BigDecimal.valueOf(payment.getAmount()));
@@ -131,26 +132,26 @@ public class StatDetailServiceImpl implements StatDetailService {
                     appDTO.setPaymentStatus("NOT_PAID");
                     appDTO.setPaymentAmount(BigDecimal.ZERO);
                 }
-                
+
                 applicationDTOs.add(appDTO);
             }
         }
-        
+
         // Set payment summary
         detailDTO.setCompletedPaymentsCount(completedPayments);
         detailDTO.setPendingPaymentsCount(pendingPayments);
         detailDTO.setCompletedPaymentsAmount(completedAmount);
         detailDTO.setPendingPaymentsAmount(pendingAmount);
-        
+
         // Set application status summary
         detailDTO.setSubmittedApplicationsCount(submittedApps);
         detailDTO.setApprovedApplicationsCount(approvedApps);
         detailDTO.setRejectedApplicationsCount(rejectedApps);
         detailDTO.setInProgressApplicationsCount(inProgressApps);
-        
+
         // Set applications
         detailDTO.setApplications(applicationDTOs);
-        
+
         return detailDTO;
     }
 }
