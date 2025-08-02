@@ -385,6 +385,49 @@ public class ApplicationServiceImpl implements ApplicationService {
         log.info("Candidature soumise avec succès {}", applicationId);
     }
 
+    public void forceSubmitApplication(Long applicationId, Long primaryMajorId, Long secondaryMajorId) {
+        log.info("ADMIN - Tentative de soumission forcée de candidature {} avec majors: primary={}, secondary={}", applicationId, primaryMajorId, secondaryMajorId);
+
+        Application application = applicationRepository.findById(applicationId)
+                .orElseThrow(() -> new ApiException("Aucune candidature trouvée", HttpStatus.NOT_FOUND, null));
+
+        if (application.getApplicationStatus() == ApplicationStatus.SUBMITTED) {
+            throw new ApiException("Cette candidature a déjà été soumise", HttpStatus.CONFLICT, null);
+        }
+
+        // Assigner les majors si fournis
+        if (primaryMajorId != null) {
+            Major primaryMajor = new Major();
+            primaryMajor.setId(primaryMajorId);
+            application.setPrimaryMajor(primaryMajor);
+        }
+        if (secondaryMajorId != null) {
+            Major secondaryMajor = new Major();
+            secondaryMajor.setId(secondaryMajorId);
+            application.setSecondaryMajor(secondaryMajor);
+        }
+
+        // ADMIN peut forcer la soumission sans validation des conditions
+        log.warn("ADMIN force la soumission de la candidature {} sans validation complète", applicationId);
+
+        application.setApplicationStatus(ApplicationStatus.SUBMITTED);
+        application.setSubmissionDate(LocalDateTime.now());
+        applicationRepository.save(application);
+
+        // Auto-assignation d'un agent
+        try {
+            autoAssignAgentRoundRobin(application.getId());
+            log.info("Agent auto-assigné à la candidature forcée {}", application.getId());
+        } catch (Exception e) {
+            log.warn("Échec de l'auto-assignation d'agent pour la candidature forcée {}: {}", application.getId(), e.getMessage());
+        }
+
+        // Envoi d'email à l'agent assigné
+        sendNotificationToAgent(application);
+
+        log.info("ADMIN - Candidature forcée soumise avec succès {}", applicationId);
+    }
+
     @Override
     public Application save(Application application) {
         return applicationRepository.save(application);
