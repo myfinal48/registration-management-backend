@@ -154,9 +154,9 @@ public class ApplicationController {
     }
 
     @PostMapping("/submit/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'CANDIDATE')")
+    @PreAuthorize("hasRole('CANDIDATE')")
     @Operation(
-        summary = "Submit the candidate's application (CANDIDATE/ADMIN only)",
+        summary = "Submit the candidate's application (CANDIDATE only)",
         description = "Permet à un candidat de soumettre sa candidature après vérification de la complétude. Accessible uniquement aux candidats."
     )
     public ResponseEntity<String> submitApplication(
@@ -166,6 +166,24 @@ public class ApplicationController {
         try {
             service.submitApplication(id, primaryMajorId, secondaryMajorId);
             return ResponseEntity.ok("Application submitted successfully");
+        } catch (ApiException e) {
+            return ResponseEntity.status(e.getStatus()).body(e.getMessage());
+        }
+    }
+
+    @PostMapping("/force-submit/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
+    @Operation(
+        summary = "Force submit application without validation (ADMIN only)",
+        description = "Permet à un administrateur de forcer la soumission d'une candidature même si les conditions ne sont pas remplies. Accessible uniquement aux administrateurs."
+    )
+    public ResponseEntity<String> forceSubmitApplication(
+            @PathVariable Long id,
+            @RequestParam Long primaryMajorId,
+            @RequestParam(required = false) Long secondaryMajorId) {
+        try {
+            service.forceSubmitApplication(id, primaryMajorId, secondaryMajorId);
+            return ResponseEntity.ok("Application force submitted successfully");
         } catch (ApiException e) {
             return ResponseEntity.status(e.getStatus()).body(e.getMessage());
         }
