@@ -18,7 +18,7 @@ public interface PaymentRepository extends JpaRepository<Payment, Long> {
     @Query("SELECT p FROM Payment p WHERE p.application.user.id = :userId AND p.session.id = :sessionId")
     Optional<Payment> findByUserIdAndSessionId(@Param("userId") Long userId, @Param("sessionId") Long sessionId);
     
-    @Query("SELECT p FROM Payment p WHERE p.application.user.id = :userId AND p.status = 'completed' AND p.session.id = :sessionId")
+    @Query("SELECT p FROM Payment p WHERE p.application.user.id = :userId AND p.status = true AND p.session.id = :sessionId")
     Optional<Payment> findCompletedPaymentByUserIdAndSessionId(@Param("userId") Long userId, @Param("sessionId") Long sessionId);
     Optional<Payment> findByStripeSessionId(String sessionId);
 }

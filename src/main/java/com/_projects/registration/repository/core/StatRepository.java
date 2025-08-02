@@ -12,7 +12,7 @@ import java.util.Optional;
 public interface StatRepository extends JpaRepository<Stat, Long> {
     Optional<Stat> findBySessionId(Long sessionId);
     
-    @Query("SELECT COALESCE(SUM(p.amount), 0) FROM Payment p JOIN p.application a WHERE a.session.id = :sessionId AND p.status = 'completed'")
+    @Query("SELECT COALESCE(SUM(p.amount), 0) FROM Payment p JOIN p.application a WHERE a.session.id = :sessionId AND p.status = true")
     BigDecimal calculateTotalReceivedAmount(@Param("sessionId") Long sessionId);
     
     @Query("SELECT COUNT(a) FROM Application a WHERE a.session.id = :sessionId AND a.applicationStatus IN ('IN_PROGRESS', 'SUBMITTED', 'APPROVED', 'REJECTED')")
