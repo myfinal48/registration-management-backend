@@ -110,14 +110,14 @@ public class StatDetailServiceImpl implements StatDetailService {
                 }
 
                 if (payment != null) {
-                    // Convert Boolean status to String
-                    appDTO.setPaymentStatus(payment.getStatus() != null && payment.getStatus() ? "completed" : "pending");
+                    // Use String status directly
+                    appDTO.setPaymentStatus(payment.getStatus() != null ? payment.getStatus() : "pending");
                     appDTO.setPaymentAmount(payment.getAmount() != null ?
                             BigDecimal.valueOf(payment.getAmount()) : BigDecimal.ZERO);
                     appDTO.setPaymentDate(payment.getPaidDate());
 
-                    // Count payments using Boolean status
-                    if (payment.getStatus() != null && payment.getStatus()) {
+                    // Count payments using String status
+                    if ("completed".equals(payment.getStatus())) {
                         completedPayments++;
                         if (payment.getAmount() != null) {
                             completedAmount = completedAmount.add(BigDecimal.valueOf(payment.getAmount()));

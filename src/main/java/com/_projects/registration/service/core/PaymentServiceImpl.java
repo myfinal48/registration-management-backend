@@ -91,11 +91,11 @@ public class PaymentServiceImpl implements PaymentService {
 
         // Check if payment already exists and handle pending payments
         Payment existingPayment = paymentRepo.findByApplicationUserId(userId).orElse(null);
-        if (existingPayment != null && Boolean.TRUE.equals(existingPayment.getStatus())) {
+        if (existingPayment != null && "completed".equals(existingPayment.getStatus())) {
             throw new ApiException(ERROR_PAYMENT_ALREADY_COMPLETED, HttpStatus.CONFLICT, null);
         }
-        if (existingPayment != null && Boolean.FALSE.equals(existingPayment.getStatus())) {
-            // Supprimer automatiquement l'ancien paiement en cours (false)
+        if (existingPayment != null && "pending".equals(existingPayment.getStatus())) {
+            // Supprimer automatiquement l'ancien paiement en cours (pending)
             paymentRepo.delete(existingPayment);
             log.info("Replaced pending payment for user: {}", userId);
         }
@@ -128,7 +128,7 @@ public class PaymentServiceImpl implements PaymentService {
             payment.setStripeSessionId(session.getId());
             payment.setAmount(finalAmount);
             payment.setCurrency(currency);
-            payment.setStatus(false); // false par défaut (en cours)
+            payment.setStatus("pending"); // pending par défaut (en cours)
             payment.setCreatedDate(LocalDateTime.now());
             paymentRepo.save(payment);
 
@@ -143,7 +143,7 @@ public class PaymentServiceImpl implements PaymentService {
         Payment payment = paymentRepo.findByStripeSessionId(sessionId)
                 .orElseThrow(() -> new ApiException(ERROR_PAYMENT_NOT_FOUND, HttpStatus.NOT_FOUND, null));
 
-        payment.setStatus(true); // true quand succès
+        payment.setStatus("completed"); // completed quand succès
         payment.setPaidDate(LocalDateTime.now());
         paymentRepo.save(payment);
 
@@ -184,7 +184,7 @@ public class PaymentServiceImpl implements PaymentService {
     @Override
     public boolean isPaymentCompleted(Long userId) {
         return paymentRepo.findByApplicationUserId(userId)
-                .map(payment -> Boolean.TRUE.equals(payment.getStatus()))
+                .map(payment -> "completed".equals(payment.getStatus()))
                 .orElse(false);
     }
 
@@ -214,7 +214,7 @@ public class PaymentServiceImpl implements PaymentService {
                         payment.getStripePaymentIntentId(),
                         payment.getAmount(),
                         payment.getCurrency(),
-                        payment.getStatus() != null && payment.getStatus() ? "completed" : "pending",
+                        payment.getStatus() != null ? payment.getStatus() : "pending",
                         payment.getCreatedDate(),
                         payment.getPaidDate()
                 ))
@@ -230,7 +230,7 @@ public class PaymentServiceImpl implements PaymentService {
                         payment.getStripePaymentIntentId(),
                         payment.getAmount(),
                         payment.getCurrency(),
-                        payment.getStatus() != null && payment.getStatus() ? "completed" : "pending",
+                        payment.getStatus() != null ? payment.getStatus() : "pending",
                         payment.getCreatedDate(),
                         payment.getPaidDate()))
                 .orElseThrow(() -> new ApiException(ERROR_PAYMENT_NOT_FOUND, HttpStatus.NOT_FOUND, null));
@@ -247,7 +247,7 @@ public class PaymentServiceImpl implements PaymentService {
                 payment.getStripePaymentIntentId(),
                 payment.getAmount(),
                 payment.getCurrency(),
-                payment.getStatus() != null && payment.getStatus() ? "completed" : "pending",
+                payment.getStatus() != null ? payment.getStatus() : "pending",
                 payment.getCreatedDate(),
                 payment.getPaidDate()
         );
@@ -274,7 +274,7 @@ public class PaymentServiceImpl implements PaymentService {
                 payment.getStripePaymentIntentId(),
                 payment.getAmount(),
                 payment.getCurrency(),
-                payment.getStatus() != null && payment.getStatus() ? "completed" : "pending",
+                payment.getStatus() != null ? payment.getStatus() : "pending",
                 payment.getCreatedDate(),
                 payment.getPaidDate(),
                 userInfo

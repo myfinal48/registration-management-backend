@@ -28,7 +28,7 @@ public class Payment {
     private String stripePaymentIntentId;
     private Long amount;
     private String currency;
-    private Boolean status = false;
+    private String status = "pending";
     private LocalDateTime createdDate;
     private LocalDateTime paidDate;
 }
