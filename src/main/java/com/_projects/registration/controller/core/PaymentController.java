@@ -46,6 +46,14 @@ public class PaymentController {
         try {
             PaymentDTO payment = paymentService.getPaymentByUserId(user.getId());
             String status = payment.getStatus();
+            
+            // Handle legacy boolean string statuses
+            if ("true".equals(status)) {
+                status = "completed";
+            } else if ("false".equals(status)) {
+                status = "pending";
+            }
+            
             System.out.println("Payment status for user " + user.getId() + ": " + status);
             return ResponseEntity.ok(status);
         } catch (Exception e) {
