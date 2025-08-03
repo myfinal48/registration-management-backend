@@ -51,6 +51,12 @@ public class PaymentServiceImpl implements PaymentService {
     @Value("${stripe.payment.currency}")
     private String currency;
 
+    @Value("${stripe.success.url}")
+    private String successUrl;
+
+    @Value("${stripe.cancel.url}")
+    private String cancelUrl;
+
     @Override
     public String createPaymentSession(Long userId) {
         return createPaymentSession(userId, null);
@@ -100,8 +106,8 @@ public class PaymentServiceImpl implements PaymentService {
         try {
             SessionCreateParams params = SessionCreateParams.builder()
                     .setMode(SessionCreateParams.Mode.PAYMENT)
-                    .setSuccessUrl("http://localhost:3000/payment/success?session_id={CHECKOUT_SESSION_ID}")
-                    .setCancelUrl("http://localhost:3000/payment/cancel")
+                    .setSuccessUrl(successUrl)
+                    .setCancelUrl(cancelUrl)
                     .addLineItem(SessionCreateParams.LineItem.builder()
                             .setQuantity(1L)
                             .setPriceData(SessionCreateParams.LineItem.PriceData.builder()
