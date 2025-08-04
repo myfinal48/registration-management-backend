@@ -30,7 +30,7 @@ public class ApplicationController {
     @PreAuthorize("hasRole('ADMIN')")
     @Operation(
         summary = "Revert application status to IN_PROGRESS (ADMIN only)",
-        description = "Permet à un administrateur de remettre une candidature à l'état IN_PROGRESS. Accessible uniquement aux administrateurs."
+        description = "Allows an administrator to revert an application to the IN_PROGRESS status. Accessible only to administrators."
     )
     public ResponseEntity<String> revertToInProgress(@PathVariable Long userId) {
         service.revertToInProgress(userId);
@@ -41,7 +41,7 @@ public class ApplicationController {
     @PreAuthorize("hasRole('ADMIN')")
     @Operation(
         summary = "Reset all steps to IN_PROGRESS for a candidate (ADMIN only)",
-        description = "Permet à un administrateur de réinitialiser toutes les étapes d'une candidature à IN_PROGRESS. Accessible uniquement aux administrateurs."
+        description = "Allows an administrator to reset all steps of a candidate's application to IN_PROGRESS. Accessible only to administrators."
     )
     public ResponseEntity<String> resetAllStepsToInProgress(@PathVariable Long userId) {
         service.resetAllStepsToInProgress(userId);
@@ -79,7 +79,7 @@ public class ApplicationController {
     @PreAuthorize("hasAnyRole('ADMIN', 'AGENT')")
     @Operation(
         summary = "Get application by ID (ADMIN/AGENT only)",
-        description = "Retourne une candidature par son ID. Accessible uniquement aux administrateurs et agents."
+        description = "Returns an application by its ID. Accessible only to administrators and agents."
     )
     public ResponseEntity<ApplicationResponseDTO> getById(@PathVariable Long id) {
         ApplicationResponseDTO dto = service.getById(id);
@@ -93,7 +93,7 @@ public class ApplicationController {
     @PreAuthorize("hasRole('ADMIN')")
     @Operation(
         summary = "Get all applications of a candidate by userId (ADMIN only)",
-        description = "Permet à un administrateur de consulter toutes les candidatures d'un candidat par son userId. Accessible uniquement aux administrateurs."
+        description = "Allows an administrator to view all applications of a candidate by their userId. Accessible only to administrators."
     )
     public ResponseEntity<List<ApplicationResponseDTO>> getApplicationsByCandidateUserId(@PathVariable Long id) {
         var applications = service.getApplicationsByCandidate(id);
@@ -104,7 +104,7 @@ public class ApplicationController {
     @PreAuthorize("hasRole('CANDIDATE')")
     @Operation(
         summary = "Create a new application (CANDIDATE only)",
-        description = "Permet à un candidat de créer et soumettre une nouvelle candidature. Accessible uniquement aux candidats."
+        description = "Allows a candidate to create and submit a new application. Accessible only to candidates."
     )
     public ResponseEntity<ApplicationResponseDTO> createApplication(
             @AuthenticationPrincipal User user,
@@ -120,7 +120,7 @@ public class ApplicationController {
     @PreAuthorize("hasRole('CANDIDATE')")
     @Operation(
         summary = "Get all applications of the authenticated candidate (CANDIDATE only)",
-        description = "Retourne toutes les candidatures du candidat authentifié. Accessible uniquement aux candidats."
+        description = "Allows a candidate to retrieve all their applications. Accessible only to candidates."
     )
     public ResponseEntity<List<ApplicationResponseDTO>> getMyApplications(@AuthenticationPrincipal User user) {
         try {
@@ -136,7 +136,7 @@ public class ApplicationController {
     @PreAuthorize("hasRole('CANDIDATE')")
     @Operation(
         summary = "Get candidate's application for a specific session (CANDIDATE only)",
-        description = "Retourne la candidature du candidat authentifié pour une session donnée. Accessible uniquement aux candidats."
+        description = "Allows a candidate to retrieve their application for a specific session. Accessible only to candidates."
     )
     public ResponseEntity<ApplicationResponseDTO> getMyApplicationForSession(
             @AuthenticationPrincipal User user,
@@ -152,7 +152,7 @@ public class ApplicationController {
     @PreAuthorize("hasRole('CANDIDATE')")
     @Operation(
         summary = "Submit the candidate's application (CANDIDATE only)",
-        description = "Permet à un candidat de soumettre sa candidature après vérification de la complétude. Accessible uniquement aux candidats."
+        description = "Allows a candidate to submit their application after verifying the completeness. Accessible only to candidates."
     )
     public ResponseEntity<String> submitApplication(
             @PathVariable Long id,
@@ -170,7 +170,7 @@ public class ApplicationController {
     @PreAuthorize("hasRole('ADMIN')")
     @Operation(
         summary = "Force submit application without validation (ADMIN only)",
-        description = "Permet à un administrateur de forcer la soumission d'une candidature même si les conditions ne sont pas remplies. Accessible uniquement aux administrateurs."
+        description = "Allows an administrator to force the submission of an application even if the conditions are not met. Accessible only to administrators."
     )
     public ResponseEntity<String> forceSubmitApplication(
             @PathVariable Long id,
@@ -189,7 +189,7 @@ public class ApplicationController {
     @PreAuthorize("hasRole('AGENT')")
     @Operation(
         summary = "Get applications assigned to the authenticated agent (AGENT only)",
-        description = "Retourne la liste des candidatures assignées à l'agent authentifié. Accessible uniquement aux agents."
+        description = "Allows an agent to retrieve all applications assigned to them. Accessible only to agents."
     )
     public ResponseEntity<List<ApplicationResponseDTO>> getAssignedApplications(@AuthenticationPrincipal User user) {
         var applications = service.getApplicationsByAgent(user.getId());
@@ -200,7 +200,7 @@ public class ApplicationController {
     @PreAuthorize("hasRole('ADMIN')")
     @Operation(
         summary = "Assign an agent to an application (ADMIN only)",
-        description = "Permet à un administrateur d'assigner un agent à une candidature. Accessible uniquement aux administrateurs."
+        description = "Allows an administrator to assign an agent to an application. Accessible only to administrators."
     )
     public ResponseEntity<String> assignAgentToApplication(
             @PathVariable Long id,
@@ -213,7 +213,7 @@ public class ApplicationController {
     @PreAuthorize("hasRole('ADMIN')")
     @Operation(
         summary = "Reassign an agent to an application (ADMIN only)",
-        description = "Permet à un administrateur de réassigner un agent à une candidature. Accessible uniquement aux administrateurs."
+        description = "Allows an administrator to reassign an agent to an application. Accessible only to administrators."
     )
     public ResponseEntity<String> reassignAgentToApplication(
             @PathVariable Long id,
@@ -245,7 +245,7 @@ public class ApplicationController {
     @PreAuthorize("hasAnyRole('ADMIN', 'CANDIDATE')")
     @Operation(
         summary = "Delete an application by ID (ADMIN or CANDIDATE)",
-        description = "Permet à un administrateur de supprimer n'importe quelle candidature, ou à un candidat de supprimer uniquement la sienne."
+        description = "Allows an administrator to delete any application, or a candidate to delete only their own."
     )
     public ResponseEntity<String> deleteApplication(
             @PathVariable Long id,
