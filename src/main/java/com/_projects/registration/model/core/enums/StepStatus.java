@@ -1,12 +1,12 @@
 package com._projects.registration.model.core.enums;
 
 /**
- * Status des étapes du processus d'inscription.
+ * Status of the steps of the registration process.
  * 
- * - IN_PROGRESS: Étape en cours de saisie/modification
- * - SUBMITTED: Étape soumise pour validation
- * - VALIDATED: Étape validée par un agent/admin
- * - REJECTED: Étape rejetée par un agent/admin
+ * - IN_PROGRESS: Step in progress
+ * - SUBMITTED: Step submitted for validation
+ * - VALIDATED: Step validated by an agent/admin
+ * - REJECTED: Step rejected by an agent/admin
  */
 public enum StepStatus {
     IN_PROGRESS, VALIDATED, REJECTED

@@ -18,44 +18,44 @@ import java.io.IOException;
 @RestController
 @RequestMapping("${api.prefix}/emails")
 @RequiredArgsConstructor
-@Tag(name = "email-controller", description = "API pour l'envoi d'emails")
+@Tag(name = "email-controller", description = "API for sending emails")
 public class EmailController {
 
     private final EmailService emailService;
 
     @Operation(
-            summary = "Envoyer un email simple",
-            description = "Envoie un email texte sans pièce jointe",
+            summary = "Send a simple email",
+            description = "Send a text email without attachment",
             parameters = {
                     @Parameter(
                             name = "to",
-                            description = "Adresse email du destinataire",
+                            description = "Recipient email address",
                             required = true,
                             example = "etudiant@univ.edu"
                     ),
                     @Parameter(
                             name = "subject",
-                            description = "Sujet de l'email",
+                            description = "Email subject",
                             required = true,
-                            example = "Votre relevé de notes"
+                            example = "Your transcript"
                     ),
                     @Parameter(
                             name = "body",
-                            description = "Contenu du message",
+                            description = "Email body",
                             required = true,
-                            example = "Bonjour, veuillez trouver ci-joint votre relevé."
+                            example = "Hello, please find attached your transcript."
                     )
             }
     )
     @ApiResponses({
             @ApiResponse(
                     responseCode = "200",
-                    description = "Email envoyé avec succès",
+                    description = "Email sent successfully",
                     content = @Content(schema = @Schema(implementation = String.class))
             ),
             @ApiResponse(
                     responseCode = "500",
-                    description = "Erreur d'envoi de l'email"
+                    description = "Failed to send email"
             )
     })
     @PostMapping("/simple")
@@ -65,34 +65,34 @@ public class EmailController {
             @RequestParam String body) {
 
         emailService.sendEmail(to, subject, body);
-        return ResponseEntity.ok("Email envoyé avec succès");
+        return ResponseEntity.ok("Email sent successfully");
     }
 
     @Operation(
-            summary = "Envoyer un email avec pièce jointe",
-            description = "Envoie un email avec un fichier attaché",
+            summary = "Send an email with attachment",
+            description = "Send an email with a file attachment",
             parameters = {
                     @Parameter(
                             name = "to",
-                            description = "Adresse email du destinataire",
+                            description = "Recipient email address",
                             required = true,
                             example = "etudiant@univ.edu"
                     ),
                     @Parameter(
                             name = "subject",
-                            description = "Sujet de l'email",
+                            description = "Email subject",
                             required = true,
-                            example = "Relevé de notes semestriel"
+                            example = "Semester transcript"
                     ),
                     @Parameter(
                             name = "body",
-                            description = "Contenu du message",
+                            description = "Email body",
                             required = true,
-                            example = "Veuillez trouver votre relevé en pièce jointe."
+                            example = "Please find attached your transcript."
                     ),
                     @Parameter(
                             name = "file",
-                            description = "Fichier à attacher",
+                            description = "File to attach",
                             required = true
                     )
             }
@@ -100,16 +100,16 @@ public class EmailController {
     @ApiResponses({
             @ApiResponse(
                     responseCode = "200",
-                    description = "Email avec pièce jointe envoyé",
+                    description = "Email with attachment sent successfully",
                     content = @Content(schema = @Schema(implementation = String.class))
             ),
             @ApiResponse(
                     responseCode = "400",
-                    description = "Fichier invalide ou manquant"
+                    description = "Invalid or missing file"
             ),
             @ApiResponse(
                     responseCode = "500",
-                    description = "Erreur d'envoi de l'email"
+                    description = "Failed to send email"
             )
     })
     @PostMapping(value = "/upload-attachment", consumes = "multipart/form-data")
@@ -126,6 +126,6 @@ public class EmailController {
                 file.getBytes(),
                 file.getOriginalFilename()
         );
-        return ResponseEntity.ok("Email avec fichier joint envoyé");
+        return ResponseEntity.ok("Email with attachment sent successfully");
     }
 }

@@ -32,7 +32,7 @@ import java.util.ArrayList;
 @RestController
 @RequestMapping("${api.prefix}/stats")
 @RequiredArgsConstructor
-@Tag(name = "Statistics", description = "Financial and global statistics endpoints")
+@Tag(name = "statistics-controller", description = "Financial and global statistics endpoints")
 @SecurityRequirement(name = "bearerAuth")
 public class StatistiqueController {
     
@@ -63,8 +63,6 @@ public class StatistiqueController {
         dto.setExpectedAmount(stat.getExpectedAmount());
         dto.setRejectionRate(stat.getRejectionRate());
         dto.setCalculatedDate(stat.getCalculatedDate());
-        
-        // Add session info if available
         if (stat.getSession() != null) {
             dto.setSessionName(stat.getSession().getName());
             dto.setSessionYear(stat.getSession().getYear());
@@ -96,17 +94,10 @@ public class StatistiqueController {
             @AuthenticationPrincipal User user) {
         
         try {
-            // Get detailed session statistics
             StatDetailDTO sessionDetail = statDetailService.getStatDetailBySessionId(sessionId);
-            
-            // Generate Excel file
             String filePath = fileStorageService.generateDetailedApplicationsExcel(sessionDetail, user.getEmail());
             Resource file = fileStorageService.getFileAsResource(filePath);
-            
-            // Log the export action
             logExportAction(user, "Application Details Export", "Session ID: " + sessionId);
-            
-            // Return file with proper headers
             return ResponseEntity.ok()
                     .contentType(MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
                     .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"application_details_" + sessionDetail.getSessionName().replaceAll("\\s+", "_") + ".xlsx\"")
@@ -127,19 +118,12 @@ public class StatistiqueController {
             @AuthenticationPrincipal User user) {
         
         try {
-            // Get session statistics
             StatDetailDTO sessionDetail = statDetailService.getStatDetailBySessionId(sessionId);
             List<StatDetailDTO> sessionStats = new ArrayList<>();
             sessionStats.add(sessionDetail);
-            
-            // Generate Excel file with both summary and details
             String filePath = fileStorageService.generateComprehensiveExcel(sessionStats, user.getEmail());
             Resource file = fileStorageService.getFileAsResource(filePath);
-            
-            // Log the export action
             logExportAction(user, "Complete Session Report Export", "Session ID: " + sessionId);
-            
-            // Return file with proper headers
             return ResponseEntity.ok()
                     .contentType(MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
                     .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"complete_report_" + sessionDetail.getSessionName().replaceAll("\\s+", "_") + ".xlsx\"")
@@ -161,7 +145,6 @@ public class StatistiqueController {
             logDto.setDetails(action + " - " + details + " - Exported by: " + user.getEmail());
             auditLogService.log(logDto);
         } catch (Exception e) {
-            // Log error but don't fail the export
             System.err.println("Error logging export action: " + e.getMessage());
         }
     }
@@ -170,21 +153,17 @@ public class StatistiqueController {
         List<StatDetailDTO> allStats = new ArrayList<>();
         
         try {
-            // Get all sessions
             List<Session> sessions = sessionService.getAllSessions();
-            
-            // Get detailed statistics for each session
             for (Session session : sessions) {
                 try {
                     StatDetailDTO sessionDetail = statDetailService.getStatDetailBySessionId(session.getId());
                     allStats.add(sessionDetail);
                 } catch (Exception e) {
-                    // Log error but continue with other sessions
-                    System.err.println("Error getting stats for session " + session.getId() + ": " + e.getMessage());
+                    org.slf4j.LoggerFactory.getLogger(StatistiqueController.class).warn("Error getting stats for session " + session.getId() + ": " + e.getMessage());
                 }
             }
         } catch (Exception e) {
-            System.err.println("Error getting all session stats: " + e.getMessage());
+            org.slf4j.LoggerFactory.getLogger(StatistiqueController.class).warn("Error getting all session stats: " + e.getMessage());
         }
         
         return allStats;

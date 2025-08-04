@@ -44,7 +44,6 @@ public class AuditLogServiceImpl implements AuditLogService {
     public List<AuditLogResponseDTO> search(AuditLogFilterDTO filter) {
         List<AuditLogResponseDTO> results = auditLogRepository.findAllAuditLogsWithUserData();
         
-        // Appliquer les filtres en Java
         return results.stream()
                 .filter(log -> filter.getUserId() == null || filter.getUserId().equals(log.getUserId()))
                 .filter(log -> filter.getUserRole() == null || filter.getUserRole().equals(log.getUserRole()))

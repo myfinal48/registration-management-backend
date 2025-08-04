@@ -25,6 +25,4 @@ public class EmailHistoryServiceImpl implements EmailHistoryService {
     public void deleteHistory(Long id) {
         repository.deleteById(id);
     }
-
-    // Méthode updateHistory supprimée pour garantir l'immutabilité
 }

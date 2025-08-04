@@ -57,10 +57,8 @@ public class SessionServiceImpl implements SessionService {
         dto.setRegistrationFee(resolveRegistrationFee(dto.getRegistrationFee()));
         Session session = toEntity(dto);
         Session savedSession = sessionRepository.save(session);
-        // Audit log
         try {
             AuditLogRequestDTO logDto = new AuditLogRequestDTO();
-            // Pas d'utilisateur authentifié ici, donc userId/userRole null
             logDto.setUserId(null);
             logDto.setUserRole(null);
             logDto.setActionType(ActionType.SESSION_CREATION);
@@ -70,7 +68,7 @@ public class SessionServiceImpl implements SessionService {
             logDto.setDetails("Session created: " + savedSession.getName());
             auditLogService.log(logDto);
         } catch (Exception e) {
-            System.err.println("Erreur lors du logging d'audit (création session): " + e.getMessage());
+            System.err.println("Error logging audit (session creation): " + e.getMessage());
         }
         return savedSession;
     }
@@ -85,7 +83,6 @@ public class SessionServiceImpl implements SessionService {
         dto.setRegistrationFee(resolveRegistrationFee(dto.getRegistrationFee()));
         Session session = toEntity(dto);
         Session savedSession = sessionRepository.save(session);
-        // Audit log
         try {
             AuditLogRequestDTO logDto = new AuditLogRequestDTO();
             logDto.setUserId(user != null ? user.getId() : null);
@@ -97,7 +94,7 @@ public class SessionServiceImpl implements SessionService {
             logDto.setDetails("Session created: " + savedSession.getName());
             auditLogService.log(logDto);
         } catch (Exception e) {
-            System.err.println("Erreur lors du logging d'audit (création session): " + e.getMessage());
+            System.err.println("Error logging audit (session creation): " + e.getMessage());
         }
         return savedSession;
     }

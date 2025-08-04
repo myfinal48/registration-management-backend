@@ -22,19 +22,16 @@ public class StatDetailDTO {
     private LocalDateTime calculatedDate;
     private BigDecimal registrationFee;
     
-    // Payment summary
     private Integer completedPaymentsCount;
     private Integer pendingPaymentsCount;
     private BigDecimal completedPaymentsAmount;
     private BigDecimal pendingPaymentsAmount;
     
-    // Application status summary
     private Integer submittedApplicationsCount;
     private Integer approvedApplicationsCount;
     private Integer rejectedApplicationsCount;
     private Integer inProgressApplicationsCount;
     
-    // List of applications with payment status
     private List<ApplicationPaymentDTO> applications;
     
     @Data

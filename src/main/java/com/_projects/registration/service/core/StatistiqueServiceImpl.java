@@ -32,17 +32,12 @@ public class StatistiqueServiceImpl implements StatistiqueService {
     @Override
     @Transactional
     public Stat calculateStat(Long sessionId) {
-
-        Session session = sessionRepo.findById(sessionId)
-            .orElseThrow(() -> new ApiException("Session not found", HttpStatus.NOT_FOUND, null));
         
-        // Calculate all statistics
         BigDecimal totalAmount = calculateTotalAmount(sessionId);
         BigDecimal expectedAmount = calculateExpectedAmount(sessionId);
         BigDecimal rejectionRate = calculateRejectionRate(sessionId);
         Long applicationCount = statRepo.countSubmittedApplications(sessionId);
         
-        // Create or update stat
         Stat stat = statRepo.findBySessionId(sessionId)
             .orElse(new Stat());
         
@@ -55,7 +50,6 @@ public class StatistiqueServiceImpl implements StatistiqueService {
         
         Stat savedStat = statRepo.save(stat);
         
-        // Audit log
         try {
             AuditLogRequestDTO logDto = new AuditLogRequestDTO();
             logDto.setActionType(ActionType.EXPORT_DOWNLOAD);
@@ -110,7 +104,6 @@ public class StatistiqueServiceImpl implements StatistiqueService {
     @Override
     @Transactional
     public void fixApplicationsWithoutSession() {
-        // Find active session
         java.time.LocalDate today = java.time.LocalDate.now();
         java.util.List<Session> activeSessions = sessionRepo.findByStartDateLessThanEqualAndEndDateGreaterThanEqual(today, today);
         
@@ -120,12 +113,10 @@ public class StatistiqueServiceImpl implements StatistiqueService {
         
         Session activeSession = activeSessions.get(0);
         
-        // Find applications without session
         java.util.List<Application> appsWithoutSession = applicationRepo.findAll().stream()
             .filter(app -> app.getSession() == null)
             .toList();
         
-        // Associate them with active session
         appsWithoutSession.forEach(app -> {
             app.setSession(activeSession);
             applicationRepo.save(app);

@@ -42,5 +42,5 @@ public interface UserRepository extends JpaRepository<User, Long> {
      * @param roles A collection of roles to count.
      * @return The number of users matching the roles.
      */
-    long countByRoleIn(Collection<Role> roles); // Add countByRoleIn
+    long countByRoleIn(Collection<Role> roles);
 }

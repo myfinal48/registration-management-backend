@@ -22,14 +22,13 @@ import java.util.Objects;
 public class UserServiceImpl implements UserService {
 
   private final UserRepository userRepository;
-  private final PasswordEncoder passwordEncoder; // Needed for encoding password on create/update
+  private final PasswordEncoder passwordEncoder;
   private final EmailService emailService;
 
   @Override
   @Transactional
   public User createUser(RegisterRequest user) {
     User newUser = new User();
-    // Basic validation (more robust validation can be added)
     Objects.requireNonNull(user, "User cannot be null");
     if (!StringUtils.hasText(user.getPassword())) {
       throw new IllegalArgumentException("Password cannot be empty for new user");
@@ -37,14 +36,11 @@ public class UserServiceImpl implements UserService {
     if (userRepository.findByEmail(user.getEmail()).isPresent()) {
       throw new IllegalArgumentException("Email already exists: " + user.getEmail());
     }
-    // Add username check if username is intended to be unique and is provided
     if (StringUtils.hasText(user.getUsername()) && userRepository.findByUsername(user.getUsername()).isPresent()) {
       throw new IllegalArgumentException("Username already exists: " + user.getUsername());
     }
 
-    // Stocker le mot de passe en clair temporairement pour l'email
     String rawPassword = user.getPassword();
-    // Encode password before saving
     newUser.setPassword(passwordEncoder.encode(rawPassword));
     newUser.setUsername(user.getUsername());
     newUser.setEmail(user.getEmail());
@@ -53,19 +49,17 @@ public class UserServiceImpl implements UserService {
     newUser.setRole(user.getRole());
     User savedUser = userRepository.save(newUser);
 
-    // Envoi d'un email au nouvel utilisateur avec ses credentials
     if (savedUser.getEmail() != null) {
-        String subject = "Bienvenue sur la plateforme - Vos accès";
-        String body = "Bonjour " + savedUser.getFirstName() + ",\n\n" +
-            "Votre compte a été créé avec succès.\n" +
-            "Identifiant : " + savedUser.getEmail() + "\n" +
-            "Mot de passe : " + rawPassword + "\n" +
-            "Merci de changer votre mot de passe à la première connexion.";
+        String subject = "Welcome to the platform - Your access";
+        String body = "Hello " + savedUser.getFirstName() + ",\n\n" +
+            "Your account has been created successfully.\n" +
+            "Username : " + savedUser.getEmail() + "\n" +
+            "Password : " + rawPassword + "\n" +
+            "Please change your password at first login.";
         try {
             emailService.sendEmail(savedUser.getEmail(), subject, body);
         } catch (Exception e) {
-            System.err.println("Erreur lors de l'envoi de l'email de bienvenue à l'utilisateur (" + savedUser.getEmail() + ") : " + e.getMessage());
-            // Optionnel : notifier un admin, loguer pour retry, etc.
+            System.err.println("Error sending welcome email to user (" + savedUser.getEmail() + ") : " + e.getMessage());
         }
     }
     return savedUser;
@@ -78,18 +72,13 @@ public class UserServiceImpl implements UserService {
     Objects.requireNonNull(userUpdates, "User updates cannot be null");
 
     User existingUser = userRepository.findById(userId)
-        .orElseThrow(() -> new EntityNotFoundException("User not found with ID: " + userId)); // Throws exception if not
-                                                                                              // found
+        .orElseThrow(() -> new EntityNotFoundException("User not found with ID: " + userId));
 
-    // Update mutable fields (prevent changing email/username for now, handle
-    // password separately)
     existingUser.setFirstName(userUpdates.getFirstName());
     existingUser.setUsername(userUpdates.getUsername());
     existingUser.setEmail(userUpdates.getEmail());
     existingUser.setLastName(userUpdates.getLastName());
     existingUser.setRole(userUpdates.getRole());
-    // Add other updatable fields here (e.g., enabled status)
-
     return userRepository.save(existingUser);
   }
 
@@ -99,7 +88,6 @@ public class UserServiceImpl implements UserService {
     if (!userRepository.existsById(userId)) {
       throw new EntityNotFoundException("User not found with ID: " + userId);
     }
-    // Consider adding checks (e.g., cannot delete the last admin)
     userRepository.deleteById(userId);
   }
 

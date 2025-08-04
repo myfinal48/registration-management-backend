@@ -31,14 +31,12 @@ public class AuditLogController {
             @RequestParam(required = false) LocalDate from,
             @RequestParam(required = false) LocalDate to
     ) {
-        // Validation des dates
         if (from != null && to != null && from.isAfter(to)) {
-            throw new BadRequestException("La date de début ne peut pas être postérieure à la date de fin");
+            throw new BadRequestException("The start date cannot be after the end date");
         }
         
-        // Validation de la plage de dates (max 1 an)
         if (from != null && to != null && from.plusYears(1).isBefore(to)) {
-            throw new BadRequestException("La plage de dates ne peut pas dépasser 1 an");
+            throw new BadRequestException("The date range cannot exceed 1 year");
         }
         
         AuditLogFilterDTO filter = new AuditLogFilterDTO();
@@ -47,7 +45,6 @@ public class AuditLogController {
         filter.setActionType(actionType);
         filter.setSuccess(success);
         
-        // Conversion des dates avec gestion des plages
         if (from != null) {
             filter.setFrom(from.atStartOfDay());
         }

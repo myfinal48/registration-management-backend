@@ -8,15 +8,15 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 /**
- * Mapper pour les entités Application
+ * Mapper for Application entities
  */
 @Component
 public class ApplicationMapper {
 
     /**
-     * Convertit une entité Application en DTO de réponse
-     * @param application L'entité à convertir
-     * @return Le DTO de réponse
+     * Converts an Application entity to a response DTO
+     * @param application The entity to convert
+     * @return The response DTO
      */
     public ApplicationResponseDTO toResponseDTO(Application application) {
         if (application == null) {
@@ -62,9 +62,9 @@ public class ApplicationMapper {
     }
 
     /**
-     * Convertit une liste d'entités Application en liste de DTOs
-     * @param applications La liste d'entités à convertir
-     * @return La liste de DTOs
+     * Converts a list of Application entities to a list of ApplicationResponseDTOs
+     * @param applications The list of Application entities to convert
+     * @return The list of ApplicationResponseDTOs
      */
     public List<ApplicationResponseDTO> toResponseDTOList(List<Application> applications) {
         if (applications == null) {

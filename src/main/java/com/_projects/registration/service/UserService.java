@@ -24,5 +24,4 @@ public interface UserService {
 
     User createCandidate(CreateCandidateRequestDTO dto);
 
-    // Potentially add methods for password reset, enabling/disabling users etc.
 }
