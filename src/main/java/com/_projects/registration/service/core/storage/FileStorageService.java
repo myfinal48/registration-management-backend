@@ -146,7 +146,10 @@ public class FileStorageService {
      */
     public String generateComprehensiveExcel(List<StatDetailDTO> sessionStats, String exportedBy) {
         try {
-            // Utilisation de java.io.ByteArrayOutputStream au lieu de org.apache.commons.io.output.UnsynchronizedByteArrayOutputStream
+            if (sessionStats == null || sessionStats.isEmpty()) {
+                throw new IllegalArgumentException("Session stats cannot be null or empty");
+            }
+            
             java.io.ByteArrayOutputStream baos = new java.io.ByteArrayOutputStream();
             Workbook workbook = new XSSFWorkbook();
             
@@ -157,12 +160,23 @@ public class FileStorageService {
             // Create detailed sheets for each session
             for (StatDetailDTO sessionDetail : sessionStats) {
                 if (sessionDetail.getApplications() != null && !sessionDetail.getApplications().isEmpty()) {
-                    String sheetName = "Details_" + sessionDetail.getSessionName().replaceAll("[\\s\\-/]", "_");
-                    if (sheetName.length() > 31) {
-                        sheetName = sheetName.substring(0, 31);
+                    try {
+                        String sessionName = sessionDetail.getSessionName();
+                        if (sessionName == null || sessionName.trim().isEmpty()) {
+                            sessionName = "Session_" + sessionDetail.getSessionId();
+                        }
+                        
+                        String sheetName = "Details_" + sessionName.replaceAll("[\\s\\-/\\\\:*?\"<>|]", "_");
+                        if (sheetName.length() > 31) {
+                            sheetName = sheetName.substring(0, 31);
+                        }
+                        
+                        Sheet detailSheet = workbook.createSheet(sheetName);
+                        createDetailedApplicationsSheet(detailSheet, sessionDetail, workbook);
+                    } catch (Exception sheetError) {
+                        System.err.println("Error creating detail sheet for session " + sessionDetail.getSessionId() + ": " + sheetError.getMessage());
+                        // Continue with other sheets
                     }
-                    Sheet detailSheet = workbook.createSheet(sheetName);
-                    createDetailedApplicationsSheet(detailSheet, sessionDetail, workbook);
                 }
             }
             
@@ -184,7 +198,7 @@ public class FileStorageService {
             
             return fileName;
         } catch (Exception e) {
-            e.printStackTrace(); // Afficher la trace complète pour le débogage
+            e.printStackTrace();
             throw new RuntimeException("Error generating comprehensive Excel file: " + e.getMessage(), e);
         }
     }

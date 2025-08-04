@@ -53,6 +53,7 @@ public class PaymentController {
             } else if ("false".equals(status)) {
                 status = "pending";
             }
+            // Status is now already in lowercase from enum conversion
             
             System.out.println("Payment status for user " + user.getId() + ": " + status);
             return ResponseEntity.ok(status);

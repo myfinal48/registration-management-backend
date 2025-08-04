@@ -5,6 +5,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.AllArgsConstructor;
 import com.fasterxml.jackson.annotation.JsonBackReference;
+import com._projects.registration.model.core.enums.PaymentStatus;
 import java.time.LocalDateTime;
 
 @Entity
@@ -28,7 +29,10 @@ public class Payment {
     private String stripePaymentIntentId;
     private Long amount;
     private String currency;
-    private String status = "pending";
+    
+    @Enumerated(EnumType.STRING)
+    private PaymentStatus status = PaymentStatus.PENDING;
+    
     private LocalDateTime createdDate;
     private LocalDateTime paidDate;
 }

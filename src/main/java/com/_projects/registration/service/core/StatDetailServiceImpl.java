@@ -110,14 +110,14 @@ public class StatDetailServiceImpl implements StatDetailService {
                 }
 
                 if (payment != null) {
-                    // Use String status directly
-                    appDTO.setPaymentStatus(payment.getStatus() != null ? payment.getStatus() : "pending");
+                    // Use PaymentStatus enum
+                    appDTO.setPaymentStatus(payment.getStatus() != null ? payment.getStatus().name().toLowerCase() : "pending");
                     appDTO.setPaymentAmount(payment.getAmount() != null ?
                             BigDecimal.valueOf(payment.getAmount()) : BigDecimal.ZERO);
                     appDTO.setPaymentDate(payment.getPaidDate());
 
-                    // Count payments using String status
-                    if ("completed".equals(payment.getStatus())) {
+                    // Count payments using PaymentStatus enum
+                    if (com._projects.registration.model.core.enums.PaymentStatus.COMPLETED.equals(payment.getStatus())) {
                         completedPayments++;
                         if (payment.getAmount() != null) {
                             completedAmount = completedAmount.add(BigDecimal.valueOf(payment.getAmount()));
