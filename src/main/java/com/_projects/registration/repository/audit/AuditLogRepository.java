@@ -17,9 +17,9 @@ public interface AuditLogRepository extends JpaRepository<AuditLog, Long>, JpaSp
     @Query("SELECT new com._projects.registration.dto.audit.AuditLogResponseDTO(" +
            "al.id, " +
            "al.userId, " +
-           "COALESCE(u.firstName, '[Utilisateur supprimé]'), " +
+           "COALESCE(u.firstName, '[User deleted]'), " +
            "COALESCE(u.lastName, ''), " +
-           "COALESCE(al.userRole, '[Rôle inconnu]'), " +
+           "COALESCE(al.userRole, '[Unknown role]'), " +
            "al.timestamp, " +
            "al.actionType, " +
            "al.target, " +
@@ -34,9 +34,9 @@ public interface AuditLogRepository extends JpaRepository<AuditLog, Long>, JpaSp
     @Query("SELECT new com._projects.registration.dto.audit.AuditLogResponseDTO(" +
            "al.id, " +
            "al.userId, " +
-           "COALESCE(u.firstName, '[Utilisateur supprimé]'), " +
+           "COALESCE(u.firstName, '[User deleted]'), " +
            "COALESCE(u.lastName, ''), " +
-           "COALESCE(al.userRole, '[Rôle inconnu]'), " +
+           "COALESCE(al.userRole, '[Unknown role]'), " +
            "al.timestamp, " +
            "al.actionType, " +
            "al.target, " +
@@ -52,9 +52,9 @@ public interface AuditLogRepository extends JpaRepository<AuditLog, Long>, JpaSp
     @Query("SELECT new com._projects.registration.dto.audit.AuditLogResponseDTO(" +
            "al.id, " +
            "al.userId, " +
-           "COALESCE(u.firstName, '[Utilisateur supprimé]'), " +
+           "COALESCE(u.firstName, '[User deleted]'), " +
            "COALESCE(u.lastName, ''), " +
-           "COALESCE(al.userRole, '[Rôle inconnu]'), " +
+           "COALESCE(al.userRole, '[Unknown role]'), " +
            "al.timestamp, " +
            "al.actionType, " +
            "al.target, " +
@@ -73,9 +73,9 @@ public interface AuditLogRepository extends JpaRepository<AuditLog, Long>, JpaSp
     @Query("SELECT new com._projects.registration.dto.audit.AuditLogResponseDTO(" +
            "al.id, " +
            "al.userId, " +
-           "COALESCE(u.firstName, '[Utilisateur supprimé]'), " +
+           "COALESCE(u.firstName, '[User deleted]'), " +
            "COALESCE(u.lastName, ''), " +
-           "COALESCE(al.userRole, '[Rôle inconnu]'), " +
+           "COALESCE(al.userRole, '[Unknown role]'), " +
            "al.timestamp, " +
            "al.actionType, " +
            "al.target, " +
