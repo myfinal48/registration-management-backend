@@ -34,7 +34,7 @@ public class UploadedDocument {
     @ManyToOne(optional = false)
     private Application application;
 
-    private String label; // For higher diplomas (e.g. Master, Bachelor, etc.)
+    private String label;
 
     @Column(nullable = false)
     private Boolean valid = false;

@@ -10,8 +10,8 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 /**
- * Mapper pour la conversion entre StepRegistration et StepRegistrationDTO
- * Centralise la logique de conversion pour maintenir la cohérence
+ * Mapper for the conversion between StepRegistration and StepRegistrationDTO
+ * Centralizes the conversion logic to maintain consistency
  * 
  * @author Registration Management System
  * @version 1.0
@@ -22,10 +22,10 @@ import java.util.stream.Collectors;
 public class StepRegistrationMapper {
 
     /**
-     * Convertit une entité StepRegistration en DTO
+     * Converts a StepRegistration entity to a StepRegistrationDTO
      * 
-     * @param entity L'entité StepRegistration à convertir
-     * @return Le DTO correspondant ou null si l'entité est null
+     * @param entity The StepRegistration entity to convert
+     * @return The corresponding StepRegistrationDTO or null if the entity is null
      */
     public StepRegistrationDTO toDto(StepRegistration entity) {
         if (entity == null) {
@@ -39,16 +39,14 @@ public class StepRegistrationMapper {
         dto.setLastModifiedDate(entity.getLastModifiedDate());
         dto.setVersion(entity.getVersion());
         
-        // Gestion sécurisée de la conversion des données JSON
         try {
             dto.setDataObject(entity.getDataObject());
         } catch (IOException e) {
-            log.error("Erreur lors de la conversion des données JSON pour l'étape {} : {}", 
+            log.error("Error converting JSON data for step {} : {}", 
                      entity.getId(), e.getMessage());
             dto.setDataObject(null);
         }
         
-        // Inclusion de l'ID de l'application si disponible
         if (entity.getApplication() != null) {
             dto.setApplicationId(entity.getApplication().getId());
         }
@@ -57,10 +55,10 @@ public class StepRegistrationMapper {
     }
 
     /**
-     * Convertit une liste d'entités StepRegistration en liste de DTOs
+     * Converts a list of StepRegistration entities to a list of StepRegistrationDTOs
      * 
-     * @param entities La liste d'entités à convertir
-     * @return La liste de DTOs correspondante
+     * @param entities The list of StepRegistration entities to convert
+     * @return The list of StepRegistrationDTOs corresponding
      */
     public List<StepRegistrationDTO> toDtos(List<StepRegistration> entities) {
         if (entities == null) {

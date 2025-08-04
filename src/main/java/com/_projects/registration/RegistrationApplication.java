@@ -31,7 +31,6 @@ public class RegistrationApplication {
 	@Bean
 	public CommandLineRunner createDefaultUser(){
 		return args -> {
-			// Create admin user if not exists
 			String adminEmail = "admin@admin.com";
 			if (userRepository.findByEmail(adminEmail).isEmpty()) {
 				User adminUser = User.builder()
@@ -48,7 +47,6 @@ public class RegistrationApplication {
 				System.out.println(">>> Admin user already exists.");
 			}
 			
-			// Create candidate user 1 if not exists
 			String candidate1Email = "candidate@candidate.com";
 			if (userRepository.findByEmail(candidate1Email).isEmpty()) {
 				User candidateUser1 = User.builder()
@@ -63,7 +61,6 @@ public class RegistrationApplication {
 				System.out.println(">>> Candidate user created: " + candidate1Email);
 			}
 			
-			// Create candidate user 2 if not exists
 			String candidate2Email = "belvi@gmail.com";
 			if (userRepository.findByEmail(candidate2Email).isEmpty()) {
 				User candidateUser2 = User.builder()
@@ -78,7 +75,6 @@ public class RegistrationApplication {
 				System.out.println(">>> Candidate user created: " + candidate2Email);
 			}
 			
-			// Create candidate user 3 if not exists
 			String candidate3Email = "zali@gmail.com";
 			if (userRepository.findByEmail(candidate3Email).isEmpty()) {
 				User candidateUser3 = User.builder()
@@ -93,7 +89,6 @@ public class RegistrationApplication {
 				System.out.println(">>> Candidate user created: " + candidate3Email);
 			}
 			
-			// Create agent user if not exists
 			String agentEmail = "agent@agent.com";
 			if (userRepository.findByEmail(agentEmail).isEmpty()) {
 				User agentUser = User.builder()
@@ -108,7 +103,6 @@ public class RegistrationApplication {
 				System.out.println(">>> Agent user created: " + agentEmail);
 			}
 			
-			// Create financial user if not exists
 			String financialEmail = "financial@financial.com";
 			if (userRepository.findByEmail(financialEmail).isEmpty()) {
 				User financialUser = User.builder()
@@ -123,7 +117,6 @@ public class RegistrationApplication {
 				System.out.println(">>> Financial user created: " + financialEmail);
 			}
 			
-			// Create default session (always check)
 			if (sessionRepository.count() == 0) {
 				com._projects.registration.model.core.Session defaultSession = new com._projects.registration.model.core.Session();
 				defaultSession.setName("Session 2025");

@@ -54,8 +54,6 @@ public class EmailServiceImpl implements EmailService {
                     .build());
         }
     }
-
-    // Nouvelle méthode pour les emails avec pièce jointe PDF
     @Override
     @Async
     @Retryable(value = Exception.class, maxAttemptsExpression = "${email.retry.maxAttempts:3}", backoff = @org.springframework.retry.annotation.Backoff(delayExpression = "${email.retry.delay:2000}"))
@@ -76,7 +74,6 @@ public class EmailServiceImpl implements EmailService {
             helper.setSubject(subject);
             helper.setText(body);
 
-            // Ajout de la pièce jointe PDF
             helper.addAttachment(
                     attachmentFileName,
                     new ByteArrayResource(pdfAttachment),

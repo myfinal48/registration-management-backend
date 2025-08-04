@@ -35,5 +35,5 @@ public class RegisterRequest {
     private String lastName;
 
     @NotNull(message = "Role cannot be null")
-    private Role role; // Expecting ADMIN, USER
+    private Role role;
 }

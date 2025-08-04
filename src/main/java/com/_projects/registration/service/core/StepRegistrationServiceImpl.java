@@ -37,7 +37,6 @@ public class StepRegistrationServiceImpl implements StepRegistrationService {
     private final ApplicationRepository applicationRepo;
     private final UserRepository userRepo;
     private final ObjectMapper objectMapper;
-    private final PaymentService paymentService;
     private final DocumentService documentService;
     private final AuditLogService auditLogService;
     private final StepValidationService stepValidationService;
@@ -48,7 +47,6 @@ public class StepRegistrationServiceImpl implements StepRegistrationService {
         this.applicationRepo = applicationRepo;
         this.userRepo = userRepo;
         this.objectMapper = objectMapper;
-        this.paymentService = paymentService;
         this.documentService = documentService;
         this.auditLogService = auditLogService;
         this.stepValidationService = stepValidationService;
@@ -75,11 +73,9 @@ public class StepRegistrationServiceImpl implements StepRegistrationService {
             throw new StepRegistrationException("No application found. Please create your application first.", null);
         }
         Application application = apps.get(0);
-        // Authorization check: l'utilisateur doit être propriétaire de l'application
         if (!application.getUser().getId().equals(userId)) {
             throw new StepRegistrationException("User is not authorized to modify this application", null);
         }
-        // Restriction: seul l'agent assigné peut valider une étape
         if (agentId != null && application.getAssignedAgent() != null && !application.getAssignedAgent().getId().equals(agentId)) {
             throw new StepRegistrationException("Only the assigned agent can validate this step", null);
         }
@@ -95,7 +91,6 @@ public class StepRegistrationServiceImpl implements StepRegistrationService {
         return stepRepo.save(step);
     }
 
-    // Nouvelles méthodes avec DTOs typés pour saveOrUpdateStep
     @Override
     public StepRegistration saveOrUpdateStep1(Long userId, com._projects.registration.dto.core.Step1DTO dto, Long agentId) {
         if (userId == null || userId <= 0) {
@@ -109,35 +104,28 @@ public class StepRegistrationServiceImpl implements StepRegistrationService {
                 "Step 1 cannot be updated because it is already validated/rejected or the application is approved/submitted");
         }
         
-        // Get or create application for the user
         Application application = getOrCreateApplication(userId, true);
         
-        // Authorization check: user must be the owner of the application
         if (!application.getUser().getId().equals(userId)) {
             throw new StepRegistrationException("User is not authorized to modify this application", null);
         }
         
-        // Restriction: only the assigned agent can validate a step
         if (agentId != null && application.getAssignedAgent() != null && !application.getAssignedAgent().getId().equals(agentId)) {
             throw new StepRegistrationException("Only the assigned agent can validate this step", null);
         }
         
-        // Find existing step or create new one
         StepRegistration step = stepRepo.findByApplicationAndStepNumber(application, 1)
                 .orElse(new StepRegistration(1, application));
         
-        // Update step data
         step.setStatus(StepStatus.IN_PROGRESS);
         step.setLastModifiedDate(LocalDateTime.now());
         
         try {
-            // Convert DTO to JSON string
             step.setData(objectMapper.writeValueAsString(dto));
         } catch (JsonProcessingException e) {
             throw new StepRegistrationException("JSON serialization error", e);
         }
         
-        // Save and return the updated step
         return stepRepo.save(step);
     }
 
@@ -161,14 +149,13 @@ public class StepRegistrationServiceImpl implements StepRegistrationService {
         }
         List<Application> apps = applicationRepo.findAllByUserId(userId);
         if (apps.isEmpty()) {
-            throw new ApiException("Candidate application not found for userId: " + userId, HttpStatus.NOT_FOUND, null);
+            throw new ApiException("Application not found for userId: " + userId, HttpStatus.NOT_FOUND, null);
         }
         Application application = apps.get(0);
         if (!application.getUser().getId().equals(userId)) {
             throw new StepRegistrationException("User is not authorized to access this application", null);
         }
         
-        // Traitement spécial pour l'étape 4 (documents)
         if (stepNumber == 4) {
             return getOrCreateStep4WithDocuments(application);
         }
@@ -183,7 +170,7 @@ public class StepRegistrationServiceImpl implements StepRegistrationService {
         }
         List<Application> apps = applicationRepo.findAllByUserId(userId);
         if (apps.isEmpty()) {
-            throw new ApiException("Candidate application not found for userId: " + userId, HttpStatus.NOT_FOUND, null);
+            throw new ApiException("Application not found for userId: " + userId, HttpStatus.NOT_FOUND, null);
         }
         Application application = apps.get(0);
         if (!application.getUser().getId().equals(userId)) {
@@ -200,22 +187,19 @@ public class StepRegistrationServiceImpl implements StepRegistrationService {
         }
         List<Application> apps = applicationRepo.findAllByUserId(userId);
         if (apps.isEmpty()) {
-            // Retourne un tableau de statuts par défaut (5 étapes toutes à NOT_STARTED)
             return java.util.Arrays.asList(
                 StepStatus.IN_PROGRESS,
                 StepStatus.IN_PROGRESS,
                 StepStatus.IN_PROGRESS,
-                StepStatus.IN_PROGRESS,  // Étape documents
-                StepStatus.IN_PROGRESS   // Étape choix filière
+                StepStatus.IN_PROGRESS,
+                StepStatus.IN_PROGRESS
             );
         }
         Application application = apps.get(0);
         List<StepRegistration> steps = stepRepo.findByApplicationId(application.getId());
         
-        // Compléter avec les étapes manquantes pour avoir 5 étapes au total
         List<StepStatus> allSteps = new java.util.ArrayList<>();
         
-        // Étapes 1, 2, 3 (étapes normales)
         for (int i = 1; i <= 3; i++) {
             final int stepNumber = i;
             StepStatus status = steps.stream()
@@ -226,13 +210,11 @@ public class StepRegistrationServiceImpl implements StepRegistrationService {
             allSteps.add(status);
         }
         
-        // Étape 4 : Documents uploadés
         List<UploadedDocument> docs = documentService.getDocumentsByApplicationId(application.getId());
         boolean allDocsUploaded = java.util.Arrays.stream(DocumentType.values())
                 .allMatch(type -> docs.stream().anyMatch(doc -> doc.getType() == type));
         allSteps.add(allDocsUploaded ? StepStatus.VALIDATED : StepStatus.IN_PROGRESS);
         
-        // Étape 5 : Choix des filières
         boolean majorSelected = application.getPrimaryMajor() != null;
         allSteps.add(majorSelected ? StepStatus.VALIDATED : StepStatus.IN_PROGRESS);
         
@@ -255,7 +237,6 @@ public class StepRegistrationServiceImpl implements StepRegistrationService {
         
         double percentage = 0.0;
         
-        // Étapes 1, 2, 3 - 20% chacune
         for (int i = 1; i <= 3; i++) {
             final int stepNumber = i;
             boolean stepCompleted = steps.stream()
@@ -267,7 +248,6 @@ public class StepRegistrationServiceImpl implements StepRegistrationService {
             }
         }
         
-        // Étape 4 : Documents - 20%
         List<UploadedDocument> docs = documentService.getDocumentsByApplicationId(application.getId());
         DocumentType[] requiredTypes = java.util.Arrays.stream(DocumentType.values())
                 .filter(type -> type != DocumentType.DIPLOME_SUP)
@@ -282,7 +262,6 @@ public class StepRegistrationServiceImpl implements StepRegistrationService {
             percentage += 20.0;
         }
         
-        // Étape 5 : Soumission avec choix de filière - 20%
         boolean isSubmitted = application.getApplicationStatus() == ApplicationStatus.SUBMITTED ||
                             application.getApplicationStatus() == ApplicationStatus.APPROVED ||
                             application.getApplicationStatus() == ApplicationStatus.PAID;
@@ -361,7 +340,6 @@ public class StepRegistrationServiceImpl implements StepRegistrationService {
         }
         StepRegistration savedStep = stepRepo.save(step);
         
-        // Auto-validate step 5 if this is step 5 and conditions are met
         if (stepNumber == 5) {
             stepValidationService.autoValidateStep5(userId);
         }
@@ -369,7 +347,6 @@ public class StepRegistrationServiceImpl implements StepRegistrationService {
         return savedStep;
     }
 
-    // Nouvelles méthodes avec DTOs typés pour updateStep
     @Override
     public StepRegistration updateStep1(Long userId, com._projects.registration.dto.core.Step1DTO dto) {
         if (userId == null || userId <= 0) {
@@ -432,17 +409,14 @@ public class StepRegistrationServiceImpl implements StepRegistrationService {
             }
             Application application = apps.get(0);
 
-            // Check all steps are completed (IN_PROGRESS ou VALIDATED)
             List<StepRegistration> steps = stepRepo.findByApplicationId(application.getId());
             boolean allStepsCompleted = steps.stream()
                     .allMatch(step -> step.getStatus() == StepStatus.IN_PROGRESS || step.getStatus() == StepStatus.VALIDATED);
 
-            // Check all required documents are uploaded (par application)
             List<UploadedDocument> docs = documentService.getDocumentsByApplicationId(application.getId());
             boolean allDocsUploaded = java.util.Arrays.stream(DocumentType.values())
                     .allMatch(type -> docs.stream().anyMatch(doc -> doc.getType() == type));
 
-            // Check if major is selected
             boolean majorSelected = application.getPrimaryMajor() != null;
 
             boolean readyForSubmission = allStepsCompleted && allDocsUploaded && majorSelected;
@@ -471,7 +445,6 @@ public class StepRegistrationServiceImpl implements StepRegistrationService {
                 .map(step -> new StepInfoDTO(
                         step.getId(),
                         "Step " + step.getStepNumber() + (step.getStatus() != null ? " (" + step.getStatus().name() + ")" : "")
-                        // Ajoutez d'autres attributs si besoin
                 ))
                 .toList();
         boolean allStepsCompleted = steps.stream()
@@ -483,7 +456,6 @@ public class StepRegistrationServiceImpl implements StepRegistrationService {
                         doc.getId(),
                         doc.getFileName() != null ? doc.getFileName() : (doc.getLabel() != null ? doc.getLabel() : doc.getType().name()),
                         doc.getType() != null ? doc.getType().name() : null
-                        // Ajoutez d'autres attributs si besoin
                 ))
                 .toList();
         boolean allDocsUploaded = java.util.Arrays.stream(DocumentType.values())
@@ -494,14 +466,12 @@ public class StepRegistrationServiceImpl implements StepRegistrationService {
             majorInfos.add(new MajorInfoDTO(
                     application.getPrimaryMajor().getId(),
                     application.getPrimaryMajor().getName()
-                    // Ajoutez d'autres attributs si besoin
             ));
         }
         if (application.getSecondaryMajor() != null) {
             majorInfos.add(new MajorInfoDTO(
                     application.getSecondaryMajor().getId(),
                     application.getSecondaryMajor().getName()
-                    // Ajoutez d'autres attributs si besoin
             ));
         }
         boolean majorSelected = !majorInfos.isEmpty();
@@ -523,12 +493,9 @@ public class StepRegistrationServiceImpl implements StepRegistrationService {
             throw new ApiException("Application already submitted", HttpStatus.CONFLICT, null);
         }
 
-        // Update application status
         application.setApplicationStatus(ApplicationStatus.SUBMITTED);
         application.setSubmissionDate(LocalDateTime.now());
         applicationRepo.save(application);
-
-        // Log the submission action
         AuditLogRequestDTO auditLog = new AuditLogRequestDTO();
         auditLog.setUserId(userId);
         auditLog.setActionType(ActionType.APPLICATION_SUBMITTED);
@@ -587,22 +554,18 @@ public class StepRegistrationServiceImpl implements StepRegistrationService {
 
         StepRegistration savedStep = stepRepo.save(step);
 
-        // Check if all steps are validated to update the application status
         boolean allStepsValidated = stepValidationService.isReadyForSubmission(step.getApplication().getUser().getId());
         if (allStepsValidated) {
-            // The application status will be updated by the validation service or a dedicated process
-            // when all steps are validated, avoiding circular dependencies
             logger.info("All steps validated for user {}. Application ready for approval.", step.getApplication().getUser().getId());
         }
 
         if (status == StepStatus.REJECTED) {
-            // Send email notification to the candidate
             Application application = step.getApplication();
             if (application != null && application.getUser() != null && application.getUser().getEmail() != null) {
                 String to = application.getUser().getEmail();
                 String subject = "Update on your registration step " + step.getStepNumber();
                 String body = String.format(
-                    "Hello,\n\nYour registration step %d has been reviewed and requires your attention.\n\nStatus: REJECTED\nReason: %s\n\nPlease log in to your account to make the necessary changes.",
+                    "Hello,%nYour registration step %d has been reviewed and requires your attention.%nStatus: REJECTED%nReason: %s%nPlease log in to your account to make the necessary changes.",
                     step.getStepNumber(),
                     comment
                 );
@@ -680,30 +643,25 @@ public class StepRegistrationServiceImpl implements StepRegistrationService {
     }
     
     /**
-     * Récupère ou crée l'étape 4 avec les IDs des documents
+     * Get or create step 4 with document IDs
      */
     private StepRegistration getOrCreateStep4WithDocuments(Application application) {
-        // Chercher l'étape 4 existante
         StepRegistration step4 = stepRepo.findByApplicationAndStepNumber(application, 4)
                 .orElse(null);
         
-        // Si elle n'existe pas, la créer
         if (step4 == null) {
             step4 = new StepRegistration(4, application);
             step4.setStatus(StepStatus.IN_PROGRESS);
             step4.setLastModifiedDate(LocalDateTime.now());
         }
         
-        // Récupérer les documents de l'application
         List<UploadedDocument> documents = documentService.getDocumentsByApplicationId(application.getId());
         
-        // Créer un objet avec les IDs des documents
         Map<String, Object> documentsData = new java.util.HashMap<>();
         documentsData.put("documentIds", documents.stream()
                 .map(UploadedDocument::getId)
                 .collect(java.util.stream.Collectors.toList()));
         
-        // Mettre à jour le statut selon les documents présents
         DocumentType[] requiredTypes = java.util.Arrays.stream(DocumentType.values())
                 .filter(type -> type != DocumentType.DIPLOME_SUP)
                 .toArray(DocumentType[]::new);
@@ -721,7 +679,6 @@ public class StepRegistrationServiceImpl implements StepRegistrationService {
             step4.setStatus(StepStatus.IN_PROGRESS);
         }
         
-        // Sauvegarder les données des documents dans l'étape
         try {
             step4.setData(objectMapper.writeValueAsString(documentsData));
         } catch (JsonProcessingException e) {
@@ -730,7 +687,6 @@ public class StepRegistrationServiceImpl implements StepRegistrationService {
         
         step4.setLastModifiedDate(LocalDateTime.now());
         
-        // Sauvegarder l'étape
         return stepRepo.save(step4);
     }
 }

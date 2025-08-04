@@ -6,6 +6,6 @@ import lombok.Data;
 @Data
 public class RejectionDTO {
 
-    @NotBlank(message = "La raison du rejet ne peut pas être vide")
+    @NotBlank(message = "Reason cannot be blank")
     private String reason;
 }

@@ -7,5 +7,4 @@ public interface EmailHistoryService {
     EmailHistory saveHistory(EmailHistory history);
     List<EmailHistory> getAllHistory();
     void deleteHistory(Long id);
-    // Méthode updateHistory supprimée pour garantir l'immutabilité
 }

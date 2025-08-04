@@ -29,12 +29,10 @@ public class ChatController {
             SimpMessageHeaderAccessor headerAccessor,
             Principal principal
     ) {
-        // Set the sender if not already set (use the principal's name)
         if (chatMessage.getSender() == null) {
             chatMessage.setSender(principal.getName());
         }
         
-        // Set timestamp if not already set
         if (chatMessage.getTimestamp() == null) {
             chatMessage.setTimestamp(Instant.now());
         }
@@ -51,29 +49,24 @@ public class ChatController {
             @Payload ChatMessage chatMessage,
             Principal principal
     ) {
-        // Set the sender if not already set (use the principal's name)
         if (chatMessage.getSender() == null) {
             chatMessage.setSender(principal.getName());
         }
 
-        // Set timestamp if not already set
         if (chatMessage.getTimestamp() == null) {
             chatMessage.setTimestamp(Instant.now());
         }
 
-        // Validate that recipient is specified for private messages
         if (chatMessage.getRecipient() == null || chatMessage.getRecipient().trim().isEmpty()) {
             throw new IllegalArgumentException("Recipient is required for private messages");
         }
 
-        // Send it to the recipient's private queue
         messagingTemplate.convertAndSendToUser(
                 chatMessage.getRecipient(),
                 "/queue/private",
                 chatMessage
         );
 
-        // Also send a copy to the sender's queue (so they can see their sent messages)
         messagingTemplate.convertAndSendToUser(
                 principal.getName(),
                 "/queue/private",
@@ -91,7 +84,6 @@ public class ChatController {
             SimpMessageHeaderAccessor headerAccessor,
             Principal principal
     ) {
-        // Add username to the web socket session
         headerAccessor.getSessionAttributes().put("username", principal.getName());
 
         return ChatMessage.builder()

@@ -68,7 +68,6 @@ public class DocumentController {
         return ResponseEntity.ok(dtos);
     }
 
-    // (Optionnel) Endpoint moderne par applicationId
     @GetMapping("/application/{applicationId}")
     public ResponseEntity<List<UploadedDocumentDTO>> getDocumentsByApplication(@PathVariable Long applicationId) {
         var application = applicationRepository.findById(applicationId);
@@ -99,7 +98,6 @@ public class DocumentController {
     public ResponseEntity<Resource> downloadDocument(@PathVariable Long id, @AuthenticationPrincipal User user) {
         UploadedDocument doc = documentService.getById(id);
         Resource file = fileStorageService.getFileAsResource(doc.getFilePath());
-        // Audit log
         try {
             AuditLogRequestDTO logDto = new AuditLogRequestDTO();
             logDto.setUserId(user != null ? user.getId() : null);
@@ -134,7 +132,6 @@ public class DocumentController {
                     is.close();
                     zos.closeEntry();
                 } catch (Exception e) {
-                    // Logger l'erreur et ajouter le fichier à la liste des manquants
                     org.slf4j.LoggerFactory.getLogger(DocumentController.class).warn("Missing or unreadable file: {}", doc.getFileName());
                     missingFiles.add(doc.getFileName());
                 }

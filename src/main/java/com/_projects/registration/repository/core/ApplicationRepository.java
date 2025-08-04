@@ -12,66 +12,67 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * Repository pour la gestion des candidatures
+ * Repository for managing applications
  */
 @Repository
 public interface ApplicationRepository extends JpaRepository<Application, Long> {
     
     /**
-     * Trouve toutes les candidatures d'un utilisateur
-     * @param userId ID de l'utilisateur
-     * @return Liste des candidatures
+     * Find all applications by user ID
+     * @param userId ID of the user
+     * @return List of applications
      */
     List<Application> findAllByUserId(Long userId);
     
     /**
-     * Trouve les candidatures par statut
-     * @param status Le statut à rechercher
-     * @return Liste des candidatures avec ce statut
+     * Find applications by status
+     * @param status Status to search for
+     * @return List of applications with this status
      */
     List<Application> findByApplicationStatus(ApplicationStatus status);
     
     /**
-     * Compte le nombre de candidatures assignées à un agent
-     * @param agent L'agent
-     * @return Le nombre de candidatures assignées
+     * Count the number of applications assigned to an agent
+     * @param agent The agent
+     * @return The number of applications assigned
      */
     long countByAssignedAgent(User agent);
     
     /**
-     * Trouve une candidature par utilisateur et session
-     * @param userId ID de l'utilisateur
-     * @param sessionId ID de la session
-     * @return La candidature si trouvée
+     * Find an application by user ID and session ID
+     * @param userId ID of the user
+     * @param sessionId ID of the session
+     * @return The application if found
      */
     Optional<Application> findByUserIdAndSessionId(Long userId, Long sessionId);
     
     /**
-     * Trouve les candidatures assignées à un agent
-     * @param agent L'agent
-     * @return Liste des candidatures assignées
+     * Find applications assigned to an agent
+     * @param agent The agent
+     * @return List of applications assigned
      */
     List<Application> findByAssignedAgent(User agent);
     
     /**
-     * Trouve les candidatures par statut et agent assigné
-     * @param status Le statut
-     * @param agent L'agent
-     * @return Liste des candidatures
+     * Find applications by status and assigned agent
+     * @param status Status to search for
+     * @param agent The agent
+     * @return List of applications with this status and assigned to this agent
      */
     List<Application> findByApplicationStatusAndAssignedAgent(ApplicationStatus status, User agent);
     
     /**
-     * Vérifie si un utilisateur a déjà une candidature pour une session donnée
-     * @param userId ID de l'utilisateur
-     * @param sessionId ID de la session
-     * @return true si une candidature existe
+     * Check if a user already has an application for a given session
+     * @param userId ID of the user
+     * @param sessionId ID of the session
+     * @return true if an application exists
      */
     boolean existsByUserIdAndSessionId(Long userId, Long sessionId);
     
     /**
-     * Trouve les candidatures soumises non assignées
-     * @return Liste des candidatures soumises sans agent assigné
+     * Find unassigned applications by status
+     * @param status Status to search for
+     * @return List of applications with this status and not assigned to an agent
      */
     @Query("SELECT ca FROM Application ca WHERE ca.applicationStatus = :status AND ca.assignedAgent IS NULL")
     List<Application> findUnassignedApplicationsByStatus(@Param("status") ApplicationStatus status);

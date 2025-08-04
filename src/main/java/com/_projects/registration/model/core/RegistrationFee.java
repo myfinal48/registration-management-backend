@@ -17,7 +17,7 @@ public class RegistrationFee {
     private Long id;
     
     @Column(nullable = false)
-    private Long amount; // Amount in cents
+    private Long amount;
     
     @Column(nullable = false)
     private String currency = "eur";
@@ -33,5 +33,5 @@ public class RegistrationFee {
     
     private LocalDateTime updatedDate;
     
-    private Long createdBy; // Admin user ID
+    private Long createdBy;
 }

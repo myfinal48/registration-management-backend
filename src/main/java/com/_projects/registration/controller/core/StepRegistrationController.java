@@ -37,7 +37,7 @@ import com._projects.registration.dto.core.StepValidationRequestDTO;
 @RequestMapping("${api.prefix}/steps")
 @RequiredArgsConstructor
 @Slf4j
-@Tag(name = "step-registration-controller", description = "API pour la gestion des étapes d'inscription. Permet aux candidats de sauvegarder, modifier et consulter les différentes étapes de leur processus d'inscription.")
+@Tag(name = "step-registration-controller", description = "API for the management of registration steps. Allows candidates to save, modify and view the different steps of their registration process.")
 public class StepRegistrationController {
 
     private final StepRegistrationService service;
@@ -47,18 +47,18 @@ public class StepRegistrationController {
     @PostMapping("/1")
     @PreAuthorize("hasRole('CANDIDATE')")
     @Operation(
-        summary = "Sauvegarder les données de l'étape 1",
-        description = "Enregistre ou met à jour les informations personnelles du candidat (étape 1 du processus d'inscription). Accessible uniquement aux candidats."
+        summary = "Save step 1 data",
+        description = "Save or update the candidate's personal information (step 1 of the registration process). Accessible only to candidates."
     )
     @ApiResponses(value = {
-        @ApiResponse(responseCode = "200", description = "Données de l'étape 1 sauvegardées avec succès",
+        @ApiResponse(responseCode = "200", description = "Step 1 data saved successfully",
                     content = @Content(schema = @Schema(implementation = StepRegistrationDTO.class))),
-        @ApiResponse(responseCode = "400", description = "Données invalides fournies"),
-        @ApiResponse(responseCode = "403", description = "Accès refusé - Seuls les candidats peuvent accéder à cette ressource"),
-        @ApiResponse(responseCode = "409", description = "Étape déjà validée et ne peut pas être modifiée")
+        @ApiResponse(responseCode = "400", description = "Invalid data provided"),
+        @ApiResponse(responseCode = "403", description = "Access denied - Only candidates can access this resource"),
+        @ApiResponse(responseCode = "409", description = "Step already validated and cannot be modified")
     })
     public ResponseEntity<StepRegistrationDTO> saveStep1(
-            @Parameter(description = "Données de l'étape 1 (informations personnelles)", required = true)
+            @Parameter(description = "Step 1 data (personal information)", required = true)
             @Valid @RequestBody Step1DTO dto, 
             @AuthenticationPrincipal User user) {
         
@@ -73,7 +73,7 @@ public class StepRegistrationController {
     @PostMapping("/3")
     @Operation(
         summary = "Save step 3 data",
-        description = "Enregistre les données de l'étape 3 du processus d'inscription"
+        description = "Save the data of step 3 of the registration process"
     )
     public ResponseEntity<StepRegistrationDTO> saveStep3(@Valid @RequestBody Step3DTO dto, @AuthenticationPrincipal User user) {
         Long agentId = user.getRole() == Role.AGENT ? user.getId() : null;
@@ -85,7 +85,7 @@ public class StepRegistrationController {
     @PostMapping("/2")
     @Operation(
         summary = "Save step 2 data",
-        description = "Enregistre les données de l'étape 2 du processus d'inscription"
+        description = "Save the data of step 2 of the registration process"
     )
     public ResponseEntity<StepRegistrationDTO> saveStep2(@Valid @RequestBody com._projects.registration.dto.core.Step2DTO dto, @AuthenticationPrincipal User user) {
         Long agentId = user.getRole() == Role.AGENT ? user.getId() : null;
@@ -97,7 +97,7 @@ public class StepRegistrationController {
     @PreAuthorize("hasAnyRole('ADMIN', 'AGENT', 'CANDIDATE')")
     @Operation(
         summary = "Get step data",
-        description = "Récupère les données d'une étape spécifique du processus d'inscription"
+        description = "Retrieve the data of a specific step of the registration process"
     )
         public ResponseEntity<Object> getStep(@PathVariable int number, @AuthenticationPrincipal User user) {
         try {
@@ -121,7 +121,7 @@ public class StepRegistrationController {
     @PreAuthorize("hasAnyRole('ADMIN', 'AGENT', 'CANDIDATE')")
     @Operation(
         summary = "Get registration progress",
-        description = "Récupère la progression du processus d'inscription"
+        description = "Retrieve the progress of the registration process"
     )
         public ResponseEntity<Object> getProgress(@AuthenticationPrincipal User user) {
         return ResponseEntity.ok(service.getProgress(user.getId()));
@@ -131,7 +131,7 @@ public class StepRegistrationController {
     @PreAuthorize("hasAnyRole('ADMIN', 'AGENT', 'CANDIDATE')")
     @Operation(
         summary = "Check if step can be modified",
-        description = "Vérifie si une étape peut être modifiée"
+        description = "Check if a step can be modified"
     )
     public ResponseEntity<Boolean> canModifyStep(@PathVariable int number, @AuthenticationPrincipal User user) {
         boolean canModify = service.canModifyStep(user.getId(), number);
@@ -141,7 +141,7 @@ public class StepRegistrationController {
     @PutMapping("/1")
     @Operation(
         summary = "Update step 1 data",
-        description = "Met à jour les données de l'étape 1 du processus d'inscription"
+        description = "Update the data of step 1 of the registration process"
     )
     public ResponseEntity<StepRegistrationDTO> updateStep1(@Valid @RequestBody Step1DTO dto, @AuthenticationPrincipal User user) {
         StepRegistration updated = service.updateStep1(user.getId(), dto);
@@ -151,7 +151,7 @@ public class StepRegistrationController {
     @PutMapping("/3")
     @Operation(
         summary = "Update step 3 data",
-        description = "Met à jour les données de l'étape 3 du processus d'inscription"
+        description = "Update the data of step 3 of the registration process"
     )
     public ResponseEntity<StepRegistrationDTO> updateStep3(@Valid @RequestBody Step3DTO dto, @AuthenticationPrincipal User user) {
         StepRegistration updated = service.updateStep(user.getId(), 3, objectMapper.convertValue(dto, Map.class));
@@ -161,7 +161,7 @@ public class StepRegistrationController {
     @PutMapping("/2")
     @Operation(
         summary = "Update step 2 data",
-        description = "Met à jour les données de l'étape 2 du processus d'inscription"
+        description = "Update the data of step 2 of the registration process"
     )
     public ResponseEntity<StepRegistrationDTO> updateStep2(@Valid @RequestBody com._projects.registration.dto.core.Step2DTO dto, @AuthenticationPrincipal User user) {
         StepRegistration updated = service.updateStep(user.getId(), 2, objectMapper.convertValue(dto, Map.class));
@@ -170,7 +170,7 @@ public class StepRegistrationController {
     @GetMapping("/submission-status")
     @Operation(
         summary = "Get submission status",
-        description = "Récupère le statut de soumission de la demande d'inscription"
+        description = "Retrieve the submission status of the registration application"
     )
     public ResponseEntity<SubmissionStatusDTO> getSubmissionStatus(@AuthenticationPrincipal User user) {
         SubmissionStatusDTO status = service.getSubmissionStatus(user.getId());
@@ -180,7 +180,7 @@ public class StepRegistrationController {
     @PostMapping("/submit")
     @Operation(
         summary = "Submit application",
-        description = "Soumet la demande d'inscription pour validation"
+        description = "Submit the registration application for validation"
     )
     public ResponseEntity<ApplicationSubmissionResponseDTO> submitApplication(@AuthenticationPrincipal User user) {
         ApplicationSubmissionResponseDTO response = service.submitApplication(user.getId());
@@ -190,12 +190,12 @@ public class StepRegistrationController {
     @GetMapping("/id/{stepId}")
     @Operation(
         summary = "Get step by ID",
-        description = "Récupère les données d'une étape spécifique du processus d'inscription en utilisant son ID unique"
+        description = "Retrieve the data of a specific step of the registration process using its unique ID"
     )
     @ApiResponses(value = {
-        @ApiResponse(responseCode = "200", description = "Étape récupérée avec succès",
+        @ApiResponse(responseCode = "200", description = "Step retrieved successfully",
                     content = @Content(schema = @Schema(implementation = StepRegistrationDTO.class))),
-        @ApiResponse(responseCode = "403", description = "Accès refusé - Les candidats ne peuvent accéder qu'à leurs propres étapes"),
+        @ApiResponse(responseCode = "403", description = "Access denied - Candidates can only access their own steps"),
         @ApiResponse(responseCode = "404", description = "Étape non trouvée")
     })
     public ResponseEntity<StepRegistrationDTO> getStepById(@PathVariable Long stepId, @AuthenticationPrincipal User user) {
@@ -203,7 +203,6 @@ public class StepRegistrationController {
         if (step == null) {
             throw new ApiException("Step not found", HttpStatus.NOT_FOUND);
         }
-        // If candidate, ensure ownership
         if (user.getRole() == Role.CANDIDATE && !step.getApplication().getUser().getId().equals(user.getId())) {
             throw new ApiException("Access denied", HttpStatus.FORBIDDEN);
         }
@@ -213,7 +212,7 @@ public class StepRegistrationController {
     @GetMapping("/all-validated")
     @Operation(
         summary = "Get all validated steps",
-        description = "Récupère toutes les étapes validées du processus d'inscription"
+        description = "Retrieve all validated steps of the registration process"
     )
     public ResponseEntity<List<StepRegistrationDTO>> getAllValidated(@AuthenticationPrincipal User user) {
         List<StepRegistrationDTO> validatedSteps = service.getAllValidatedStepsByUserId(user.getId());
@@ -223,7 +222,7 @@ public class StepRegistrationController {
     @PatchMapping("/4")
     @Operation(
         summary = "Complete step 4",
-        description = "Marque l'étape 4 comme complétée"
+        description = "Mark step 4 as completed"
     )
     public ResponseEntity<StepRegistrationDTO> completeStep4(@AuthenticationPrincipal User user) {
         StepRegistration step = service.markStepAsValidated(user.getId(), 4);
@@ -270,7 +269,6 @@ public class StepRegistrationController {
         try {
             dto.setDataObject(step.getDataObject());
         } catch (IOException e) {
-            // Handle exception or set to null
             dto.setDataObject(null);
         }
         if (step.getApplication() != null) {
