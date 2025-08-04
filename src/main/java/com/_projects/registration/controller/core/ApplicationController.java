@@ -26,7 +26,6 @@ import io.swagger.v3.oas.annotations.enums.ParameterIn;
 public class ApplicationController {
     private final ApplicationServiceImpl service;
 
-    // Optional: endpoint for admin to revert to IN_PROGRESS
     @PostMapping("/revert/{userId}")
     @PreAuthorize("hasRole('ADMIN')")
     @Operation(
@@ -38,7 +37,6 @@ public class ApplicationController {
         return ResponseEntity.ok("Status reverted to IN_PROGRESS");
     }
 
-    // Admin endpoint to reset all steps to IN_PROGRESS for a candidate
     @PostMapping("/reset-steps/{userId}")
     @PreAuthorize("hasRole('ADMIN')")
     @Operation(
@@ -91,7 +89,6 @@ public class ApplicationController {
         return ResponseEntity.ok(dto);
     }
 
-    // GET /applications/candidate/{id} for admin - Get all applications of a candidate by userId
     @GetMapping("/candidate/{id}")
     @PreAuthorize("hasRole('ADMIN')")
     @Operation(
@@ -103,7 +100,6 @@ public class ApplicationController {
         return ResponseEntity.ok(applications);
     }
 
-    // POST /applications - Create and submit a new application for a candidate
     @PostMapping
     @PreAuthorize("hasRole('CANDIDATE')")
     @Operation(
@@ -120,7 +116,6 @@ public class ApplicationController {
         return ResponseEntity.ok(application);
     }
 
-    // GET /applications/mine - Get candidate's own applications
     @GetMapping("/mine")
     @PreAuthorize("hasRole('CANDIDATE')")
     @Operation(
@@ -132,7 +127,7 @@ public class ApplicationController {
             var applications = service.getApplicationsByCandidate(user.getId());
             return ResponseEntity.ok(applications);
         } catch (Exception e) {
-            e.printStackTrace(); // Log l'erreur pour debug
+            e.printStackTrace();
             return ResponseEntity.ok(java.util.Collections.emptyList());
         }
     }
@@ -190,7 +185,6 @@ public class ApplicationController {
     }
 
 
-    // GET /applications/assigned - Get applications assigned to the agent
     @GetMapping("/assigned")
     @PreAuthorize("hasRole('AGENT')")
     @Operation(
@@ -202,7 +196,6 @@ public class ApplicationController {
         return ResponseEntity.ok(applications);
     }
 
-    // PATCH /applications/{id}/assign-agent - Assign agent to application (admin only)
     @PatchMapping("/{id}/assign-agent")
     @PreAuthorize("hasRole('ADMIN')")
     @Operation(
@@ -216,7 +209,6 @@ public class ApplicationController {
         return ResponseEntity.ok("Agent assigned successfully");
     }
 
-    // PATCH /applications/{id}/reassign-agent - Réattribution manuelle d'un agent (admin only)
     @PatchMapping("/{id}/reassign-agent")
     @PreAuthorize("hasRole('ADMIN')")
     @Operation(
