@@ -22,7 +22,6 @@ public class StepValidationService {
     private final StepRegistrationRepository stepRepo;
     private final ApplicationRepository applicationRepo;
     private final UploadedDocumentRepository documentRepo;
-    private final PaymentService paymentService;
 
     /**
      * Automatically validate step 5 if all conditions are met
@@ -36,7 +35,6 @@ public class StepValidationService {
             return;
         }
 
-        // Check if all documents are uploaded and validated
         List<com._projects.registration.model.core.UploadedDocument> documents = 
                 documentRepo.findByApplicationId(application.getId());
         
@@ -44,12 +42,10 @@ public class StepValidationService {
         boolean allDocumentsValidated = documents.stream()
                 .allMatch(doc -> doc.getStatus() == DocumentStatus.VALIDATED);
         
-        // Check if step 5 exists and terms are accepted
         var step5 = stepRepo.findByApplicationAndStepNumber(application, 5).orElse(null);
         boolean termsAccepted = step5 != null && step5.getData() != null && 
                 step5.getData().contains("\"termsAccepted\":true");
         
-        // Auto-validate step 5 if all conditions are met (paiement non requis à ce stade)
         if (allDocumentsUploaded && allDocumentsValidated && termsAccepted) {
             if (step5 != null && step5.getStatus() != StepStatus.VALIDATED) {
                 step5.setStatus(StepStatus.VALIDATED);
@@ -58,7 +54,6 @@ public class StepValidationService {
                 log.info("Step 5 auto-validated for user {}", userId);
             }
         } else {
-            // If conditions are not met, set step 5 to IN_PROGRESS
             if (step5 != null && step5.getStatus() == StepStatus.VALIDATED) {
                 step5.setStatus(StepStatus.IN_PROGRESS);
                 step5.setLastModifiedDate(LocalDateTime.now());
@@ -79,19 +74,15 @@ public class StepValidationService {
             return false;
         }
 
-        // Check if all steps 1-5 are validated
         List<StepRegistration> steps = stepRepo.findByApplicationId(application.getId());
         boolean allStepsValidated = steps.stream()
                 .filter(step -> step.getStepNumber() >= 1 && step.getStepNumber() <= 5)
                 .allMatch(step -> step.getStatus() == StepStatus.VALIDATED);
 
-        // Check if all documents are validated
         List<com._projects.registration.model.core.UploadedDocument> documents = 
                 documentRepo.findByApplicationId(application.getId());
         boolean allDocumentsValidated = documents.stream()
                 .allMatch(doc -> doc.getStatus() == DocumentStatus.VALIDATED);
-
-        // Paiement non requis tant que les dossiers ne sont pas validés par l'agent
         return allStepsValidated && allDocumentsValidated;
     }
 } 

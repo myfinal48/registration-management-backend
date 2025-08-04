@@ -17,11 +17,9 @@ import java.util.Map;
 import com._projects.registration.dto.core.ApplicationSubmissionResponseDTO;
 
 public interface StepRegistrationService {
-    // Méthodes avec Map pour la compatibilité arrière
     StepRegistration saveOrUpdateStep(Long userId, int stepNumber, Map<String, Object> data, Long agentId);
     StepRegistration updateStep(Long userId, int stepNumber, Map<String, Object> data);
     
-    // Nouvelles méthodes avec DTOs typés - méthodes spécifiques par étape
     StepRegistration saveOrUpdateStep1(Long userId, Step1DTO dto, Long agentId);
     StepRegistration saveOrUpdateStep2(Long userId, Step2DTO dto, Long agentId);
     StepRegistration saveOrUpdateStep3(Long userId, Step3DTO dto, Long agentId);
@@ -30,7 +28,6 @@ public interface StepRegistrationService {
     StepRegistration updateStep2(Long userId, Step2DTO dto);
     StepRegistration updateStep3(Long userId, Step3DTO dto);
     
-    // Autres méthodes existantes
     StepRegistration getStepByUserAndNumber(Long userId, int stepNumber);
     boolean checkAllStepsValidated(Long userId);
     List<StepStatus> getProgress(Long userId);
@@ -44,16 +41,16 @@ public interface StepRegistrationService {
     Application getApplicationByUserId(Long userId);
     
     /**
-     * Calcule le pourcentage de progression basé sur les 5 étapes
-     * (3 étapes normales + upload documents + choix filière)
+     * Calculate the percentage of progress based on the 5 steps
+     * (3 steps + upload documents + choosing a field)
      */
     double getProgressPercentage(Long userId);
     StepRegistration markStepAsValidated(Long userId, int stepNumber);
     
     /**
-     * Récupère toutes les étapes validées pour un utilisateur donné
-     * @param userId ID de l'utilisateur
-     * @return Liste des DTOs des étapes validées
+     * Retrieve all validated steps for a given user
+     * @param userId ID of the user
+     * @return List of validated steps DTOs
      */
     List<StepRegistrationDTO> getAllValidatedStepsByUserId(Long userId);
 

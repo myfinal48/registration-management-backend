@@ -7,142 +7,142 @@ import com._projects.registration.model.core.enums.ApplicationStatus;
 import java.util.List;
 
 /**
- * Interface de service pour la gestion des candidatures
+ * Interface for application service
  */
 public interface ApplicationService {
 
     /**
-     * Soumet une candidature
-     * @param userId ID de l'utilisateur
-     * @throws com._projects.registration.exceptions.ApiException si la candidature n'est pas prête ou déjà soumise
+     * Submit an application
+     * @param userId ID of the user
+     * @throws com._projects.registration.exceptions.ApiException if the application is not ready or already submitted
      */
     void submitApplication(Long userId);
 
     /**
-     * Soumet une candidature avec sélection des majors
-     * @param applicationId ID de la candidature
-     * @param primaryMajorId ID de la major principale
-     * @param secondaryMajorId ID de la major secondaire (optionnel)
-     * @throws com._projects.registration.exceptions.ApiException si la candidature n'est pas prête ou déjà soumise
+     * Submit an application with selection of majors
+     * @param applicationId ID of the application
+     * @param primaryMajorId ID of the primary major
+     * @param secondaryMajorId ID of the secondary major (optional)
+     * @throws com._projects.registration.exceptions.ApiException if the application is not ready or already submitted
      */
     void submitApplication(Long applicationId, Long primaryMajorId, Long secondaryMajorId);
 
     /**
-     * Vérifie si une candidature est prête pour la soumission
-     * @param userId ID de l'utilisateur
-     * @return true si la candidature est prête
+     * Check if an application is ready for submission
+     * @param userId ID of the user
+     * @return true if the application is ready
      */
     boolean isReadyForSubmission(Long userId);
 
     /**
-     * Remet une candidature au statut IN_PROGRESS (admin uniquement)
-     * @param userId ID de l'utilisateur
+     * Reset an application to IN_PROGRESS status (admin only)
+     * @param userId ID of the user
      */
     void revertToInProgress(Long userId);
 
     /**
-     * Remet toutes les étapes d'une candidature au statut IN_PROGRESS (admin uniquement)
-     * @param userId ID de l'utilisateur
+     * Reset all steps of an application to IN_PROGRESS (admin only)
+     * @param userId ID of the user
      */
     void resetAllStepsToInProgress(Long userId);
 
     /**
-     * Récupère toutes les candidatures par statut
-     * @param status Le statut à filtrer
-     * @return Liste des candidatures
+     * Get all applications by status
+     * @param status Status to filter
+     * @return List of applications
      */
     List<ApplicationResponseDTO> getAllByStatus(ApplicationStatus status);
 
     /**
-     * Récupère toutes les candidatures
-     * @return Liste de toutes les candidatures
+     * Get all applications
+     * @return List of applications
      */
     List<ApplicationResponseDTO> getAll();
 
     /**
-     * Récupère une candidature par son ID
-     * @param id ID de la candidature
-     * @return La candidature ou null si non trouvée
+     * Get an application by its ID
+     * @param id ID of the application
+     * @return The application or null if not found
      */
     ApplicationResponseDTO getById(Long id);
 
     /**
-     * Récupère les candidatures d'un candidat
-     * @param userId ID de l'utilisateur candidat
-     * @return Liste des candidatures du candidat
+     * Get applications by candidate
+     * @param userId ID of the candidate
+     * @return List of applications
      */
     List<ApplicationResponseDTO> getApplicationsByCandidate(Long userId);
 
     /**
-     * Récupère les candidatures assignées à un agent
-     * @param agentId ID de l'agent
-     * @return Liste des candidatures assignées
+     * Get applications by agent
+     * @param agentId ID of the agent
+     * @return List of applications
      */
     List<ApplicationResponseDTO> getApplicationsByAgent(Long agentId);
 
     /**
-     * Assigne un agent à une candidature
-     * @param applicationId ID de la candidature
-     * @param agentId ID de l'agent
+     * Assign an agent to an application
+     * @param applicationId ID of the application
+     * @param agentId ID of the agent
      */
     void assignAgentToApplication(Long applicationId, Long agentId);
 
     /**
-     * Réassigne un agent à une candidature
-     * @param applicationId ID de la candidature
-     * @param newAgentId ID du nouvel agent
+     * Reassign an agent to an application
+     * @param applicationId ID of the application
+     * @param newAgentId ID of the new agent
      */
     void reassignAgentToApplication(Long applicationId, Long newAgentId);
 
     /**
-     * Crée et soumet une nouvelle candidature
-     * @param userId ID de l'utilisateur
-     * @param sessionId ID de la session
-     * @return La candidature créée
+     * Create and submit a new application
+     * @param userId ID of the user
+     * @param sessionId ID of the session
+     * @return The created application
      */
     ApplicationResponseDTO createApplication(Long userId, Long sessionId);
 
 
     /**
-     * Sauvegarde une candidature
-     * @param application La candidature à sauvegarder
-     * @return La candidature sauvegardée
+     * Save an application
+     * @param application The application to save
+     * @return The saved application
      */
     Application save(Application application);
 
     /**
-     * Récupère une candidature par utilisateur et session
-     * @param userId ID de l'utilisateur
-     * @param sessionId ID de la session
-     * @return La candidature ou null si non trouvée
+     * Get an application by user and session
+     * @param userId ID of the user
+     * @param sessionId ID of the session
+     * @return The application or null if not found
      */
     ApplicationResponseDTO getApplicationByUserAndSession(Long userId, Long sessionId);
 
     /**
-     * Récupère la première candidature d'un utilisateur (entité)
-     * @param userId ID de l'utilisateur
-     * @return La première candidature ou null
+     * Get the first application of a user (entity)
+     * @param userId ID of the user
+     * @return The first application or null
      */
     Application getFirstApplicationEntityByUserId(Long userId);
 
     /**
-     * Supprime une candidature par son ID
-     * @param id ID de la candidature à supprimer
+     * Delete an application by its ID
+     * @param id ID of the application to delete
      */
     void deleteById(Long id);
 
     /**
-     * Valide ou rejette une candidature (passage au statut APPROVED ou REJECTED)
-     * @param applicationId ID de la candidature
-     * @param agentId ID de l'agent qui effectue l'action
-     * @param status Le nouveau statut (APPROVED ou REJECTED)
-     * @param comment Un commentaire (obligatoire si rejet)
+     * Validate or reject an application (passage au statut APPROVED ou REJECTED)
+     * @param applicationId ID of the application
+     * @param agentId ID of the agent who performs the action
+     * @param status The new status (APPROVED or REJECTED)
+     * @param comment A comment (required if rejected)
      */
     void validateOrRejectApplication(Long applicationId, Long agentId, ApplicationStatus status, String comment);
 
     /**
-     * Marque une candidature comme payée (passage au statut PAID)
-     * @param applicationId ID de la candidature
+     * Mark an application as paid (passage au statut PAID)
+     * @param applicationId ID of the application
      */
     void markAsPaid(Long applicationId);
 }

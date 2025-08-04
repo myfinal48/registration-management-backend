@@ -30,26 +30,26 @@ public class DocumentServiceImpl implements DocumentService {
     @Override
     public UploadedDocument upload(MultipartFile file, DocumentType type, Long userId) {
         if (file.isEmpty() || file.getSize() > 5_000_000) {
-            throw new IllegalArgumentException("Fichier invalide ou trop volumineux");
+            throw new IllegalArgumentException("Invalid or too large file");
         }
         String contentType = file.getContentType();
         if (contentType == null) {
-            throw new IllegalArgumentException("Impossible de déterminer le type du fichier.");
+            throw new IllegalArgumentException("Unable to determine file type");
         }
         String filename = file.getOriginalFilename();
         switch (type) {
             case DIPLOME_BAC, DIPLOME_SUP, BIRTH_CERTIFICATE:
                 if (!contentType.equals("application/pdf") && (filename == null || !filename.toLowerCase().endsWith(".pdf"))) {
-                    throw new IllegalArgumentException("Le fichier doit être un PDF");
+                    throw new IllegalArgumentException("File must be a PDF");
                 }
                 break;
             case CNI_RECTO, CNI_VERSO, PHOTO_IDENTITE:
                 if (!(contentType.equals("image/jpeg") || contentType.equals("image/png")) && (filename == null || !(filename.toLowerCase().endsWith(".jpg") || filename.toLowerCase().endsWith(".jpeg") || filename.toLowerCase().endsWith(".png")))) {
-                    throw new IllegalArgumentException("Le fichier doit être une image JPG ou PNG");
+                    throw new IllegalArgumentException("File must be a JPG or PNG image");
                 }
                 break;
             default:
-                throw new IllegalArgumentException("Type de document non supporté");
+                throw new IllegalArgumentException("Unsupported document type");
         }
         List<Application> apps = appRepo.findAllByUserId(userId);
         Application app;
@@ -60,13 +60,12 @@ public class DocumentServiceImpl implements DocumentService {
         } else {
             app = apps.get(0);
         }
-        // Correction : recherche du document existant par application et type
         UploadedDocument existing = docRepo.findByApplicationId(app.getId()).stream()
             .filter(d -> d.getType() == type)
             .findFirst().orElse(null);
         if (existing != null) {
             if (existing.getStatus() == DocumentStatus.VALIDATED) {
-                throw new IllegalStateException("Le document est déjà validé et ne peut être modifié");
+                throw new IllegalStateException("Document already validated and cannot be modified");
             } else if (existing.getStatus() == DocumentStatus.PENDING) {
                 docRepo.delete(existing);
             }
@@ -107,7 +106,6 @@ public class DocumentServiceImpl implements DocumentService {
             doc.setValidationComment(null);
         }
         UploadedDocument savedDoc = docRepo.save(doc);
-        // Audit log
         try {
             Long userId = doc.getApplication().getUser().getId();
             AuditLogRequestDTO logDto = new AuditLogRequestDTO();
@@ -120,7 +118,7 @@ public class DocumentServiceImpl implements DocumentService {
             logDto.setDetails("Document " + status.name().toLowerCase());
             auditLogService.log(logDto);
         } catch (Exception e) {
-            System.err.println("Erreur lors du logging d'audit (validation document): " + e.getMessage());
+            System.err.println("Error logging audit (document validation): " + e.getMessage());
         }
         return savedDoc;
     }
@@ -135,7 +133,6 @@ public class DocumentServiceImpl implements DocumentService {
             doc.setValidationComment(null);
         }
         UploadedDocument savedDoc = docRepo.save(doc);
-        // Audit log
         try {
             Long userId = user != null ? user.getId() : null;
             String userRole = user != null ? user.getRole().name() : null;
@@ -149,7 +146,7 @@ public class DocumentServiceImpl implements DocumentService {
             logDto.setDetails("Document " + status.name().toLowerCase());
             auditLogService.log(logDto);
         } catch (Exception e) {
-            System.err.println("Erreur lors du logging d'audit (validation document): " + e.getMessage());
+            System.err.println("Error logging audit (document validation): " + e.getMessage());
         }
         return savedDoc;
     }

@@ -18,17 +18,14 @@ import java.util.function.Function;
 @Service
 public class JwtService {
 
-    // TODO: Externalize this secret key and make it much stronger!
-    // Generate a secure key, e.g., using: https://www.allkeysgenerator.com/Random/Security-Encryption-Key-Generator
-    // Store it securely, e.g., in application properties or environment variables.
-    @Value("${application.security.jwt.secret-key:placeholderSecretKeyThatIsVeryLongAndSecure1234567890ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz}") // Example placeholder
+    @Value("${application.security.jwt.secret-key:placeholderSecretKeyThatIsVeryLongAndSecure1234567890ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz}")
     private String secretKeyString;
 
     @Value("${application.security.jwt.expiration}")
-    private long jwtExpiration; // e.g., 86400000 for 24 hours
+    private long jwtExpiration;
 
     @Value("${application.security.jwt.refresh-token.expiration}")
-    private long refreshExpiration; // e.g., 604800000 for 7 days
+    private long refreshExpiration;
 
     /**
      * Extracts the username (subject) from the JWT token.
@@ -67,15 +64,14 @@ public class JwtService {
     }
 
     private String buildToken(Map<String, Object> extraClaims, UserDetails userDetails, long expiration) {
-        // Cast UserDetails to our User type to access email
         String email = (userDetails instanceof User) ? ((User) userDetails).getEmail() : userDetails.getUsername();
 
         return Jwts.builder()
                 .claims(extraClaims)
-                .subject(email) // Use email as subject
+                .subject(email)
                 .issuedAt(new Date(System.currentTimeMillis()))
                 .expiration(new Date(System.currentTimeMillis() + expiration))
-                .signWith(getSigningKey(), Jwts.SIG.HS256) // Use the signing key
+                .signWith(getSigningKey(), Jwts.SIG.HS256)
                 .compact();
     }
 
@@ -84,8 +80,7 @@ public class JwtService {
      * Checks if the username matches and the token is not expired.
      */
     public boolean isTokenValid(String token, UserDetails userDetails) {
-        final String email = extractUsername(token); // This now extracts the email (subject)
-        // Compare extracted email with the email from UserDetails (after casting)
+        final String email = extractUsername(token);
         String userDetailsEmail = (userDetails instanceof User) ? ((User) userDetails).getEmail() : userDetails.getUsername();
         return (email.equals(userDetailsEmail)) && !isTokenExpired(token);
     }
@@ -109,7 +104,7 @@ public class JwtService {
      */
     private Claims extractAllClaims(String token) {
         return Jwts.parser()
-                .verifyWith(getSigningKey()) // Verify using the signing key
+                .verifyWith(getSigningKey())
                 .build()
                 .parseSignedClaims(token)
                 .getPayload();
