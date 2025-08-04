@@ -12,7 +12,7 @@ import lombok.Setter;
 @AllArgsConstructor
 
 @Entity
-@Table(name = "_major")
+@Table(name = "major")
 public class Major {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

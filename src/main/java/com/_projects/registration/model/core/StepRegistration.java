@@ -18,14 +18,14 @@ import com._projects.registration.model.security.User;
 import java.time.LocalDateTime;
 
 /**
- * Entité représentant une étape du processus d'inscription.
+ * Entity representing a step of the registration process.
  * 
- * Chaque étape contient des données spécifiques selon son numéro :
- * - Étape 1: Informations personnelles
- * - Étape 2: Informations de contact/adresse
- * - Étape 3: Informations académiques/éducation
- * - Étape 4: Liste des IDs de documents uploadés
- * - Étape 5: Choix de filières
+ * Each step contains specific data according to its number :
+ * - Step 1: Personal information
+ * - Step 2: Contact/Address information
+ * - Step 3: Academic/education information
+ * - Step 4: List of uploaded document IDs
+ * - Step 5: Choice of majors
  */
 @Entity
 @Data
@@ -50,24 +50,24 @@ public class StepRegistration {
     private Long version;
 
     /**
-     * Données JSON de l'étape.
-     * Pour l'étape 4: contient la liste des IDs de documents uploadés
+     * JSON data of the step.
+     * For step 4: contains the list of uploaded document IDs
      */
     @Column(columnDefinition = "TEXT")
     private String data;
     
     /**
-     * Commentaire de validation/rejet par l'agent
+     * Validation/rejection comment by the agent
      */
     private String validationComment;
     
     /**
-     * Date et heure de validation/rejet
+     * Validation/rejection date and time
      */
     private LocalDateTime validatedAt;
     
     /**
-     * ID de l'agent qui a validé/rejeté l'étape
+     * ID of the agent who validated/rejected the step
      */
     private Long validatedBy;
 
@@ -88,7 +88,7 @@ public class StepRegistration {
     }
 
     /**
-     * Constructeur avec statut initial
+     * Constructor with initial status
      */
     public StepRegistration(int stepNumber, Application application, StepStatus initialStatus) {
         this.stepNumber = stepNumber;
@@ -107,7 +107,7 @@ public class StepRegistration {
     }
     
     /**
-     * Récupère la liste d'IDs de documents pour l'étape 4
+     * Retrieves the list of document IDs for step 4
      */
     @JsonProperty("documentIds")
     public List<Long> getDocumentIds() throws IOException {
@@ -124,7 +124,7 @@ public class StepRegistration {
     }
     
     /**
-     * Met à jour les IDs de documents pour l'étape 4
+     * Updates the list of document IDs for step 4
      */
     public void setDocumentIds(List<Long> documentIds) throws IOException {
         if (this.stepNumber == 4) {
