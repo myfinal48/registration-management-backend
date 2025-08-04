@@ -7,9 +7,9 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/api/v1/user/dashboard") // change "user" in endpoint depending on role
+@RequestMapping("${api.prefix}/user/dashboard")
 @RequiredArgsConstructor
-@PreAuthorize("hasRole('USER')") // Ensure only USER can access
+@PreAuthorize("hasRole('USER')")
 public class UserDashboardController {
 
     private final DashboardService dashboardService;

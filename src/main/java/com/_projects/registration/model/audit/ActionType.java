@@ -1,0 +1,15 @@
+package com._projects.registration.model.audit;
+
+public enum ActionType {
+    LOGIN,
+    PAYMENT,
+    DOCUMENT_VALIDATION,
+    STEP_REJECTED,
+    EXPORT_DOWNLOAD,
+    SESSION_CREATION,
+    DOCUMENT_SUBMISSION,
+    APPLICATION_SUBMITTED,
+    APPLICATION_APPROVED,
+    STEP_VALIDATED,
+    STEP_SUBMITTED
+} 

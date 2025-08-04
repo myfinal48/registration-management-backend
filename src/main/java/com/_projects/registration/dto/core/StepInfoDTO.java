@@ -7,8 +7,7 @@ import lombok.NoArgsConstructor;
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
-public class TemplateDTO {
-
-    protected Long id;
-    //A completer avec les elements du DTO
-}
+public class StepInfoDTO {
+    private Long id;
+    private String name;
+} 
