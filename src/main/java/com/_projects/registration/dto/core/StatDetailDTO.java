@@ -24,8 +24,10 @@ public class StatDetailDTO {
     
     private Integer completedPaymentsCount;
     private Integer pendingPaymentsCount;
+    private Integer cancelledPaymentsCount;
     private BigDecimal completedPaymentsAmount;
     private BigDecimal pendingPaymentsAmount;
+    private BigDecimal cancelledPaymentsAmount;
     
     private Integer submittedApplicationsCount;
     private Integer approvedApplicationsCount;

@@ -12,6 +12,7 @@ import org.springframework.core.io.InputStreamResource;
 import java.io.InputStream;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import lombok.extern.slf4j.Slf4j;
 
 // Excel imports
 import org.apache.poi.ss.usermodel.*;
@@ -26,6 +27,7 @@ import java.util.List;
 
 
 @Service
+@Slf4j
 public class FileStorageService {
     @Value("${minio.bucket-name}")
     private String bucketName;
@@ -99,7 +101,7 @@ public class FileStorageService {
             
             return fileName;
         } catch (Exception e) {
-            e.printStackTrace(); // Afficher la trace complète pour le débogage
+            log.error("Error generating session summary Excel file: {}", e.getMessage(), e);
             throw new RuntimeException("Error generating session summary Excel file: " + e.getMessage(), e);
         }
     }
@@ -136,7 +138,7 @@ public class FileStorageService {
             
             return fileName;
         } catch (Exception e) {
-            e.printStackTrace(); // Afficher la trace complète pour le débogage
+            log.error("Error generating detailed applications Excel file: {}", e.getMessage(), e);
             throw new RuntimeException("Error generating detailed applications Excel file: " + e.getMessage(), e);
         }
     }
@@ -146,7 +148,10 @@ public class FileStorageService {
      */
     public String generateComprehensiveExcel(List<StatDetailDTO> sessionStats, String exportedBy) {
         try {
-            // Utilisation de java.io.ByteArrayOutputStream au lieu de org.apache.commons.io.output.UnsynchronizedByteArrayOutputStream
+            if (sessionStats == null || sessionStats.isEmpty()) {
+                throw new IllegalArgumentException("Session stats cannot be null or empty");
+            }
+            
             java.io.ByteArrayOutputStream baos = new java.io.ByteArrayOutputStream();
             Workbook workbook = new XSSFWorkbook();
             
@@ -157,12 +162,22 @@ public class FileStorageService {
             // Create detailed sheets for each session
             for (StatDetailDTO sessionDetail : sessionStats) {
                 if (sessionDetail.getApplications() != null && !sessionDetail.getApplications().isEmpty()) {
-                    String sheetName = "Details_" + sessionDetail.getSessionName().replaceAll("[\\s\\-/]", "_");
-                    if (sheetName.length() > 31) {
-                        sheetName = sheetName.substring(0, 31);
+                    try {
+                        String sessionName = sessionDetail.getSessionName();
+                        if (sessionName == null || sessionName.trim().isEmpty()) {
+                            sessionName = "Session_" + sessionDetail.getSessionId();
+                        }
+                        
+                        String cleanName = sessionName.replaceAll("[^a-zA-Z0-9_]", "");
+                        String sheetName = "S" + sessionDetail.getSessionId() + "_" + cleanName;
+                        sheetName = sheetName.substring(0, Math.min(31, sheetName.length()));
+                        
+                        Sheet detailSheet = workbook.createSheet(sheetName);
+                        createDetailedApplicationsSheet(detailSheet, sessionDetail, workbook);
+                    } catch (Exception sheetError) {
+                        log.error("Error creating detail sheet for session {}: {}", sessionDetail.getSessionId(), sheetError.getMessage());
+                        // Continue with other sheets
                     }
-                    Sheet detailSheet = workbook.createSheet(sheetName);
-                    createDetailedApplicationsSheet(detailSheet, sessionDetail, workbook);
                 }
             }
             
@@ -184,7 +199,7 @@ public class FileStorageService {
             
             return fileName;
         } catch (Exception e) {
-            e.printStackTrace(); // Afficher la trace complète pour le débogage
+            log.error("Error generating comprehensive Excel file: {}", e.getMessage(), e);
             throw new RuntimeException("Error generating comprehensive Excel file: " + e.getMessage(), e);
         }
     }

@@ -39,9 +39,34 @@ public class PaymentController {
     }
 
     @GetMapping("/status")
-    @Operation(summary = "Get payment status", description = "Checks if payment has been completed for the user in the current session")
+    @Operation(summary = "Get payment status", description = "Gets the payment status as string (completed/pending/not_paid)")
     @ApiResponse(responseCode = "200", description = "Payment status retrieved successfully")
-    public ResponseEntity<Boolean> getPaymentStatus(
+    public ResponseEntity<String> getPaymentStatus(
+            @Parameter(hidden = true) @AuthenticationPrincipal User user) {
+        try {
+            PaymentDTO payment = paymentService.getPaymentByUserId(user.getId());
+            String status = payment.getStatus();
+            
+            // Handle legacy boolean string statuses
+            if ("true".equals(status)) {
+                status = "completed";
+            } else if ("false".equals(status)) {
+                status = "pending";
+            }
+            // Status is now already in lowercase from enum conversion
+            
+            System.out.println("Payment status for user " + user.getId() + ": " + status);
+            return ResponseEntity.ok(status);
+        } catch (Exception e) {
+            System.out.println("No payment found for user " + user.getId() + ": " + e.getMessage());
+            return ResponseEntity.ok("not_paid");
+        }
+    }
+    
+    @GetMapping("/status/boolean")
+    @Operation(summary = "Get payment completion status", description = "Checks if payment has been completed for the user in the current session")
+    @ApiResponse(responseCode = "200", description = "Payment completion status retrieved successfully")
+    public ResponseEntity<Boolean> getPaymentCompletionStatus(
             @Parameter(hidden = true) @AuthenticationPrincipal User user) {
         boolean completed = paymentService.isPaymentCompleted(user.getId());
         return ResponseEntity.ok(completed);
@@ -106,14 +131,7 @@ public class PaymentController {
             @Parameter(hidden = true) @AuthenticationPrincipal User user) {
         return ResponseEntity.ok(paymentService.getAllPaymentsByUserId(user.getId()));
     }
-    
-    // @GetMapping("/{id}")
-    // @Operation(summary = "Get payment by ID", description = "Gets payment information by payment ID")
-    // @ApiResponse(responseCode = "200", description = "Payment information retrieved successfully")
-    // @ApiResponse(responseCode = "404", description = "Payment not found")
-    // public ResponseEntity<PaymentDTO> getPaymentById(@PathVariable Long id) {
-    //     return ResponseEntity.ok(paymentService.getPaymentById(id));
-    // }
+
     
     @GetMapping("/{id}/detail")
     @Operation(summary = "Get detailed payment by ID", description = "Gets payment information with user details by payment ID")
