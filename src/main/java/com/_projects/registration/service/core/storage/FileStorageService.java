@@ -12,6 +12,7 @@ import org.springframework.core.io.InputStreamResource;
 import java.io.InputStream;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import lombok.extern.slf4j.Slf4j;
 
 // Excel imports
 import org.apache.poi.ss.usermodel.*;
@@ -26,6 +27,7 @@ import java.util.List;
 
 
 @Service
+@Slf4j
 public class FileStorageService {
     @Value("${minio.bucket-name}")
     private String bucketName;
@@ -99,7 +101,7 @@ public class FileStorageService {
             
             return fileName;
         } catch (Exception e) {
-            e.printStackTrace(); // Afficher la trace complète pour le débogage
+            log.error("Error generating session summary Excel file: {}", e.getMessage(), e);
             throw new RuntimeException("Error generating session summary Excel file: " + e.getMessage(), e);
         }
     }
@@ -136,7 +138,7 @@ public class FileStorageService {
             
             return fileName;
         } catch (Exception e) {
-            e.printStackTrace(); // Afficher la trace complète pour le débogage
+            log.error("Error generating detailed applications Excel file: {}", e.getMessage(), e);
             throw new RuntimeException("Error generating detailed applications Excel file: " + e.getMessage(), e);
         }
     }
@@ -166,15 +168,14 @@ public class FileStorageService {
                             sessionName = "Session_" + sessionDetail.getSessionId();
                         }
                         
-                        String sheetName = "Details_" + sessionName.replaceAll("[\\s\\-/\\\\:*?\"<>|]", "_");
-                        if (sheetName.length() > 31) {
-                            sheetName = sheetName.substring(0, 31);
-                        }
+                        String cleanName = sessionName.replaceAll("[^a-zA-Z0-9_]", "");
+                        String sheetName = "S" + sessionDetail.getSessionId() + "_" + cleanName;
+                        sheetName = sheetName.substring(0, Math.min(31, sheetName.length()));
                         
                         Sheet detailSheet = workbook.createSheet(sheetName);
                         createDetailedApplicationsSheet(detailSheet, sessionDetail, workbook);
                     } catch (Exception sheetError) {
-                        System.err.println("Error creating detail sheet for session " + sessionDetail.getSessionId() + ": " + sheetError.getMessage());
+                        log.error("Error creating detail sheet for session {}: {}", sessionDetail.getSessionId(), sheetError.getMessage());
                         // Continue with other sheets
                     }
                 }
@@ -198,7 +199,7 @@ public class FileStorageService {
             
             return fileName;
         } catch (Exception e) {
-            e.printStackTrace();
+            log.error("Error generating comprehensive Excel file: {}", e.getMessage(), e);
             throw new RuntimeException("Error generating comprehensive Excel file: " + e.getMessage(), e);
         }
     }

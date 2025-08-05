@@ -96,9 +96,11 @@ public class PaymentServiceImpl implements PaymentService {
             throw new ApiException(ERROR_PAYMENT_ALREADY_COMPLETED, HttpStatus.CONFLICT, null);
         }
         if (existingPayment != null && PaymentStatus.PENDING.equals(existingPayment.getStatus())) {
-            // Supprimer automatiquement l'ancien paiement en cours (pending)
-            paymentRepo.delete(existingPayment);
-            log.info("Replaced pending payment for user: {}", userId);
+            // Annuler l'ancien paiement en cours plutôt que le supprimer pour éviter les violations d'intégrité
+            existingPayment.setStatus(PaymentStatus.CANCELLED);
+            existingPayment.setCancelledDate(LocalDateTime.now());
+            paymentRepo.save(existingPayment);
+            log.info("Cancelled pending payment for user: {}", userId);
         }
 
         // Use custom amount if provided, otherwise use session registration fee (already in cents)
@@ -130,7 +132,6 @@ public class PaymentServiceImpl implements PaymentService {
             payment.setAmount(finalAmount);
             payment.setCurrency(currency);
             payment.setStatus(PaymentStatus.PENDING); // pending par défaut (en cours)
-            payment.setCreatedDate(LocalDateTime.now());
             paymentRepo.save(payment);
 
             return session.getUrl();
@@ -172,7 +173,15 @@ public class PaymentServiceImpl implements PaymentService {
         Application app = payment.getApplication();
         if (app != null && app.getUser() != null && app.getUser().getEmail() != null) {
             String subject = "Confirmation de paiement pour " + app.getUser().getFirstName() + " " + app.getUser().getLastName();
-            String body = "Votre paiement a été reçu avec succès. Merci pour votre inscription. Statut: " + app.getApplicationStatus();
+            BigDecimal amountInUnits = BigDecimal.valueOf(payment.getAmount()).divide(BigDecimal.valueOf(100));
+            String body = String.format(
+                "Bonjour %s %s,\n\nVotre paiement de %.2f %s a été reçu avec succès.\n\nStatut de candidature: %s",
+                app.getUser().getFirstName(),
+                app.getUser().getLastName(),
+                amountInUnits,
+                payment.getCurrency().toUpperCase(),
+                app.getApplicationStatus()
+            );
 
             try {
                 emailService.sendEmail(app.getUser().getEmail(), subject, body);

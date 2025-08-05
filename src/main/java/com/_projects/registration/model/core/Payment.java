@@ -6,6 +6,7 @@ import lombok.NoArgsConstructor;
 import lombok.AllArgsConstructor;
 import com.fasterxml.jackson.annotation.JsonBackReference;
 import com._projects.registration.model.core.enums.PaymentStatus;
+import org.hibernate.annotations.CreationTimestamp;
 import java.time.LocalDateTime;
 
 @Entity
@@ -33,6 +34,8 @@ public class Payment {
     @Enumerated(EnumType.STRING)
     private PaymentStatus status = PaymentStatus.PENDING;
     
+    @CreationTimestamp
     private LocalDateTime createdDate;
     private LocalDateTime paidDate;
+    private LocalDateTime cancelledDate;
 }

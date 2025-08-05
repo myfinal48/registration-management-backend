@@ -48,8 +48,10 @@ public class StatDetailServiceImpl implements StatDetailService {
         }
         int completedPayments = 0;
         int pendingPayments = 0;
+        int cancelledPayments = 0;
         BigDecimal completedAmount = BigDecimal.ZERO;
         BigDecimal pendingAmount = BigDecimal.ZERO;
+        BigDecimal cancelledAmount = BigDecimal.ZERO;
         int submittedApps = 0;
         int approvedApps = 0;
         int rejectedApps = 0;
@@ -105,7 +107,12 @@ public class StatDetailServiceImpl implements StatDetailService {
                         if (payment.getAmount() != null) {
                             completedAmount = completedAmount.add(BigDecimal.valueOf(payment.getAmount()));
                         }
-                    } else {
+                    } else if (com._projects.registration.model.core.enums.PaymentStatus.CANCELLED.equals(payment.getStatus())) {
+                        cancelledPayments++;
+                        if (payment.getAmount() != null) {
+                            cancelledAmount = cancelledAmount.add(BigDecimal.valueOf(payment.getAmount()));
+                        }
+                    } else if (com._projects.registration.model.core.enums.PaymentStatus.PENDING.equals(payment.getStatus())) {
                         pendingPayments++;
                         if (payment.getAmount() != null) {
                             pendingAmount = pendingAmount.add(BigDecimal.valueOf(payment.getAmount()));
@@ -121,8 +128,10 @@ public class StatDetailServiceImpl implements StatDetailService {
         }
         detailDTO.setCompletedPaymentsCount(completedPayments);
         detailDTO.setPendingPaymentsCount(pendingPayments);
+        detailDTO.setCancelledPaymentsCount(cancelledPayments);
         detailDTO.setCompletedPaymentsAmount(completedAmount);
         detailDTO.setPendingPaymentsAmount(pendingAmount);
+        detailDTO.setCancelledPaymentsAmount(cancelledAmount);
         detailDTO.setSubmittedApplicationsCount(submittedApps);
         detailDTO.setApprovedApplicationsCount(approvedApps);
         detailDTO.setRejectedApplicationsCount(rejectedApps);
