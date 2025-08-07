@@ -58,7 +58,9 @@ public class StepRegistration {
     
     /**
      * Validation/rejection comment by the agent
+     * Stored as TEXT to allow for longer comments
      */
+    @Column(columnDefinition = "TEXT")
     private String validationComment;
     
     /**
