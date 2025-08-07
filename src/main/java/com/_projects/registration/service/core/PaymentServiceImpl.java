@@ -91,16 +91,22 @@ public class PaymentServiceImpl implements PaymentService {
         com._projects.registration.model.core.Session activeSession = activeSessions.get(0);
 
         // Check if payment already exists and handle pending payments
-        Payment existingPayment = paymentRepo.findByApplicationUserId(userId).orElse(null);
-        if (existingPayment != null && PaymentStatus.COMPLETED.equals(existingPayment.getStatus())) {
+        List<Payment> existingPayments = paymentRepo.findAllPaymentsByUserId(userId);
+        
+        // Check for completed payments
+        boolean hasCompletedPayment = existingPayments.stream()
+                .anyMatch(p -> PaymentStatus.COMPLETED.equals(p.getStatus()));
+        if (hasCompletedPayment) {
             throw new ApiException(ERROR_PAYMENT_ALREADY_COMPLETED, HttpStatus.CONFLICT, null);
         }
-        if (existingPayment != null && PaymentStatus.PENDING.equals(existingPayment.getStatus())) {
-            // Annuler l'ancien paiement en cours plutôt que le supprimer pour éviter les violations d'intégrité
-            existingPayment.setStatus(PaymentStatus.CANCELLED);
-            existingPayment.setCancelledDate(LocalDateTime.now());
-            paymentRepo.save(existingPayment);
-            log.info("Cancelled pending payment for user: {}", userId);
+        
+        // Delete all pending and cancelled payments
+        List<Payment> paymentsToDelete = existingPayments.stream()
+                .filter(p -> PaymentStatus.PENDING.equals(p.getStatus()) || PaymentStatus.CANCELLED.equals(p.getStatus()))
+                .toList();
+        if (!paymentsToDelete.isEmpty()) {
+            paymentRepo.deleteAll(paymentsToDelete);
+            log.info("Deleted {} pending/cancelled payment(s) for user: {}", paymentsToDelete.size(), userId);
         }
 
         // Use custom amount if provided, otherwise use session registration fee (already in cents)
@@ -193,9 +199,14 @@ public class PaymentServiceImpl implements PaymentService {
 
     @Override
     public boolean isPaymentCompleted(Long userId) {
-        return paymentRepo.findByApplicationUserId(userId)
-                .map(payment -> PaymentStatus.COMPLETED.equals(payment.getStatus()))
-                .orElse(false);
+        try {
+            List<Payment> payments = paymentRepo.findAllPaymentsByUserId(userId);
+            return payments.stream()
+                    .anyMatch(payment -> PaymentStatus.COMPLETED.equals(payment.getStatus()));
+        } catch (Exception e) {
+            log.error("Error checking payment completion for user {}: {}", userId, e.getMessage());
+            return false;
+        }
     }
 
     @Override
@@ -248,19 +259,31 @@ public class PaymentServiceImpl implements PaymentService {
 
     @Override
     public PaymentDTO getPaymentByUserId(Long userId) {
-        Payment payment = paymentRepo.findByApplicationUserId(userId)
-                .orElseThrow(() -> new ApiException(ERROR_NO_PAYMENT_FOR_USER, HttpStatus.NOT_FOUND, null));
+        try {
+            List<Payment> payments = paymentRepo.findAllPaymentsByUserId(userId);
+            if (payments.isEmpty()) {
+                throw new ApiException(ERROR_NO_PAYMENT_FOR_USER, HttpStatus.NOT_FOUND, null);
+            }
+            
+            // Return the most recent payment
+            Payment payment = payments.stream()
+                    .max((p1, p2) -> p1.getCreatedDate().compareTo(p2.getCreatedDate()))
+                    .orElseThrow(() -> new ApiException(ERROR_NO_PAYMENT_FOR_USER, HttpStatus.NOT_FOUND, null));
 
-        return new PaymentDTO(
-                payment.getId(),
-                payment.getStripeSessionId(),
-                payment.getStripePaymentIntentId(),
-                payment.getAmount(),
-                payment.getCurrency(),
-                payment.getStatus() != null ? payment.getStatus().name().toLowerCase() : "pending",
-                payment.getCreatedDate(),
-                payment.getPaidDate()
-        );
+            return new PaymentDTO(
+                    payment.getId(),
+                    payment.getStripeSessionId(),
+                    payment.getStripePaymentIntentId(),
+                    payment.getAmount(),
+                    payment.getCurrency(),
+                    payment.getStatus() != null ? payment.getStatus().name().toLowerCase() : "pending",
+                    payment.getCreatedDate(),
+                    payment.getPaidDate()
+            );
+        } catch (Exception e) {
+            log.error("Error getting payment for user {}: {}", userId, e.getMessage());
+            throw new ApiException(ERROR_NO_PAYMENT_FOR_USER, HttpStatus.NOT_FOUND, null);
+        }
     }
 
     @Override
