@@ -126,6 +126,8 @@ public class StatDetailServiceImpl implements StatDetailService {
                 applicationDTOs.add(appDTO);
             }
         }
+        // Update receivedAmount with calculated completed amount
+        detailDTO.setReceivedAmount(completedAmount);
         detailDTO.setCompletedPaymentsCount(completedPayments);
         detailDTO.setPendingPaymentsCount(pendingPayments);
         detailDTO.setCancelledPaymentsCount(cancelledPayments);
