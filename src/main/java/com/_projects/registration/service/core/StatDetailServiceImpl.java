@@ -49,6 +49,7 @@ public class StatDetailServiceImpl implements StatDetailService {
         int completedPayments = 0;
         int pendingPayments = 0;
         int cancelledPayments = 0;
+        // Compute from scratch to avoid double-counting with persisted aggregates
         BigDecimal completedAmount = BigDecimal.ZERO;
         BigDecimal pendingAmount = BigDecimal.ZERO;
         BigDecimal cancelledAmount = BigDecimal.ZERO;
@@ -56,23 +57,37 @@ public class StatDetailServiceImpl implements StatDetailService {
         int approvedApps = 0;
         int rejectedApps = 0;
         int inProgressApps = 0;
+        int totalCountForSession = 0;
         List<StatDetailDTO.ApplicationPaymentDTO> applicationDTOs = new ArrayList<>();
 
         if (stat.getApplications() != null) {
+            // Determine session registration fee (fallback to 0 if unavailable)
+            final BigDecimal sessionFee = (stat.getSession() != null && stat.getSession().getRegistrationFee() != null)
+                    ? stat.getSession().getRegistrationFee()
+                    : BigDecimal.ZERO;
             for (Application app : stat.getApplications()) {
                 if (app.getApplicationStatus() != null) {
                     switch (app.getApplicationStatus()) {
                         case SUBMITTED:
                             submittedApps++;
+                            totalCountForSession++;
                             break;
                         case APPROVED:
                             approvedApps++;
+                            totalCountForSession++;
                             break;
                         case REJECTED:
                             rejectedApps++;
+                            totalCountForSession++;
                             break;
                         case IN_PROGRESS:
                             inProgressApps++;
+                            totalCountForSession++;
+                            break;
+                        case PAID:
+                            // Count paid applications as part of completed payments if no explicit Payment record
+                            // The Payment section below may also account for payments; we handle the no-payment-record case later
+                            totalCountForSession++;
                             break;
                     }
                 }
@@ -119,14 +134,22 @@ public class StatDetailServiceImpl implements StatDetailService {
                         }
                     }
                 } else {
-                    appDTO.setPaymentStatus("NOT_PAID");
-                    appDTO.setPaymentAmount(BigDecimal.ZERO);
+                    // No payment entity. If the application is already marked PAID, count it with session fee
+                    if (app.getApplicationStatus() == com._projects.registration.model.core.enums.ApplicationStatus.PAID) {
+                        appDTO.setPaymentStatus("completed");
+                        appDTO.setPaymentAmount(sessionFee);
+                        completedPayments++;
+                        completedAmount = completedAmount.add(sessionFee);
+                    } else {
+                        appDTO.setPaymentStatus("NOT_PAID");
+                        appDTO.setPaymentAmount(BigDecimal.ZERO);
+                    }
                 }
 
                 applicationDTOs.add(appDTO);
             }
         }
-        // Update receivedAmount with calculated completed amount
+        // Ensure receivedAmount reflects totals (pre-calculated + inferred increments)
         detailDTO.setReceivedAmount(completedAmount);
         detailDTO.setCompletedPaymentsCount(completedPayments);
         detailDTO.setPendingPaymentsCount(pendingPayments);
@@ -134,6 +157,8 @@ public class StatDetailServiceImpl implements StatDetailService {
         detailDTO.setCompletedPaymentsAmount(completedAmount);
         detailDTO.setPendingPaymentsAmount(pendingAmount);
         detailDTO.setCancelledPaymentsAmount(cancelledAmount);
+        // Override applicationCount with fresh count from applications linked to the session
+        detailDTO.setApplicationCount(totalCountForSession);
         detailDTO.setSubmittedApplicationsCount(submittedApps);
         detailDTO.setApprovedApplicationsCount(approvedApps);
         detailDTO.setRejectedApplicationsCount(rejectedApps);

@@ -1,6 +1,7 @@
 package com._projects.registration.service.core;
 
 import com._projects.registration.dto.core.ApplicationResponseDTO;
+import com._projects.registration.dto.core.ApplicationDetailsDTO;
 import com._projects.registration.model.core.Application;
 import com._projects.registration.model.core.enums.ApplicationStatus;
 
@@ -54,10 +55,26 @@ public interface ApplicationService {
     List<ApplicationResponseDTO> getAllByStatus(ApplicationStatus status);
 
     /**
+     * Get all applications by status, optionally including step details.
+     * @param status Status to filter.
+     * @param includeSteps Whether to include step details.
+     * @return List of applications.
+     */
+    List<ApplicationResponseDTO> getAllByStatus(ApplicationStatus status, boolean includeSteps);
+
+    /**
      * Get all applications
      * @return List of applications
      */
     List<ApplicationResponseDTO> getAll();
+
+    /**
+     * Get all applications, optionally including step details.
+     * @param includeSteps Whether to include step details.
+     * @return List of applications.
+     */
+    List<ApplicationResponseDTO> getAll(boolean includeSteps);
+
 
     /**
      * Get an application by its ID
@@ -65,6 +82,14 @@ public interface ApplicationService {
      * @return The application or null if not found
      */
     ApplicationResponseDTO getById(Long id);
+
+    /**
+     * Get an application by its ID, optionally including step details.
+     * @param id ID of the application
+     * @param includeSteps Whether to include step details.
+     * @return The application or null if not found
+     */
+    ApplicationResponseDTO getById(Long id, boolean includeSteps);
 
     /**
      * Get applications by candidate
@@ -145,4 +170,11 @@ public interface ApplicationService {
      * @param applicationId ID of the application
      */
     void markAsPaid(Long applicationId);
+
+    /**
+     * Get complete application details including user, steps, documents, and majors
+     * @param applicationId ID of the application
+     * @return Complete application details or null if not found
+     */
+    ApplicationDetailsDTO getApplicationDetails(Long applicationId);
 }

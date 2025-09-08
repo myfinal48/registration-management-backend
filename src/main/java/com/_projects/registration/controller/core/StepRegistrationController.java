@@ -138,34 +138,19 @@ public class StepRegistrationController {
         return ResponseEntity.ok(canModify);
     }
 
-    @PutMapping("/1")
+    @PutMapping("/{stepNumber}")
+    @PreAuthorize("hasRole('CANDIDATE')")
     @Operation(
-        summary = "Update step 1 data",
-        description = "Update the data of step 1 of the registration process"
+        summary = "Update step data",
+        description = "Update the data of a specific step of the registration process"
     )
-    public ResponseEntity<StepRegistrationDTO> updateStep1(@Valid @RequestBody Step1DTO dto, @AuthenticationPrincipal User user) {
-        StepRegistration updated = service.updateStep1(user.getId(), dto);
-        return ResponseEntity.ok(mapper.toDto(updated));
-    }
+    public ResponseEntity<StepRegistrationDTO> updateStep(
+            @PathVariable int stepNumber,
+            @RequestBody Map<String, Object> data,
+            @AuthenticationPrincipal User user) {
 
-    @PutMapping("/3")
-    @Operation(
-        summary = "Update step 3 data",
-        description = "Update the data of step 3 of the registration process"
-    )
-    public ResponseEntity<StepRegistrationDTO> updateStep3(@Valid @RequestBody Step3DTO dto, @AuthenticationPrincipal User user) {
-        StepRegistration updated = service.updateStep(user.getId(), 3, objectMapper.convertValue(dto, Map.class));
-        return ResponseEntity.ok(mapper.toDto(updated));
-    }
-
-    @PutMapping("/2")
-    @Operation(
-        summary = "Update step 2 data",
-        description = "Update the data of step 2 of the registration process"
-    )
-    public ResponseEntity<StepRegistrationDTO> updateStep2(@Valid @RequestBody com._projects.registration.dto.core.Step2DTO dto, @AuthenticationPrincipal User user) {
-        StepRegistration updated = service.updateStep(user.getId(), 2, objectMapper.convertValue(dto, Map.class));
-        return ResponseEntity.ok(mapper.toDto(updated));
+        StepRegistration updatedStep = service.updateStep(user.getId(), stepNumber, data);
+        return ResponseEntity.ok(mapper.toDto(updatedStep));
     }
     @GetMapping("/submission-status")
     @Operation(
@@ -225,7 +210,7 @@ public class StepRegistrationController {
         description = "Mark step 4 as completed"
     )
     public ResponseEntity<StepRegistrationDTO> completeStep4(@AuthenticationPrincipal User user) {
-        StepRegistration step = service.markStepAsValidated(user.getId(), 4);
+        StepRegistration step = service.markStepAsInProgress(user.getId(), 4);
         return ResponseEntity.ok(convertToDTO(step));
     }
 

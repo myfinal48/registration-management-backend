@@ -210,10 +210,12 @@ public class StepRegistrationServiceImpl implements StepRegistrationService {
             allSteps.add(status);
         }
         
-        List<UploadedDocument> docs = documentService.getDocumentsByApplicationId(application.getId());
-        boolean allDocsUploaded = java.util.Arrays.stream(DocumentType.values())
-                .allMatch(type -> docs.stream().anyMatch(doc -> doc.getType() == type));
-        allSteps.add(allDocsUploaded ? StepStatus.VALIDATED : StepStatus.IN_PROGRESS);
+        StepStatus step4Status = steps.stream()
+                .filter(step -> step.getStepNumber() == 4)
+                .map(StepRegistration::getStatus)
+                .findFirst()
+                .orElse(StepStatus.IN_PROGRESS);
+        allSteps.add(step4Status);
         
         boolean majorSelected = application.getPrimaryMajor() != null;
         allSteps.add(majorSelected ? StepStatus.VALIDATED : StepStatus.IN_PROGRESS);
@@ -299,12 +301,21 @@ public class StepRegistrationServiceImpl implements StepRegistrationService {
         if (!application.getUser().getId().equals(userId)) {
             throw new StepRegistrationException("User is not authorized to modify this application", null);
         }
-        if (application.getApplicationStatus() == ApplicationStatus.APPROVED ||
-                application.getApplicationStatus() == ApplicationStatus.SUBMITTED) {
+        StepRegistration step = stepRepo.findByApplicationAndStepNumber(application, stepNumber).orElse(null);
+
+        // Business rule:
+        // - If application is APPROVED: no further modifications are allowed.
+        // - If application is SUBMITTED: allow modifications only for steps explicitly REJECTED by an agent.
+        // - Otherwise (e.g., IN_PROGRESS/REJECTED application): allow when step is not VALIDATED yet.
+        if (application.getApplicationStatus() == ApplicationStatus.APPROVED) {
             return false;
         }
-        StepRegistration step = stepRepo.findByApplicationAndStepNumber(application, stepNumber).orElse(null);
-        return step == null || (step.getStatus() != StepStatus.VALIDATED && step.getStatus() != StepStatus.REJECTED);
+
+        if (application.getApplicationStatus() == ApplicationStatus.SUBMITTED) {
+            return step != null && step.getStatus() == StepStatus.REJECTED;
+        }
+
+        return step == null || step.getStatus() != StepStatus.VALIDATED;
     }
 
     @Override
@@ -332,6 +343,9 @@ public class StepRegistrationServiceImpl implements StepRegistrationService {
         }
         StepRegistration step = stepRepo.findByApplicationAndStepNumber(application, stepNumber)
                 .orElseThrow(() -> new StepRegistrationException("Step not found", null));
+
+        step.setStatus(StepStatus.IN_PROGRESS);
+        step.setValidationComment(null);
         step.setLastModifiedDate(LocalDateTime.now());
         try {
             step.setData(objectMapper.writeValueAsString(data));
@@ -347,52 +361,6 @@ public class StepRegistrationServiceImpl implements StepRegistrationService {
         return savedStep;
     }
 
-    @Override
-    public StepRegistration updateStep1(Long userId, com._projects.registration.dto.core.Step1DTO dto) {
-        if (userId == null || userId <= 0) {
-            throw new StepRegistrationException("Invalid userId", null);
-        }
-        if (dto == null) {
-            throw new StepRegistrationException("Step data cannot be null", null);
-        }
-        if (!canModifyStep(userId, 1)) {
-            throw new StepModificationNotAllowedException(
-                "Step 1 cannot be updated because it is already validated/rejected or the application is approved/submitted");
-        }
-        
-        List<Application> apps = applicationRepo.findAllByUserId(userId);
-        if (apps.isEmpty()) {
-            throw new StepRegistrationException("No application found. Please create your application first.", null);
-        }
-        
-        Application application = apps.get(0);
-        if (!application.getUser().getId().equals(userId)) {
-            throw new StepRegistrationException("User is not authorized to modify this application", null);
-        }
-        
-        StepRegistration step = stepRepo.findByApplicationAndStepNumber(application, 1)
-                .orElseThrow(() -> new StepRegistrationException("Step not found", null));
-        
-        step.setLastModifiedDate(LocalDateTime.now());
-        
-        try {
-            step.setData(objectMapper.writeValueAsString(dto));
-        } catch (JsonProcessingException e) {
-            throw new StepRegistrationException("JSON serialization error", e);
-        }
-        
-        return stepRepo.save(step);
-    }
-
-    @Override
-    public StepRegistration updateStep2(Long userId, com._projects.registration.dto.core.Step2DTO dto) {
-        return updateStep(userId, 2, objectMapper.convertValue(dto, Map.class));
-    }
-
-    @Override
-    public StepRegistration updateStep3(Long userId, com._projects.registration.dto.core.Step3DTO dto) {
-        return updateStep(userId, 3, objectMapper.convertValue(dto, Map.class));
-    }
 
     @Override
     public boolean isReadyForSubmission(Long userId) {
@@ -520,7 +488,7 @@ public class StepRegistrationServiceImpl implements StepRegistrationService {
     }
 
     @Override
-    public StepRegistration markStepAsValidated(Long userId, int stepNumber) {
+    public StepRegistration markStepAsInProgress(Long userId, int stepNumber) {
         List<Application> apps = applicationRepo.findAllByUserId(userId);
         if (apps.isEmpty()) {
             throw new StepRegistrationException("No application found. Please create your application first.", null);
@@ -528,7 +496,7 @@ public class StepRegistrationServiceImpl implements StepRegistrationService {
         Application application = apps.get(0);
         StepRegistration step = stepRepo.findByApplicationAndStepNumber(application, stepNumber)
             .orElseGet(() -> new StepRegistration(stepNumber, application));
-        step.setStatus(StepStatus.VALIDATED);
+        step.setStatus(StepStatus.IN_PROGRESS);
         step.setLastModifiedDate(LocalDateTime.now());
         stepRepo.save(step);
         return step;
@@ -662,21 +630,23 @@ public class StepRegistrationServiceImpl implements StepRegistrationService {
                 .map(UploadedDocument::getId)
                 .collect(java.util.stream.Collectors.toList()));
         
+        // The status is IN_PROGRESS by default, and will only be changed by a manual validation by an agent.
+        // We keep the logic to check if documents are uploaded for potential future use, but it no longer changes the status.
         DocumentType[] requiredTypes = java.util.Arrays.stream(DocumentType.values())
                 .filter(type -> type != DocumentType.DIPLOME_SUP)
                 .toArray(DocumentType[]::new);
-        
+
         boolean allDocsUploaded = java.util.Arrays.stream(requiredTypes)
                 .allMatch(type -> documents.stream().anyMatch(doc -> doc.getType() == type));
-        
+
         boolean someDocsUploaded = documents.size() > 0;
-        
-        if (allDocsUploaded) {
-            step4.setStatus(StepStatus.VALIDATED);
-        } else if (someDocsUploaded) {
-            step4.setStatus(StepStatus.IN_PROGRESS);
-        } else {
-            step4.setStatus(StepStatus.IN_PROGRESS);
+
+        if (step4.getStatus() != StepStatus.VALIDATED && step4.getStatus() != StepStatus.REJECTED) {
+            if (someDocsUploaded) {
+                step4.setStatus(StepStatus.IN_PROGRESS);
+            } else {
+                step4.setStatus(StepStatus.IN_PROGRESS);
+            }
         }
         
         try {

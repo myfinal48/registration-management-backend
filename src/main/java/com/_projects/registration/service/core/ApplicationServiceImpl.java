@@ -1,6 +1,7 @@
 package com._projects.registration.service.core;
 
 import com._projects.registration.dto.core.ApplicationResponseDTO;
+import com._projects.registration.dto.core.ApplicationDetailsDTO;
 import com._projects.registration.exceptions.ApiException;
 import com._projects.registration.mapper.core.ApplicationMapper;
 import com._projects.registration.model.core.*;
@@ -225,23 +226,59 @@ public class ApplicationServiceImpl implements ApplicationService {
     @Override
     @Transactional(readOnly = true)
     public List<ApplicationResponseDTO> getAllByStatus(ApplicationStatus status) {
+        return getAllByStatus(status, false);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<ApplicationResponseDTO> getAllByStatus(ApplicationStatus status, boolean includeSteps) {
         List<Application> applications = applicationRepository.findByApplicationStatus(status);
+        if (includeSteps) {
+            applications.forEach(app -> {
+                List<StepRegistration> steps = stepRepository.findByApplicationId(app.getId());
+                app.setSteps(steps);
+            });
+        }
         return applicationMapper.toResponseDTOList(applications);
     }
 
     @Override
     @Transactional(readOnly = true)
     public List<ApplicationResponseDTO> getAll() {
+        return getAll(false);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<ApplicationResponseDTO> getAll(boolean includeSteps) {
         List<Application> applications = applicationRepository.findAll();
+        if (includeSteps) {
+            applications.forEach(app -> {
+                List<StepRegistration> steps = stepRepository.findByApplicationId(app.getId());
+                app.setSteps(steps);
+            });
+        }
         return applicationMapper.toResponseDTOList(applications);
     }
 
     @Override
     @Transactional(readOnly = true)
     public ApplicationResponseDTO getById(Long id) {
-        return applicationRepository.findById(id)
-                .map(applicationMapper::toResponseDTO)
-                .orElse(null);
+        return getById(id, false);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public ApplicationResponseDTO getById(Long id, boolean includeSteps) {
+        Application application = applicationRepository.findById(id).orElse(null);
+        if (application == null) {
+            return null;
+        }
+        if (includeSteps) {
+            List<StepRegistration> steps = stepRepository.findByApplicationId(application.getId());
+            application.setSteps(steps);
+        }
+        return applicationMapper.toResponseDTO(application);
     }
 
     @Override
@@ -544,5 +581,47 @@ public class ApplicationServiceImpl implements ApplicationService {
                     application.getUser().getEmail(), e.getMessage());
             }
         }
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public ApplicationDetailsDTO getApplicationDetails(Long applicationId) {
+        log.info("[START] Getting complete application details for ID: {}", applicationId);
+        
+        Application application = applicationRepository.findById(applicationId)
+                .orElse(null);
+        
+        if (application == null) {
+            log.warn("Application not found with ID: {}", applicationId);
+            return null;
+        }
+
+        // Get application with steps
+        ApplicationResponseDTO applicationDto = applicationMapper.toResponseDTO(application);
+        
+        // Get user details
+        User user = application.getUser();
+        
+        // Get step details
+        List<StepRegistration> steps = stepRepository.findByApplicationId(applicationId);
+        
+        // Get documents
+        List<UploadedDocument> documents = documentRepository.findByApplicationId(applicationId);
+        
+        // Get majors
+        Major primaryMajor = application.getPrimaryMajor();
+        Major secondaryMajor = application.getSecondaryMajor();
+
+        ApplicationDetailsDTO details = ApplicationDetailsDTO.builder()
+                .application(applicationDto)
+                .user(applicationMapper.toUserDTO(user))
+                .steps(applicationMapper.toStepRegistrationDTOList(steps))
+                .documents(applicationMapper.toDocumentDTOList(documents))
+                .primaryMajor(primaryMajor != null ? applicationMapper.toMajorDTO(primaryMajor) : null)
+                .secondaryMajor(secondaryMajor != null ? applicationMapper.toMajorDTO(secondaryMajor) : null)
+                .build();
+
+        log.info("[END] Successfully retrieved complete application details for ID: {}", applicationId);
+        return details;
     }
 }

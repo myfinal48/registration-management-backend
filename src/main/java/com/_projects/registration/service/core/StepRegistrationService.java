@@ -24,9 +24,6 @@ public interface StepRegistrationService {
     StepRegistration saveOrUpdateStep2(Long userId, Step2DTO dto, Long agentId);
     StepRegistration saveOrUpdateStep3(Long userId, Step3DTO dto, Long agentId);
     
-    StepRegistration updateStep1(Long userId, Step1DTO dto);
-    StepRegistration updateStep2(Long userId, Step2DTO dto);
-    StepRegistration updateStep3(Long userId, Step3DTO dto);
     
     StepRegistration getStepByUserAndNumber(Long userId, int stepNumber);
     boolean checkAllStepsValidated(Long userId);
@@ -45,7 +42,7 @@ public interface StepRegistrationService {
      * (3 steps + upload documents + choosing a field)
      */
     double getProgressPercentage(Long userId);
-    StepRegistration markStepAsValidated(Long userId, int stepNumber);
+    StepRegistration markStepAsInProgress(Long userId, int stepNumber);
     
     /**
      * Retrieve all validated steps for a given user

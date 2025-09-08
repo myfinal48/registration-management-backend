@@ -25,6 +25,8 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.core.io.Resource;
+import com._projects.registration.exceptions.ApiException;
+import org.springframework.http.HttpStatus;
 
 import java.util.List;
 import java.util.ArrayList;
@@ -79,7 +81,17 @@ public class StatistiqueController {
     @ApiResponse(responseCode = "404", description = "Statistics not found")
     @PreAuthorize("hasRole('ADMIN') or hasRole('FINANCIAL')")
     public ResponseEntity<StatDetailDTO> getDetailedStatsBySessionId(@PathVariable Long sessionId) {
-        return ResponseEntity.ok(statDetailService.getStatDetailBySessionId(sessionId));
+        try {
+            return ResponseEntity.ok(statDetailService.getStatDetailBySessionId(sessionId));
+        } catch (ApiException e) {
+            if (e.getStatus() == HttpStatus.NOT_FOUND) {
+                // Auto-calculate stats if not yet present, then return detail
+                Stat stat = statistiqueService.calculateStat(sessionId);
+                StatDetailDTO dto = statDetailService.convertToDetailDTO(stat);
+                return ResponseEntity.ok(dto);
+            }
+            throw e;
+        }
     }
     
     

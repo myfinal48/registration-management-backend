@@ -45,6 +45,7 @@ public class PaymentServiceImpl implements PaymentService {
     private final AuditLogService auditLogService;
     private final EmailService emailService;
     private final SessionService sessionService;
+    private final StatistiqueService statistiqueService;
 
     @Value("${stripe.api.key}")
     private String stripeApiKey;
@@ -83,12 +84,15 @@ public class PaymentServiceImpl implements PaymentService {
         }
         Application app = apps.get(0);
 
-        // Get active session to retrieve registration fee
-        List<com._projects.registration.model.core.Session> activeSessions = sessionService.getActiveSessionsToday();
-        if (activeSessions.isEmpty()) {
-            throw new ApiException("No active session found", HttpStatus.NOT_FOUND, null);
+        // Determine session to use: prefer application's session, fallback to active session
+        com._projects.registration.model.core.Session targetSession = app.getSession();
+        if (targetSession == null) {
+            List<com._projects.registration.model.core.Session> activeSessions = sessionService.getActiveSessionsToday();
+            if (activeSessions.isEmpty()) {
+                throw new ApiException("No active session found", HttpStatus.NOT_FOUND, null);
+            }
+            targetSession = activeSessions.get(0);
         }
-        com._projects.registration.model.core.Session activeSession = activeSessions.get(0);
 
         // Check if payment already exists and handle pending payments
         List<Payment> existingPayments = paymentRepo.findAllPaymentsByUserId(userId);
@@ -110,7 +114,7 @@ public class PaymentServiceImpl implements PaymentService {
         }
 
         // Use custom amount if provided, otherwise use session registration fee (already in cents)
-        Long finalAmount = customAmount != null ? customAmount : activeSession.getRegistrationFee().longValue();
+        Long finalAmount = customAmount != null ? customAmount : targetSession.getRegistrationFee().longValue();
 
         try {
             SessionCreateParams params = SessionCreateParams.builder()
@@ -123,7 +127,7 @@ public class PaymentServiceImpl implements PaymentService {
                                     .setCurrency(currency)
                                     .setUnitAmount(finalAmount)
                                     .setProductData(SessionCreateParams.LineItem.PriceData.ProductData.builder()
-                                            .setName("Registration Fee - " + activeSession.getName())
+                                            .setName("Registration Fee - " + targetSession.getName())
                                             .build())
                                     .build())
                             .build())
@@ -133,7 +137,7 @@ public class PaymentServiceImpl implements PaymentService {
 
             Payment payment = new Payment();
             payment.setApplication(app);
-            payment.setSession(activeSession);
+            payment.setSession(targetSession);
             payment.setStripeSessionId(session.getId());
             payment.setAmount(finalAmount);
             payment.setCurrency(currency);
@@ -154,6 +158,26 @@ public class PaymentServiceImpl implements PaymentService {
         payment.setStatus(PaymentStatus.COMPLETED); // completed quand succès
         payment.setPaidDate(LocalDateTime.now());
         paymentRepo.save(payment);
+
+        // Mettre à jour le statut de la candidature à PAID
+        try {
+            Application app = payment.getApplication();
+            if (app != null) {
+                app.setApplicationStatus(com._projects.registration.model.core.enums.ApplicationStatus.PAID);
+                applicationRepo.save(app);
+                log.info("Application {} marked as PAID after payment session {}", app.getId(), sessionId);
+                try {
+                    if (app.getSession() != null && app.getSession().getId() != null) {
+                        statistiqueService.calculateStat(app.getSession().getId());
+                        log.info("Statistics recalculated for session {} after payment {}", app.getSession().getId(), sessionId);
+                    }
+                } catch (Exception ex) {
+                    log.warn("Failed to recalculate statistics after payment {}: {}", sessionId, ex.getMessage());
+                }
+            }
+        } catch (Exception e) {
+            log.error("Failed to update application status to PAID for session {}", sessionId, e);
+        }
 
         log.info("Payment completed for session: {}", sessionId);
 

@@ -3,6 +3,7 @@ package com._projects.registration.controller.core;
 import com._projects.registration.exceptions.ApiException;
 import com._projects.registration.model.core.enums.ApplicationStatus;
 import com._projects.registration.dto.core.ApplicationValidationRequestDTO;
+import com._projects.registration.dto.core.ApplicationDetailsDTO;
 
 import java.util.List;
 import com._projects.registration.dto.core.ApplicationRequestDTO;
@@ -10,6 +11,9 @@ import com._projects.registration.dto.core.ApplicationResponseDTO;
 import com._projects.registration.model.security.User;
 import com._projects.registration.service.core.ApplicationServiceImpl;
 import lombok.RequiredArgsConstructor;
+import com._projects.registration.service.audit.AuditLogService;
+import com._projects.registration.dto.audit.AuditLogRequestDTO;
+import com._projects.registration.model.audit.ActionType;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -25,6 +29,7 @@ import io.swagger.v3.oas.annotations.enums.ParameterIn;
 @RequiredArgsConstructor
 public class ApplicationController {
     private final ApplicationServiceImpl service;
+    private final AuditLogService auditLogService;
 
     @PostMapping("/revert/{userId}")
     @PreAuthorize("hasRole('ADMIN')")
@@ -36,6 +41,28 @@ public class ApplicationController {
         service.revertToInProgress(userId);
         return ResponseEntity.ok("Status reverted to IN_PROGRESS");
     }
+
+  // Candidate: get own application by application ID (ownership enforced)
+  @GetMapping("/candidate/by-id/{id}")
+  @PreAuthorize("hasRole('CANDIDATE')")
+  @Operation(
+      summary = "Get the authenticated candidate's application by application ID (CANDIDATE only)",
+      description = "Returns an application by its ID if it belongs to the authenticated candidate."
+  )
+  public ResponseEntity<ApplicationResponseDTO> getMyApplicationById(
+      @PathVariable Long id,
+      @AuthenticationPrincipal User user
+  ) {
+      ApplicationResponseDTO dto = service.getById(id, true);
+      if (dto == null) {
+          return ResponseEntity.notFound().build();
+      }
+      boolean isOwner = dto.getUserId() != null && dto.getUserId().equals(user.getId());
+      if (!isOwner) {
+          return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+      }
+      return ResponseEntity.ok(dto);
+  }
 
     @PostMapping("/reset-steps/{userId}")
     @PreAuthorize("hasRole('ADMIN')")
@@ -66,12 +93,18 @@ public class ApplicationController {
                 allowableValues = {"IN_PROGRESS", "SUBMITTED", "APPROVED", "REJECTED", "PAID"}
             )
         )
-        @RequestParam(required = false) String status
+        @RequestParam(required = false) String status,
+        @Parameter(
+            name = "includeSteps",
+            description = "Whether to include step details in the response",
+            in = ParameterIn.QUERY
+        )
+        @RequestParam(required = false, defaultValue = "false") boolean includeSteps
     ) {
         if (status != null) {
-            return ResponseEntity.ok(service.getAllByStatus(ApplicationStatus.valueOf(status)));
+            return ResponseEntity.ok(service.getAllByStatus(ApplicationStatus.valueOf(status), includeSteps));
         } else {
-            return ResponseEntity.ok(service.getAll());
+            return ResponseEntity.ok(service.getAll(includeSteps));
         }
     }
 
@@ -82,14 +115,14 @@ public class ApplicationController {
         description = "Returns an application by its ID. Accessible only to administrators and agents."
     )
     public ResponseEntity<ApplicationResponseDTO> getById(@PathVariable Long id) {
-        ApplicationResponseDTO dto = service.getById(id);
+        ApplicationResponseDTO dto = service.getById(id, true);
         if (dto == null) {
             return ResponseEntity.notFound().build();
         }
         return ResponseEntity.ok(dto);
     }
 
-    @GetMapping("/candidate/{id}")
+    @GetMapping("/candidate/user/{id}")
     @PreAuthorize("hasRole('ADMIN')")
     @Operation(
         summary = "Get all applications of a candidate by userId (ADMIN only)",
@@ -99,6 +132,42 @@ public class ApplicationController {
         var applications = service.getApplicationsByCandidate(id);
         return ResponseEntity.ok(applications);
     }
+
+    @GetMapping("/{id}/details")
+    @PreAuthorize("hasAnyRole('ADMIN', 'AGENT')")
+    @Operation(
+        summary = "Get complete application details by ID (ADMIN/AGENT only)",
+        description = "Returns complete application details including user info, steps, documents, and majors. Designed for agent validation workflow."
+    )
+    public ResponseEntity<ApplicationDetailsDTO> getApplicationDetails(@PathVariable Long id) {
+        ApplicationDetailsDTO details = service.getApplicationDetails(id);
+        if (details == null) {
+            return ResponseEntity.notFound().build();
+        }
+        return ResponseEntity.ok(details);
+    }
+
+    // Candidate: get own application details (including steps/documents) with ownership enforcement
+    @GetMapping("/candidate/{id}/details")
+    @PreAuthorize("hasRole('CANDIDATE')")
+    @Operation(
+        summary = "Get candidate's own application details by application ID (CANDIDATE only)",
+        description = "Returns complete application details if the application belongs to the authenticated candidate."
+    )
+    public ResponseEntity<ApplicationDetailsDTO> getMyApplicationDetails(
+            @PathVariable Long id,
+            @AuthenticationPrincipal User user) {
+        ApplicationDetailsDTO details = service.getApplicationDetails(id);
+        if (details == null || details.getApplication() == null) {
+            return ResponseEntity.notFound().build();
+        }
+        if (details.getApplication().getUserId() == null || !details.getApplication().getUserId().equals(user.getId())) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+        }
+        return ResponseEntity.ok(details);
+    }
+
+    
 
     @PostMapping
     @PreAuthorize("hasRole('CANDIDATE')")
@@ -239,6 +308,30 @@ public class ApplicationController {
         } catch (ApiException e) {
             return ResponseEntity.status(e.getStatus()).body(e.getMessage());
         }
+    }
+
+    @PatchMapping("/{id}/mark-as-paid")
+    @PreAuthorize("hasRole('ADMIN')")
+    @Operation(
+        summary = "Mark application as paid (ADMIN only)",
+        description = "Updates the application status to PAID. Only available to administrators."
+    )
+    public ResponseEntity<String> markAsPaid(@PathVariable Long id, @AuthenticationPrincipal User user) {
+        service.markAsPaid(id);
+        try {
+            AuditLogRequestDTO logDto = new AuditLogRequestDTO();
+            logDto.setUserId(user != null ? user.getId() : null);
+            logDto.setUserRole(user != null && user.getRole() != null ? user.getRole().name() : null);
+            logDto.setActionType(ActionType.PAYMENT);
+            logDto.setTarget("Application");
+            logDto.setTargetId(id);
+            logDto.setSuccess(true);
+            logDto.setDetails("Application marked as paid");
+            auditLogService.log(logDto);
+        } catch (Exception e) {
+            System.err.println("Error logging audit (mark-as-paid): " + e.getMessage());
+        }
+        return ResponseEntity.ok("Application marked as paid successfully");
     }
 
     @DeleteMapping("/{id}")
