@@ -53,9 +53,10 @@ public class ApplicationServiceImpl implements ApplicationService {
         log.debug("Found application {}", applicationId);
 
         if (!(application.getApplicationStatus() == ApplicationStatus.SUBMITTED
-                || application.getApplicationStatus() == ApplicationStatus.REJECTED)) {
-            log.warn("Application {} is not in SUBMITTED or REJECTED status. Current status: {}", applicationId, application.getApplicationStatus());
-            throw new ApiException("Application must be in SUBMITTED or REJECTED status to be validated or rejected.", HttpStatus.BAD_REQUEST);
+                || application.getApplicationStatus() == ApplicationStatus.REJECTED
+                || application.getApplicationStatus() == ApplicationStatus.APPROVED)) {
+            log.warn("Application {} is not in SUBMITTED, REJECTED or APPROVED status. Current status: {}", applicationId, application.getApplicationStatus());
+            throw new ApiException("Application must be in SUBMITTED, REJECTED or APPROVED status to be validated or rejected.", HttpStatus.BAD_REQUEST);
         }
 
         if (status == ApplicationStatus.APPROVED) {
