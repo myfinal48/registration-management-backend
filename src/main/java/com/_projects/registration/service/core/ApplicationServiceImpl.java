@@ -52,9 +52,10 @@ public class ApplicationServiceImpl implements ApplicationService {
                 .orElseThrow(() -> new ApiException("Application not found", HttpStatus.NOT_FOUND));
         log.debug("Found application {}", applicationId);
 
-        if (application.getApplicationStatus() != ApplicationStatus.SUBMITTED) {
-            log.warn("Application {} is not in SUBMITTED status. Current status: {}", applicationId, application.getApplicationStatus());
-            throw new ApiException("Application must be in SUBMITTED status to be validated or rejected.", HttpStatus.BAD_REQUEST);
+        if (!(application.getApplicationStatus() == ApplicationStatus.SUBMITTED
+                || application.getApplicationStatus() == ApplicationStatus.REJECTED)) {
+            log.warn("Application {} is not in SUBMITTED or REJECTED status. Current status: {}", applicationId, application.getApplicationStatus());
+            throw new ApiException("Application must be in SUBMITTED or REJECTED status to be validated or rejected.", HttpStatus.BAD_REQUEST);
         }
 
         if (status == ApplicationStatus.APPROVED) {
