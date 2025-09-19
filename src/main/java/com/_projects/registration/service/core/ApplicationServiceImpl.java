@@ -26,9 +26,6 @@ import org.springframework.util.StringUtils;
 import java.time.LocalDateTime;
 import java.util.List;
 
-/**
- * Implementation of the application service
- */
 @Service
 @RequiredArgsConstructor
 @Slf4j
@@ -117,9 +114,6 @@ public class ApplicationServiceImpl implements ApplicationService {
         return stepRegistrationService.isReadyForSubmission(userId);
     }
 
-    /**
-     * Check if an application is ready for submission (internal logic)
-     */
     private boolean isReadyForSubmissionInternal(Application application) {
         if (application == null) {
             log.warn("Application is null");
@@ -317,6 +311,25 @@ public class ApplicationServiceImpl implements ApplicationService {
         application.setAssignedAgent(agent);
         applicationRepository.save(application);
 
+        if (agent.getEmail() != null) {
+            String candidateName = application.getUser() != null ? (application.getUser().getFirstName() + " " + application.getUser().getLastName()) : "N/A";
+            String submissionDate = application.getSubmissionDate() != null ? application.getSubmissionDate().toString() : "N/A";
+            String subject = "Nouvelle candidature assignée";
+            String body = String.format(
+                    "Bonjour,%n%nUne candidature vous a été assignée.%n%nDétails:%n- ID de la candidature: %d%n- Candidat: %s%n- Date de soumission: %s%n%nMerci de procéder à son traitement dans les meilleurs délais.",
+                    applicationId,
+                    candidateName,
+                    submissionDate
+            );
+            try {
+                emailService.sendEmail(agent.getEmail(), subject, body);
+                log.info("Email notification sent to assigned agent {}", agent.getEmail());
+            } catch (Exception e) {
+                log.error("Error sending email to assigned agent ({}): {}",
+                        agent.getEmail(), e.getMessage());
+            }
+        }
+
         log.info("Agent {} assigned to application {}", agentId, applicationId);
     }
 
@@ -334,8 +347,48 @@ public class ApplicationServiceImpl implements ApplicationService {
             throw new ApiException("The specified user is not an agent", HttpStatus.BAD_REQUEST, null);
         }
 
+        User oldAgent = application.getAssignedAgent();
+
         application.setAssignedAgent(newAgent);
         applicationRepository.save(application);
+
+        if (newAgent.getEmail() != null) {
+            String candidateName = application.getUser() != null ? (application.getUser().getFirstName() + " " + application.getUser().getLastName()) : "N/A";
+            String submissionDate = application.getSubmissionDate() != null ? application.getSubmissionDate().toString() : "N/A";
+            String subjectNew = "Candidature réassignée à votre charge";
+            String bodyNew = String.format(
+                    "Bonjour,%n%nUne candidature vous a été réassignée.%n%nDétails:%n- ID de la candidature: %d%n- Candidat: %s%n- Date de soumission: %s%n%nMerci de prendre en charge ce dossier.",
+                    applicationId,
+                    candidateName,
+                    submissionDate
+            );
+            try {
+                emailService.sendEmail(newAgent.getEmail(), subjectNew, bodyNew);
+                log.info("Reassignment notification sent to new agent {}", newAgent.getEmail());
+            } catch (Exception e) {
+                log.error("Error sending email to new agent ({}): {}",
+                        newAgent.getEmail(), e.getMessage());
+            }
+        }
+
+        if (oldAgent != null && oldAgent.getEmail() != null) {
+            String candidateName = application.getUser() != null ? (application.getUser().getFirstName() + " " + application.getUser().getLastName()) : "N/A";
+            String submissionDate = application.getSubmissionDate() != null ? application.getSubmissionDate().toString() : "N/A";
+            String subjectOld = "Candidature réassignée";
+            String bodyOld = String.format(
+                    "Bonjour,%n%nLa candidature que vous suiviez a été réassignée à un autre agent.%n%nDétails:%n- ID de la candidature: %d%n- Candidat: %s%n- Date de soumission: %s",
+                    applicationId,
+                    candidateName,
+                    submissionDate
+            );
+            try {
+                emailService.sendEmail(oldAgent.getEmail(), subjectOld, bodyOld);
+                log.info("Reassignment notification sent to previous agent {}", oldAgent.getEmail());
+            } catch (Exception e) {
+                log.error("Error sending email to previous agent ({}): {}",
+                        oldAgent.getEmail(), e.getMessage());
+            }
+        }
 
         log.info("Agent {} reassigned to application {}", newAgentId, applicationId);
     }
@@ -503,9 +556,6 @@ public class ApplicationServiceImpl implements ApplicationService {
         log.info("Application {} marked as paid successfully", applicationId);
     }
 
-    /**
-     * Auto-assignation of an agent using the round-robin method
-     */
     private void autoAssignAgentRoundRobin(Long applicationId) {
         List<User> agents = userRepository.findByRole(Role.AGENT);
         if (agents.isEmpty()) {
@@ -522,15 +572,16 @@ public class ApplicationServiceImpl implements ApplicationService {
         log.info("Agent {} auto-assigned (round-robin) to application {}", selectedAgent.getId(), applicationId);
     }
 
-    /**
-     * Send a notification to the assigned agent
-     */
     private void sendNotificationToAgent(Application application) {
         if (application.getAssignedAgent() != null && application.getAssignedAgent().getEmail() != null) {
-            String subject = "New application submitted";
+            String candidateName = application.getUser() != null ? (application.getUser().getFirstName() + " " + application.getUser().getLastName()) : "N/A";
+            String submissionDate = application.getSubmissionDate() != null ? application.getSubmissionDate().toString() : "N/A";
+            String subject = "Nouvelle candidature soumise et assignée";
             String body = String.format(
-                    "A new application (ID: %d) has been submitted and assigned to you. Please process it as soon as possible.",
-                    application.getId()
+                    "Bonjour,%n%nUne nouvelle candidature a été soumise et vous a été assignée.%n%nDétails:%n- ID de la candidature: %d%n- Candidat: %s%n- Date de soumission: %s%n%nMerci de procéder à son traitement dans les meilleurs délais.",
+                    application.getId(),
+                    candidateName,
+                    submissionDate
             );
 
             try {
@@ -543,17 +594,15 @@ public class ApplicationServiceImpl implements ApplicationService {
         }
     }
 
-    /**
-     * Send a validation notification to the candidate
-     */
     private void sendValidationNotificationToCandidate(Application application) {
         if (application.getUser() != null && application.getUser().getEmail() != null) {
-            String subject = "Application approved";
+            String candidateName = application.getUser().getFirstName() + " " + application.getUser().getLastName();
+            String subject = "Décision relative à votre candidature – approuvée";
             String body = String.format(
-                "Congratulations! Your application (ID: %d) has been approved. You can now proceed to payment.",
+                "Bonjour %s,%n%nNous avons le plaisir de vous informer que votre candidature (ID: %d) a été approuvée.%nVous pouvez désormais procéder au paiement selon les modalités indiquées dans votre espace candidat.%n%nCordialement.",
+                candidateName,
                 application.getId()
             );
-            
             try {
                 emailService.sendEmail(application.getUser().getEmail(), subject, body);
                 log.info("Email validation notification sent to candidate {}", application.getUser().getEmail());
@@ -564,17 +613,16 @@ public class ApplicationServiceImpl implements ApplicationService {
         }
     }
 
-    /**
-     * Send a rejection notification to the candidate
-     */
     private void sendRejectionNotificationToCandidate(Application application, String reason) {
         if (application.getUser() != null && application.getUser().getEmail() != null) {
-            String subject = "Application rejected";
+            String candidateName = application.getUser().getFirstName() + " " + application.getUser().getLastName();
+            String subject = "Décision relative à votre candidature – rejetée";
             String body = String.format(
-                "We regret to inform you that your application (ID: %d) has been rejected.\nReason: %s\n\nYou can appeal this decision if you wish.",
-                application.getId(), reason != null ? reason : "Not specified"
+                "Bonjour %s,%n%nNous vous informons que votre candidature (ID: %d) a été rejetée.%nMotif: %s%n%nVous pouvez, le cas échéant, formuler un recours depuis votre espace candidat.%n%nCordialement.",
+                candidateName,
+                application.getId(),
+                reason != null ? reason : "Non précisé"
             );
-            
             try {
                 emailService.sendEmail(application.getUser().getEmail(), subject, body);
                 log.info("Email rejection notification sent to candidate {}", application.getUser().getEmail());
@@ -598,19 +646,14 @@ public class ApplicationServiceImpl implements ApplicationService {
             return null;
         }
 
-        // Get application with steps
         ApplicationResponseDTO applicationDto = applicationMapper.toResponseDTO(application);
         
-        // Get user details
         User user = application.getUser();
         
-        // Get step details
         List<StepRegistration> steps = stepRepository.findByApplicationId(applicationId);
         
-        // Get documents
         List<UploadedDocument> documents = documentRepository.findByApplicationId(applicationId);
         
-        // Get majors
         Major primaryMajor = application.getPrimaryMajor();
         Major secondaryMajor = application.getSecondaryMajor();
 

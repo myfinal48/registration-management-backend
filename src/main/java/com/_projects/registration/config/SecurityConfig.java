@@ -16,9 +16,9 @@ import org.springframework.security.authentication.AuthenticationProvider;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
-import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity; // Import for method security
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
-import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer; // For CSRF disabling
+import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.oauth2.client.authentication.OAuth2AuthenticationToken;
@@ -36,7 +36,7 @@ import java.util.List;
 import java.util.UUID;
 import java.util.Map;
 
-import static org.springframework.security.config.http.SessionCreationPolicy.STATELESS; // For JWT
+import static org.springframework.security.config.http.SessionCreationPolicy.STATELESS;
 
 import org.springframework.security.oauth2.client.OAuth2AuthorizedClient;
 import org.springframework.security.oauth2.client.OAuth2AuthorizedClientService;
@@ -208,7 +208,7 @@ public class SecurityConfig {
         response.getWriter().write("{\"error\":\"Email not provided by OAuth2 provider (GitHub ou autre)\"}");
         return;
       }
-      Role userRole = Role.CANDIDATE; // Valeur par défaut
+      Role userRole = Role.CANDIDATE; 
       HttpSession session = request.getSession(false);
       if (session != null) {
         Object roleObj = session.getAttribute("OAUTH2_ROLE");

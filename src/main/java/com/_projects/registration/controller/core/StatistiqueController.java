@@ -85,7 +85,6 @@ public class StatistiqueController {
             return ResponseEntity.ok(statDetailService.getStatDetailBySessionId(sessionId));
         } catch (ApiException e) {
             if (e.getStatus() == HttpStatus.NOT_FOUND) {
-                // Auto-calculate stats if not yet present, then return detail
                 Stat stat = statistiqueService.calculateStat(sessionId);
                 StatDetailDTO dto = statDetailService.convertToDetailDTO(stat);
                 return ResponseEntity.ok(dto);

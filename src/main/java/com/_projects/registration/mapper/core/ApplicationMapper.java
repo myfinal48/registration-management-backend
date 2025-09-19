@@ -16,17 +16,10 @@ import org.springframework.stereotype.Component;
 import java.util.*;
 import java.util.stream.Collectors;
 
-/**
- * Mapper for Application entities
- */
+
 @Component
 public class ApplicationMapper {
 
-    /**
-     * Converts an Application entity to a response DTO
-     * @param application The entity to convert
-     * @return The response DTO
-     */
     public ApplicationResponseDTO toResponseDTO(Application application) {
         if (application == null) {
             return null;
@@ -63,11 +56,6 @@ public class ApplicationMapper {
         return dto;
     }
 
-    /**
-     * Converts a list of Application entities to a list of ApplicationResponseDTOs
-     * @param applications The list of Application entities to convert
-     * @return The list of ApplicationResponseDTOs
-     */
     public List<ApplicationResponseDTO> toResponseDTOList(List<Application> applications) {
         if (applications == null) {
             return java.util.Collections.emptyList();
@@ -78,11 +66,6 @@ public class ApplicationMapper {
             .toList();
     }
 
-    /**
-     * Converts a User entity to a UserDTO
-     * @param user The User entity to convert
-     * @return The UserDTO
-     */
     public UserDTO toUserDTO(User user) {
         if (user == null) {
             return null;
@@ -96,11 +79,6 @@ public class ApplicationMapper {
         return dto;
     }
 
-    /**
-     * Converts a list of StepRegistration entities to a list of StepRegistrationDTOs
-     * @param steps The list of StepRegistration entities to convert
-     * @return The list of StepRegistrationDTOs
-     */
     public List<StepRegistrationDTO> toStepRegistrationDTOList(List<StepRegistration> steps) {
         if (steps == null) {
             return Collections.emptyList();
@@ -131,11 +109,6 @@ public class ApplicationMapper {
         return dto;
     }
 
-    /**
-     * Converts a list of UploadedDocument entities to a list of DocumentDTOs
-     * @param documents The list of UploadedDocument entities to convert
-     * @return The list of DocumentDTOs
-     */
     public List<DocumentDTO> toDocumentDTOList(List<UploadedDocument> documents) {
         if (documents == null) {
             return Collections.emptyList();
@@ -165,11 +138,6 @@ public class ApplicationMapper {
         return dto;
     }
 
-    /**
-     * Converts a Major entity to a MajorDTO
-     * @param major The Major entity to convert
-     * @return The MajorDTO
-     */
     public MajorDTO toMajorDTO(Major major) {
         if (major == null) {
             return null;

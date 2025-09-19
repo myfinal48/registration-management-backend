@@ -18,10 +18,7 @@ public class ChatController {
 
     private final SimpMessagingTemplate messagingTemplate;
 
-    /**
-     * Handles messages sent to /app/chat.public
-     * Broadcasts the message to all subscribers of /topic/public
-     */
+    
     @MessageMapping("/chat.public")
     @SendTo("/topic/public")
     public ChatMessage handlePublicMessage(
@@ -40,10 +37,6 @@ public class ChatController {
         return chatMessage;
     }
 
-    /**
-     * Handles messages sent to /app/chat.private
-     * Sends the message to the specific user's private queue
-     */
     @MessageMapping("/chat.private")
     public void handlePrivateMessage(
             @Payload ChatMessage chatMessage,
@@ -74,9 +67,7 @@ public class ChatController {
         );
     }
 
-    /**
-     * Handles user join events
-     */
+    
     @MessageMapping("/chat.join")
     @SendTo("/topic/public")
     public ChatMessage handleUserJoin(
@@ -94,9 +85,7 @@ public class ChatController {
                 .build();
     }
 
-    /**
-     * Handles user leave events
-     */
+    
     @MessageMapping("/chat.leave")
     @SendTo("/topic/public")
     public ChatMessage handleUserLeave(

@@ -27,38 +27,23 @@ public class JwtService {
     @Value("${application.security.jwt.refresh-token.expiration}")
     private long refreshExpiration;
 
-    /**
-     * Extracts the username (subject) from the JWT token.
-     */
     public String extractUsername(String token) {
         return extractClaim(token, Claims::getSubject);
     }
 
-    /**
-     * Extracts a specific claim from the JWT token using a claims resolver function.
-     */
     public <T> T extractClaim(String token, Function<Claims, T> claimsResolver) {
         final Claims claims = extractAllClaims(token);
         return claimsResolver.apply(claims);
     }
 
-    /**
-     * Generates a JWT token for the given UserDetails.
-     */
     public String generateToken(UserDetails userDetails) {
         return generateToken(new HashMap<>(), userDetails);
     }
 
-    /**
-     * Generates a JWT token with extra claims for the given UserDetails.
-     */
     public String generateToken(Map<String, Object> extraClaims, UserDetails userDetails) {
         return buildToken(extraClaims, userDetails, jwtExpiration);
     }
 
-    /**
-     * Generates a refresh token for the given UserDetails.
-     */
     public String generateRefreshToken(UserDetails userDetails) {
         return buildToken(new HashMap<>(), userDetails, refreshExpiration);
     }
@@ -75,33 +60,20 @@ public class JwtService {
                 .compact();
     }
 
-    /**
-     * Validates the JWT token against the UserDetails.
-     * Checks if the username matches and the token is not expired.
-     */
     public boolean isTokenValid(String token, UserDetails userDetails) {
         final String email = extractUsername(token);
         String userDetailsEmail = (userDetails instanceof User) ? ((User) userDetails).getEmail() : userDetails.getUsername();
         return (email.equals(userDetailsEmail)) && !isTokenExpired(token);
     }
 
-    /**
-     * Checks if the JWT token has expired.
-     */
     private boolean isTokenExpired(String token) {
         return extractExpiration(token).before(new Date());
     }
 
-    /**
-     * Extracts the expiration date from the JWT token.
-     */
     private Date extractExpiration(String token) {
         return extractClaim(token, Claims::getExpiration);
     }
 
-    /**
-     * Extracts all claims from the JWT token.
-     */
     private Claims extractAllClaims(String token) {
         return Jwts.parser()
                 .verifyWith(getSigningKey())
@@ -110,9 +82,6 @@ public class JwtService {
                 .getPayload();
     }
 
-    /**
-     * Generates the signing key from the base64 encoded secret string.
-     */
     private SecretKey getSigningKey() {
         byte[] keyBytes = Decoders.BASE64.decode(secretKeyString);
         return Keys.hmacShaKeyFor(keyBytes);

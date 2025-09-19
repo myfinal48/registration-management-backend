@@ -214,11 +214,6 @@ public class StepRegistrationController {
         return ResponseEntity.ok(convertToDTO(step));
     }
 
-    /**
-     * Converts a StepRegistration entity to a StepRegistrationDTO
-     * @param step The StepRegistration entity to convert
-     * @return The converted StepRegistrationDTO
-     */
     @PatchMapping("/{stepId}/validate")
     @PreAuthorize("hasRole('AGENT')")
     @Operation(

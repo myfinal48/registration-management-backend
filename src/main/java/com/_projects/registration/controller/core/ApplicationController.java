@@ -42,7 +42,6 @@ public class ApplicationController {
         return ResponseEntity.ok("Status reverted to IN_PROGRESS");
     }
 
-  // Candidate: get own application by application ID (ownership enforced)
   @GetMapping("/candidate/by-id/{id}")
   @PreAuthorize("hasRole('CANDIDATE')")
   @Operation(
@@ -147,7 +146,6 @@ public class ApplicationController {
         return ResponseEntity.ok(details);
     }
 
-    // Candidate: get own application details (including steps/documents) with ownership enforcement
     @GetMapping("/candidate/{id}/details")
     @PreAuthorize("hasRole('CANDIDATE')")
     @Operation(

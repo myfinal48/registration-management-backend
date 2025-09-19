@@ -67,10 +67,8 @@ public class DocumentServiceImpl implements DocumentService {
             if (existing.getStatus() == DocumentStatus.VALIDATED) {
                 throw new IllegalStateException("Document already validated and cannot be modified");
             } else if (existing.getStatus() == DocumentStatus.PENDING) {
-                // Remove previous pending version before replacing
                 docRepo.delete(existing);
             } else if (existing.getStatus() == DocumentStatus.REJECTED) {
-                // Replace rejected document in-place and move it back to PENDING
                 String replacedPath = fileStorageService.saveFile(file, userId, type.name());
                 existing.setFileName(file.getOriginalFilename());
                 existing.setFilePath(replacedPath);
@@ -80,7 +78,6 @@ public class DocumentServiceImpl implements DocumentService {
                 existing.setValidatedAt(null);
                 existing.setValidationComment(null);
                 UploadedDocument saved = docRepo.save(existing);
-                // Cleanup duplicates: keep only this saved doc for the same (applicationId, type)
                 docRepo.findByApplicationId(app.getId()).stream()
                         .filter(d -> d.getType() == type && !d.getId().equals(saved.getId()))
                         .forEach(d -> docRepo.deleteById(d.getId()));
@@ -97,16 +94,12 @@ public class DocumentServiceImpl implements DocumentService {
         doc.setSize(file.getSize());
         doc.setStatus(DocumentStatus.PENDING);
         UploadedDocument savedNew = docRepo.save(doc);
-        // Cleanup duplicates for safety (if any legacy duplicates exist)
         docRepo.findByApplicationId(app.getId()).stream()
                 .filter(d -> d.getType() == type && !d.getId().equals(savedNew.getId()))
                 .forEach(d -> docRepo.deleteById(d.getId()));
         return savedNew;
     }
 
-    /**
-     * @deprecated Use getDocumentsByApplicationId for all nouvelles logiques métier (par candidature)
-     */
     @Override
     @Deprecated
     public List<UploadedDocument> getDocumentsByUser(Long userId) {
