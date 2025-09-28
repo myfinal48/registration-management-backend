@@ -1,11 +1,86 @@
-
-
-
 # Architecture Détaillée - Système de Gestion des Inscriptions
 
 
 ## 🏗️ Structure du projet
 
+
+# registration-management-backend
+
+## 🚀 Lancement du projet
+
+### Prérequis
+- Java 17 ou supérieur
+- Maven 3.8 ou supérieur
+- Docker et Docker Compose
+- PostgreSQL 14+
+- Node.js 16+ (pour le frontend)
+
+### Configuration initiale
+
+1. **Cloner le dépôt**
+   ```bash
+   git clone [URL_DU_REPO]
+   cd registration-management-backend
+   ```
+
+2. **Configurer les variables d'environnement**
+   ```bash
+   cp env.template .env
+   # Éditer le fichier .env selon votre configuration
+   ```
+
+3. **Démarrer les services dépendants avec Docker**
+   ```bash
+   # Démarrer PostgreSQL et d'autres services
+   docker-compose up -d postgres
+   
+   # Démarrer MinIO pour le stockage
+   docker-compose up -d minio
+   ```
+
+### Construction et exécution
+
+1. **Construire le projet**
+   ```bash
+   mvn clean install
+   ```
+
+2. **Démarrer l'application**
+   ```bash
+   # Mode développement
+   mvn spring-boot:run
+   
+   # Ou pour un JAR exécutable
+   mvn package
+   java -jar target/registration-management-backend-0.0.1-SNAPSHOT.jar
+   ```
+
+3. **Accéder à l'application**
+   - API REST: http://localhost:8080
+   - Swagger UI: http://localhost:8080/swagger-ui.html
+   - Base de données: localhost:5432 (credentials dans .env)
+   - MinIO Console: http://localhost:9001 (credentials dans .env)
+
+### Commandes utiles
+
+```bash
+# Lancer les tests
+mvn test
+
+# Générer la documentation
+mvn javadoc:javadoc
+
+# Vérifier les vulnérabilités de dépendances
+mvn dependency:tree
+```
+
+## Groupe 48 - Membres du projet
+
+- Loïc Luc KENMOE MBEUKEM
+- Belvinard POUADJEU
+- Jake Melvin TIOKOU
+- Hassan Mahamat DOGO
+- Jean Vincent YOUMSSI TOGUEM
 
 ```
 registration-management-backend/
@@ -883,6 +958,7 @@ PUT /api/v1/step-registrations/{stepId}
     "postalCode": "75001"
   }
 }
+
 ```
 
 
@@ -1148,7 +1224,6 @@ GET /api/v1/payments/application/{applicationId}
 }
 ```
 
-
 ### 3. Erreurs de ressource non trouvée
 ```json
 {
@@ -1206,6 +1281,4 @@ GET /api/v1/payments/application/{applicationId}
 - **Stockage sécurisé** des documents
 - **Conformité RGPD** pour les données personnelles
 
-
 Ce guide couvre l'utilisation complète du système pour tous les rôles. Pour plus de détails techniques, consultez la documentation API Swagger disponible à `/swagger-ui.html`.
-
