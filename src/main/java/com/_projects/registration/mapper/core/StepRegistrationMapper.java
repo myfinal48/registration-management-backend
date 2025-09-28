@@ -9,24 +9,10 @@ import java.io.IOException;
 import java.util.List;
 import java.util.stream.Collectors;
 
-/**
- * Mapper for the conversion between StepRegistration and StepRegistrationDTO
- * Centralizes the conversion logic to maintain consistency
- * 
- * @author Registration Management System
- * @version 1.0
- * @since 1.0
- */
 @Component
 @Slf4j
 public class StepRegistrationMapper {
 
-    /**
-     * Converts a StepRegistration entity to a StepRegistrationDTO
-     * 
-     * @param entity The StepRegistration entity to convert
-     * @return The corresponding StepRegistrationDTO or null if the entity is null
-     */
     public StepRegistrationDTO toDto(StepRegistration entity) {
         if (entity == null) {
             return null;
@@ -53,13 +39,7 @@ public class StepRegistrationMapper {
         
         return dto;
     }
-
-    /**
-     * Converts a list of StepRegistration entities to a list of StepRegistrationDTOs
-     * 
-     * @param entities The list of StepRegistration entities to convert
-     * @return The list of StepRegistrationDTOs corresponding
-     */
+    
     public List<StepRegistrationDTO> toDtos(List<StepRegistration> entities) {
         if (entities == null) {
             return null;

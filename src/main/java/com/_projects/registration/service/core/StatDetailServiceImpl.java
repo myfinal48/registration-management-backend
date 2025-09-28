@@ -56,23 +56,34 @@ public class StatDetailServiceImpl implements StatDetailService {
         int approvedApps = 0;
         int rejectedApps = 0;
         int inProgressApps = 0;
+        int totalCountForSession = 0;
         List<StatDetailDTO.ApplicationPaymentDTO> applicationDTOs = new ArrayList<>();
 
         if (stat.getApplications() != null) {
+            final BigDecimal sessionFee = (stat.getSession() != null && stat.getSession().getRegistrationFee() != null)
+                    ? stat.getSession().getRegistrationFee()
+                    : BigDecimal.ZERO;
             for (Application app : stat.getApplications()) {
                 if (app.getApplicationStatus() != null) {
                     switch (app.getApplicationStatus()) {
                         case SUBMITTED:
                             submittedApps++;
+                            totalCountForSession++;
                             break;
                         case APPROVED:
                             approvedApps++;
+                            totalCountForSession++;
                             break;
                         case REJECTED:
                             rejectedApps++;
+                            totalCountForSession++;
                             break;
                         case IN_PROGRESS:
                             inProgressApps++;
+                            totalCountForSession++;
+                            break;
+                        case PAID:
+                            totalCountForSession++;
                             break;
                     }
                 }
@@ -96,12 +107,10 @@ public class StatDetailServiceImpl implements StatDetailService {
                 }
 
                 if (payment != null) {
-                    // Use PaymentStatus enum
                     appDTO.setPaymentStatus(payment.getStatus() != null ? payment.getStatus().name().toLowerCase() : "pending");
                     appDTO.setPaymentAmount(payment.getAmount() != null ?
                             BigDecimal.valueOf(payment.getAmount()) : BigDecimal.ZERO);
                     appDTO.setPaymentDate(payment.getPaidDate());
-                    // Count payments using PaymentStatus enum
                     if (com._projects.registration.model.core.enums.PaymentStatus.COMPLETED.equals(payment.getStatus())) {
                         completedPayments++;
                         if (payment.getAmount() != null) {
@@ -119,14 +128,20 @@ public class StatDetailServiceImpl implements StatDetailService {
                         }
                     }
                 } else {
-                    appDTO.setPaymentStatus("NOT_PAID");
-                    appDTO.setPaymentAmount(BigDecimal.ZERO);
+                    if (app.getApplicationStatus() == com._projects.registration.model.core.enums.ApplicationStatus.PAID) {
+                        appDTO.setPaymentStatus("completed");
+                        appDTO.setPaymentAmount(sessionFee);
+                        completedPayments++;
+                        completedAmount = completedAmount.add(sessionFee);
+                    } else {
+                        appDTO.setPaymentStatus("NOT_PAID");
+                        appDTO.setPaymentAmount(BigDecimal.ZERO);
+                    }
                 }
 
                 applicationDTOs.add(appDTO);
             }
         }
-        // Update receivedAmount with calculated completed amount
         detailDTO.setReceivedAmount(completedAmount);
         detailDTO.setCompletedPaymentsCount(completedPayments);
         detailDTO.setPendingPaymentsCount(pendingPayments);
@@ -134,6 +149,7 @@ public class StatDetailServiceImpl implements StatDetailService {
         detailDTO.setCompletedPaymentsAmount(completedAmount);
         detailDTO.setPendingPaymentsAmount(pendingAmount);
         detailDTO.setCancelledPaymentsAmount(cancelledAmount);
+        detailDTO.setApplicationCount(totalCountForSession);
         detailDTO.setSubmittedApplicationsCount(submittedApps);
         detailDTO.setApprovedApplicationsCount(approvedApps);
         detailDTO.setRejectedApplicationsCount(rejectedApps);

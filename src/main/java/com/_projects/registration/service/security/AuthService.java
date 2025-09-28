@@ -28,13 +28,6 @@ public class AuthService {
     private final AuthenticationManager authenticationManager;
     private final AuditLogService auditLogService;
 
-    /**
-     * Registers a new user.
-     *
-     * @param request The registration request details.
-     * @return AuthResponse containing the JWT token for the newly registered user.
-     * @throws IllegalArgumentException if username or email already exists.
-     */
     public AuthResponse register(RegisterRequest request) {
         if (userRepository.findByUsername(request.getUsername()).isPresent()) {
             throw new IllegalArgumentException("Username already exists");
@@ -60,13 +53,6 @@ public class AuthService {
                 .build();
     }
 
-    /**
-     * Authenticates a user and returns a JWT token.
-     *
-     * @param request The login request details.
-     * @return AuthResponse containing the JWT token upon successful authentication.
-     * @throws AuthenticationException if authentication fails.
-     */
     public AuthResponse login(LoginRequest request) {
         authenticationManager.authenticate(
                 new UsernamePasswordAuthenticationToken(

@@ -14,5 +14,5 @@ public class ApplicationResponseDTO {
     private LocalDateTime submissionDate;
     private Long primaryMajorId;
     private Long secondaryMajorId;
-    private List<Long> stepIds;
+    private List<StepStatusDTO> steps;
 } 

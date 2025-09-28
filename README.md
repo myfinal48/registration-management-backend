@@ -1,6 +1,3 @@
-
-
-
 # Architecture Détaillée - Système de Gestion des Inscriptions
 
 
@@ -8,8 +5,6 @@
 
 
 # registration-management-backend
-
-This repository is dedicated to the registration management backend project.
 
 ## 🚀 Lancement du projet
 
@@ -963,6 +958,7 @@ PUT /api/v1/step-registrations/{stepId}
     "postalCode": "75001"
   }
 }
+
 ```
 
 
@@ -1228,7 +1224,6 @@ GET /api/v1/payments/application/{applicationId}
 }
 ```
 
-
 ### 3. Erreurs de ressource non trouvée
 ```json
 {
@@ -1285,6 +1280,5 @@ GET /api/v1/payments/application/{applicationId}
 - **Chiffrement** des données sensibles
 - **Stockage sécurisé** des documents
 - **Conformité RGPD** pour les données personnelles
-
 
 Ce guide couvre l'utilisation complète du système pour tous les rôles. Pour plus de détails techniques, consultez la documentation API Swagger disponible à `/swagger-ui.html`.

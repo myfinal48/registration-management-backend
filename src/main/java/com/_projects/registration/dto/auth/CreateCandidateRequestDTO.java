@@ -20,7 +20,7 @@ public class CreateCandidateRequestDTO {
   private String email;
 
   @NotBlank(message = "Password cannot be blank")
-  @Size(min = 6, message = "Password must be at least 6 characters long") // Basic length check
+  @Size(min = 6, message = "Password must be at least 6 characters long")
   private String password;
 
   @NotBlank(message = "First name cannot be blank")

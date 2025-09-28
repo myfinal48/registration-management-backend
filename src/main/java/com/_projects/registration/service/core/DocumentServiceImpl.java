@@ -68,6 +68,20 @@ public class DocumentServiceImpl implements DocumentService {
                 throw new IllegalStateException("Document already validated and cannot be modified");
             } else if (existing.getStatus() == DocumentStatus.PENDING) {
                 docRepo.delete(existing);
+            } else if (existing.getStatus() == DocumentStatus.REJECTED) {
+                String replacedPath = fileStorageService.saveFile(file, userId, type.name());
+                existing.setFileName(file.getOriginalFilename());
+                existing.setFilePath(replacedPath);
+                existing.setMimeType(file.getContentType());
+                existing.setSize(file.getSize());
+                existing.setStatus(DocumentStatus.PENDING);
+                existing.setValidatedAt(null);
+                existing.setValidationComment(null);
+                UploadedDocument saved = docRepo.save(existing);
+                docRepo.findByApplicationId(app.getId()).stream()
+                        .filter(d -> d.getType() == type && !d.getId().equals(saved.getId()))
+                        .forEach(d -> docRepo.deleteById(d.getId()));
+                return saved;
             }
         }
         String path = fileStorageService.saveFile(file, userId, type.name());
@@ -79,12 +93,13 @@ public class DocumentServiceImpl implements DocumentService {
         doc.setMimeType(file.getContentType());
         doc.setSize(file.getSize());
         doc.setStatus(DocumentStatus.PENDING);
-        return docRepo.save(doc);
+        UploadedDocument savedNew = docRepo.save(doc);
+        docRepo.findByApplicationId(app.getId()).stream()
+                .filter(d -> d.getType() == type && !d.getId().equals(savedNew.getId()))
+                .forEach(d -> docRepo.deleteById(d.getId()));
+        return savedNew;
     }
 
-    /**
-     * @deprecated Use getDocumentsByApplicationId for all nouvelles logiques métier (par candidature)
-     */
     @Override
     @Deprecated
     public List<UploadedDocument> getDocumentsByUser(Long userId) {
