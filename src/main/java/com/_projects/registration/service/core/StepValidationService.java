@@ -23,9 +23,6 @@ public class StepValidationService {
     private final ApplicationRepository applicationRepo;
     private final UploadedDocumentRepository documentRepo;
 
-    /**
-     * Automatically validate step 5 if all conditions are met
-     */
     public void autoValidateStep5(Long userId) {
         java.util.List<Application> apps = applicationRepo.findAllByUserId(userId);
         Application application = apps.isEmpty() ? null : apps.get(0);
@@ -63,9 +60,6 @@ public class StepValidationService {
         }
     }
 
-    /**
-     * Check if all steps are ready for submission
-     */
     public boolean isReadyForSubmission(Long userId) {
         java.util.List<Application> apps = applicationRepo.findAllByUserId(userId);
         Application application = apps.isEmpty() ? null : apps.get(0);

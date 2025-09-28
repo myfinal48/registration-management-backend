@@ -24,9 +24,6 @@ public interface StepRegistrationService {
     StepRegistration saveOrUpdateStep2(Long userId, Step2DTO dto, Long agentId);
     StepRegistration saveOrUpdateStep3(Long userId, Step3DTO dto, Long agentId);
     
-    StepRegistration updateStep1(Long userId, Step1DTO dto);
-    StepRegistration updateStep2(Long userId, Step2DTO dto);
-    StepRegistration updateStep3(Long userId, Step3DTO dto);
     
     StepRegistration getStepByUserAndNumber(Long userId, int stepNumber);
     boolean checkAllStepsValidated(Long userId);
@@ -40,26 +37,12 @@ public interface StepRegistrationService {
     SubmissionStatusDTO getSubmissionStatus(Long userId);
     Application getApplicationByUserId(Long userId);
     
-    /**
-     * Calculate the percentage of progress based on the 5 steps
-     * (3 steps + upload documents + choosing a field)
-     */
     double getProgressPercentage(Long userId);
-    StepRegistration markStepAsValidated(Long userId, int stepNumber);
+    StepRegistration markStepAsInProgress(Long userId, int stepNumber);
     
-    /**
-     * Retrieve all validated steps for a given user
-     * @param userId ID of the user
-     * @return List of validated steps DTOs
-     */
     List<StepRegistrationDTO> getAllValidatedStepsByUserId(Long userId);
 
     StepRegistration validateOrRejectStep(Long stepId, StepStatus status, String comment, User agent);
 
-    /**
-     * Retrieve a step by its unique ID.
-     * @param stepId the step ID
-     * @return the StepRegistration entity or null if not found
-     */
     StepRegistration getStepById(Long stepId);
 }
