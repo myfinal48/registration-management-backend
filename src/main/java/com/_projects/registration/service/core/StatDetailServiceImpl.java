@@ -26,15 +26,14 @@ public class StatDetailServiceImpl implements StatDetailService {
     @Override
     public StatDetailDTO getStatDetailBySessionId(Long sessionId) {
         Stat stat = statRepo.findBySessionId(sessionId)
-            .orElseThrow(() -> new ApiException("Statistics not found for session", HttpStatus.NOT_FOUND, null));
-        
+                .orElseThrow(() -> new ApiException("Statistics not found for session", HttpStatus.NOT_FOUND, null));
+
         return convertToDetailDTO(stat);
     }
 
     @Override
     public StatDetailDTO convertToDetailDTO(Stat stat) {
         StatDetailDTO detailDTO = new StatDetailDTO();
-        
         detailDTO.setId(stat.getId());
         detailDTO.setSessionId(stat.getSessionId());
         detailDTO.setReceivedAmount(stat.getReceivedAmount());
@@ -42,101 +41,121 @@ public class StatDetailServiceImpl implements StatDetailService {
         detailDTO.setExpectedAmount(stat.getExpectedAmount());
         detailDTO.setRejectionRate(stat.getRejectionRate());
         detailDTO.setCalculatedDate(stat.getCalculatedDate());
-        
         if (stat.getSession() != null) {
             detailDTO.setSessionName(stat.getSession().getName());
             detailDTO.setSessionYear(stat.getSession().getYear());
             detailDTO.setRegistrationFee(stat.getSession().getRegistrationFee());
         }
-        
         int completedPayments = 0;
         int pendingPayments = 0;
+        int cancelledPayments = 0;
         BigDecimal completedAmount = BigDecimal.ZERO;
         BigDecimal pendingAmount = BigDecimal.ZERO;
-        
+        BigDecimal cancelledAmount = BigDecimal.ZERO;
         int submittedApps = 0;
         int approvedApps = 0;
         int rejectedApps = 0;
         int inProgressApps = 0;
-        
+        int totalCountForSession = 0;
         List<StatDetailDTO.ApplicationPaymentDTO> applicationDTOs = new ArrayList<>();
-        
+
         if (stat.getApplications() != null) {
+            final BigDecimal sessionFee = (stat.getSession() != null && stat.getSession().getRegistrationFee() != null)
+                    ? stat.getSession().getRegistrationFee()
+                    : BigDecimal.ZERO;
             for (Application app : stat.getApplications()) {
                 if (app.getApplicationStatus() != null) {
                     switch (app.getApplicationStatus()) {
                         case SUBMITTED:
                             submittedApps++;
+                            totalCountForSession++;
                             break;
                         case APPROVED:
                             approvedApps++;
+                            totalCountForSession++;
                             break;
                         case REJECTED:
                             rejectedApps++;
+                            totalCountForSession++;
                             break;
                         case IN_PROGRESS:
                             inProgressApps++;
+                            totalCountForSession++;
+                            break;
+                        case PAID:
+                            totalCountForSession++;
                             break;
                     }
                 }
-                
+
                 StatDetailDTO.ApplicationPaymentDTO appDTO = new StatDetailDTO.ApplicationPaymentDTO();
                 appDTO.setApplicationId(app.getId());
-                
+
                 if (app.getUser() != null) {
                     appDTO.setUserId(app.getUser().getId());
                     appDTO.setUserFirstName(app.getUser().getFirstName());
                     appDTO.setUserLastName(app.getUser().getLastName());
                     appDTO.setUserEmail(app.getUser().getEmail());
                 }
-                
-                appDTO.setApplicationStatus(app.getApplicationStatus() != null ? 
-                    app.getApplicationStatus().name() : "UNKNOWN");
+
+                appDTO.setApplicationStatus(app.getApplicationStatus() != null ?
+                        app.getApplicationStatus().name() : "UNKNOWN");
                 appDTO.setSubmissionDate(app.getSubmissionDate());
-                
                 Payment payment = null;
                 if (app.getPayments() != null && !app.getPayments().isEmpty()) {
                     payment = app.getPayments().get(0);
                 }
-                
+
                 if (payment != null) {
-                    appDTO.setPaymentStatus(payment.getStatus());
-                    appDTO.setPaymentAmount(payment.getAmount() != null ? 
-                        BigDecimal.valueOf(payment.getAmount()) : BigDecimal.ZERO);
+                    appDTO.setPaymentStatus(payment.getStatus() != null ? payment.getStatus().name().toLowerCase() : "pending");
+                    appDTO.setPaymentAmount(payment.getAmount() != null ?
+                            BigDecimal.valueOf(payment.getAmount()) : BigDecimal.ZERO);
                     appDTO.setPaymentDate(payment.getPaidDate());
-                    
-                    if ("completed".equalsIgnoreCase(payment.getStatus())) {
+                    if (com._projects.registration.model.core.enums.PaymentStatus.COMPLETED.equals(payment.getStatus())) {
                         completedPayments++;
                         if (payment.getAmount() != null) {
                             completedAmount = completedAmount.add(BigDecimal.valueOf(payment.getAmount()));
                         }
-                    } else if ("pending".equalsIgnoreCase(payment.getStatus())) {
+                    } else if (com._projects.registration.model.core.enums.PaymentStatus.CANCELLED.equals(payment.getStatus())) {
+                        cancelledPayments++;
+                        if (payment.getAmount() != null) {
+                            cancelledAmount = cancelledAmount.add(BigDecimal.valueOf(payment.getAmount()));
+                        }
+                    } else if (com._projects.registration.model.core.enums.PaymentStatus.PENDING.equals(payment.getStatus())) {
                         pendingPayments++;
                         if (payment.getAmount() != null) {
                             pendingAmount = pendingAmount.add(BigDecimal.valueOf(payment.getAmount()));
                         }
                     }
                 } else {
-                    appDTO.setPaymentStatus("NOT_PAID");
-                    appDTO.setPaymentAmount(BigDecimal.ZERO);
+                    if (app.getApplicationStatus() == com._projects.registration.model.core.enums.ApplicationStatus.PAID) {
+                        appDTO.setPaymentStatus("completed");
+                        appDTO.setPaymentAmount(sessionFee);
+                        completedPayments++;
+                        completedAmount = completedAmount.add(sessionFee);
+                    } else {
+                        appDTO.setPaymentStatus("NOT_PAID");
+                        appDTO.setPaymentAmount(BigDecimal.ZERO);
+                    }
                 }
-                
+
                 applicationDTOs.add(appDTO);
             }
         }
-        
+        detailDTO.setReceivedAmount(completedAmount);
         detailDTO.setCompletedPaymentsCount(completedPayments);
         detailDTO.setPendingPaymentsCount(pendingPayments);
+        detailDTO.setCancelledPaymentsCount(cancelledPayments);
         detailDTO.setCompletedPaymentsAmount(completedAmount);
         detailDTO.setPendingPaymentsAmount(pendingAmount);
-        
+        detailDTO.setCancelledPaymentsAmount(cancelledAmount);
+        detailDTO.setApplicationCount(totalCountForSession);
         detailDTO.setSubmittedApplicationsCount(submittedApps);
         detailDTO.setApprovedApplicationsCount(approvedApps);
         detailDTO.setRejectedApplicationsCount(rejectedApps);
         detailDTO.setInProgressApplicationsCount(inProgressApps);
-        
         detailDTO.setApplications(applicationDTOs);
-        
+
         return detailDTO;
     }
 }

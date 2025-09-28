@@ -12,8 +12,8 @@ import org.springframework.core.io.InputStreamResource;
 import java.io.InputStream;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import lombok.extern.slf4j.Slf4j;
 
-// Excel imports
 import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.apache.poi.ss.util.CellRangeAddress;
@@ -26,6 +26,7 @@ import java.util.List;
 
 
 @Service
+@Slf4j
 public class FileStorageService {
     @Value("${minio.bucket-name}")
     private String bucketName;
@@ -68,23 +69,17 @@ public class FileStorageService {
         }
     }
 
-    /**
-     * Generate and save Excel file with session summary statistics
-     */
     public String generateSessionSummaryExcel(List<StatDetailDTO> sessionStats, String exportedBy) {
         try {
-            // Utilisation de java.io.ByteArrayOutputStream au lieu de org.apache.commons.io.output.UnsynchronizedByteArrayOutputStream
             java.io.ByteArrayOutputStream baos = new java.io.ByteArrayOutputStream();
             Workbook workbook = new XSSFWorkbook();
             
-            // Create session summary sheet
             Sheet summarySheet = workbook.createSheet("Session Summary");
             createSessionSummarySheet(summarySheet, sessionStats, workbook);
             
             workbook.write(baos);
             workbook.close();
             
-            // Save to MinIO
             String fileName = "exports/session_summary_" + LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss")) + ".xlsx";
             java.io.ByteArrayInputStream bais = new java.io.ByteArrayInputStream(baos.toByteArray());
             
@@ -99,28 +94,22 @@ public class FileStorageService {
             
             return fileName;
         } catch (Exception e) {
-            e.printStackTrace(); // Afficher la trace complète pour le débogage
+            log.error("Error generating session summary Excel file: {}", e.getMessage(), e);
             throw new RuntimeException("Error generating session summary Excel file: " + e.getMessage(), e);
         }
     }
 
-    /**
-     * Generate and save Excel file with detailed application records
-     */
     public String generateDetailedApplicationsExcel(StatDetailDTO sessionDetail, String exportedBy) {
         try {
-            // Utilisation de java.io.ByteArrayOutputStream au lieu de org.apache.commons.io.output.UnsynchronizedByteArrayOutputStream
             java.io.ByteArrayOutputStream baos = new java.io.ByteArrayOutputStream();
             Workbook workbook = new XSSFWorkbook();
             
-            // Create detailed applications sheet
             Sheet detailSheet = workbook.createSheet("Application Details");
             createDetailedApplicationsSheet(detailSheet, sessionDetail, workbook);
             
             workbook.write(baos);
             workbook.close();
             
-            // Save to MinIO
             String fileName = "exports/application_details_" + sessionDetail.getSessionName().replaceAll("\\s+", "_") + "_" + 
                             LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss")) + ".xlsx";
             java.io.ByteArrayInputStream bais = new java.io.ByteArrayInputStream(baos.toByteArray());
@@ -136,40 +125,46 @@ public class FileStorageService {
             
             return fileName;
         } catch (Exception e) {
-            e.printStackTrace(); // Afficher la trace complète pour le débogage
+            log.error("Error generating detailed applications Excel file: {}", e.getMessage(), e);
             throw new RuntimeException("Error generating detailed applications Excel file: " + e.getMessage(), e);
         }
     }
 
-    /**
-     * Generate and save comprehensive Excel file with both summary and details
-     */
     public String generateComprehensiveExcel(List<StatDetailDTO> sessionStats, String exportedBy) {
         try {
-            // Utilisation de java.io.ByteArrayOutputStream au lieu de org.apache.commons.io.output.UnsynchronizedByteArrayOutputStream
+            if (sessionStats == null || sessionStats.isEmpty()) {
+                throw new IllegalArgumentException("Session stats cannot be null or empty");
+            }
+            
             java.io.ByteArrayOutputStream baos = new java.io.ByteArrayOutputStream();
             Workbook workbook = new XSSFWorkbook();
             
-            // Create session summary sheet
             Sheet summarySheet = workbook.createSheet("Session Summary");
             createSessionSummarySheet(summarySheet, sessionStats, workbook);
             
-            // Create detailed sheets for each session
             for (StatDetailDTO sessionDetail : sessionStats) {
                 if (sessionDetail.getApplications() != null && !sessionDetail.getApplications().isEmpty()) {
-                    String sheetName = "Details_" + sessionDetail.getSessionName().replaceAll("[\\s\\-/]", "_");
-                    if (sheetName.length() > 31) {
-                        sheetName = sheetName.substring(0, 31);
+                    try {
+                        String sessionName = sessionDetail.getSessionName();
+                        if (sessionName == null || sessionName.trim().isEmpty()) {
+                            sessionName = "Session_" + sessionDetail.getSessionId();
+                        }
+                        
+                        String cleanName = sessionName.replaceAll("[^a-zA-Z0-9_]", "");
+                        String sheetName = "S" + sessionDetail.getSessionId() + "_" + cleanName;
+                        sheetName = sheetName.substring(0, Math.min(31, sheetName.length()));
+                        
+                        Sheet detailSheet = workbook.createSheet(sheetName);
+                        createDetailedApplicationsSheet(detailSheet, sessionDetail, workbook);
+                    } catch (Exception sheetError) {
+                        log.error("Error creating detail sheet for session {}: {}", sessionDetail.getSessionId(), sheetError.getMessage());
                     }
-                    Sheet detailSheet = workbook.createSheet(sheetName);
-                    createDetailedApplicationsSheet(detailSheet, sessionDetail, workbook);
                 }
             }
             
             workbook.write(baos);
             workbook.close();
             
-            // Save to MinIO
             String fileName = "exports/comprehensive_report_" + LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss")) + ".xlsx";
             java.io.ByteArrayInputStream bais = new java.io.ByteArrayInputStream(baos.toByteArray());
             
@@ -184,13 +179,12 @@ public class FileStorageService {
             
             return fileName;
         } catch (Exception e) {
-            e.printStackTrace(); // Afficher la trace complète pour le débogage
+            log.error("Error generating comprehensive Excel file: {}", e.getMessage(), e);
             throw new RuntimeException("Error generating comprehensive Excel file: " + e.getMessage(), e);
         }
     }
 
     private void createSessionSummarySheet(Sheet sheet, List<StatDetailDTO> sessionStats, Workbook workbook) {
-        // Create styles
         CellStyle headerStyle = createHeaderStyle(workbook);
         CellStyle titleStyle = createTitleStyle(workbook);
         CellStyle currencyStyle = createCurrencyStyle(workbook);
@@ -199,21 +193,17 @@ public class FileStorageService {
         
         int rowNum = 0;
         
-        // Add title with session name if available
         if (!sessionStats.isEmpty() && sessionStats.get(0).getSessionName() != null) {
             Row titleRow = sheet.createRow(rowNum++);
             Cell titleCell = titleRow.createCell(0);
             titleCell.setCellValue("Statistiques de la session: " + sessionStats.get(0).getSessionName());
             titleCell.setCellStyle(titleStyle);
             
-            // Merge cells for the title
             sheet.addMergedRegion(new CellRangeAddress(0, 0, 0, 6));
             
-            // Add empty row after title
             rowNum++;
         }
         
-        // Create header row
         Row headerRow = sheet.createRow(rowNum++);
         String[] headers = {"Session", "Session Year", "Nb Dossiers", "Montant Attendu", "Montant Reçu", "Taux Rejet", "Date Export"};
         
@@ -223,7 +213,6 @@ public class FileStorageService {
             cell.setCellStyle(headerStyle);
         }
         
-        // Create data rows
         LocalDateTime exportDate = LocalDateTime.now();
         
         for (StatDetailDTO stat : sessionStats) {
@@ -233,46 +222,39 @@ public class FileStorageService {
             row.createCell(1).setCellValue(stat.getSessionYear());
             row.createCell(2).setCellValue(stat.getApplicationCount());
             
-            // Expected Amount
             Cell expectedAmountCell = row.createCell(3);
             if (stat.getExpectedAmount() != null) {
                 expectedAmountCell.setCellValue(stat.getExpectedAmount().doubleValue());
                 expectedAmountCell.setCellStyle(currencyStyle);
             }
             
-            // Received Amount
             Cell receivedAmountCell = row.createCell(4);
             if (stat.getReceivedAmount() != null) {
                 receivedAmountCell.setCellValue(stat.getReceivedAmount().doubleValue());
                 receivedAmountCell.setCellStyle(currencyStyle);
             }
             
-            // Rejection Rate
             Cell rejectionRateCell = row.createCell(5);
             if (stat.getRejectionRate() != null) {
-                // La valeur est déjà en décimal (ex: 0.12 pour 12%), pas besoin de diviser par 100
                 rejectionRateCell.setCellValue(stat.getRejectionRate().doubleValue());
                 rejectionRateCell.setCellStyle(percentStyle);
             }
             
-            // Export Date
             Cell exportDateCell = row.createCell(6);
             exportDateCell.setCellValue(java.time.LocalDate.now());
             exportDateCell.setCellStyle(dateStyle);
         }
         
-        // Set column widths (in character units)
-        sheet.setColumnWidth(0, 20 * 256); // Session
-        sheet.setColumnWidth(1, 15 * 256); // Session Year
-        sheet.setColumnWidth(2, 15 * 256); // Nb Dossiers
-        sheet.setColumnWidth(3, 20 * 256); // Montant Attendu
-        sheet.setColumnWidth(4, 20 * 256); // Montant Reçu
-        sheet.setColumnWidth(5, 15 * 256); // Taux Rejet
-        sheet.setColumnWidth(6, 15 * 256); // Date Export
+        sheet.setColumnWidth(0, 20 * 256); 
+        sheet.setColumnWidth(1, 15 * 256);
+        sheet.setColumnWidth(2, 15 * 256); 
+        sheet.setColumnWidth(3, 20 * 256); 
+        sheet.setColumnWidth(4, 20 * 256); 
+        sheet.setColumnWidth(5, 15 * 256); 
+        sheet.setColumnWidth(6, 15 * 256);
     }
 
     private void createDetailedApplicationsSheet(Sheet sheet, StatDetailDTO sessionDetail, Workbook workbook) {
-        // Create styles
         CellStyle headerStyle = createHeaderStyle(workbook);
         CellStyle titleStyle = createTitleStyle(workbook);
         CellStyle currencyStyle = createCurrencyStyle(workbook);
@@ -280,21 +262,17 @@ public class FileStorageService {
         
         int rowNum = 0;
         
-        // Add title with session name
         if (sessionDetail.getSessionName() != null) {
             Row titleRow = sheet.createRow(rowNum++);
             Cell titleCell = titleRow.createCell(0);
             titleCell.setCellValue("Détails des candidatures - Session: " + sessionDetail.getSessionName());
             titleCell.setCellStyle(titleStyle);
             
-            // Merge cells for the title
             sheet.addMergedRegion(new CellRangeAddress(0, 0, 0, 9));
             
-            // Add empty row after title
             rowNum++;
         }
         
-        // Create header row
         Row headerRow = sheet.createRow(rowNum++);
         String[] headers = {"Application ID", "User ID", "First Name", "Last Name", "Email", "Application Status", 
                            "Payment Status", "Payment Amount", "Payment Date", "Registration Fee"};
@@ -305,7 +283,6 @@ public class FileStorageService {
             cell.setCellStyle(headerStyle);
         }
         
-        // Create data rows
         if (sessionDetail.getApplications() != null) {
             for (StatDetailDTO.ApplicationPaymentDTO app : sessionDetail.getApplications()) {
                 Row row = sheet.createRow(rowNum++);
@@ -318,21 +295,18 @@ public class FileStorageService {
                 row.createCell(5).setCellValue(app.getApplicationStatus());
                 row.createCell(6).setCellValue(app.getPaymentStatus());
                 
-                // Payment Amount
                 Cell paymentAmountCell = row.createCell(7);
                 if (app.getPaymentAmount() != null) {
                     paymentAmountCell.setCellValue(app.getPaymentAmount().doubleValue());
                     paymentAmountCell.setCellStyle(currencyStyle);
                 }
                 
-                // Payment Date
                 Cell paymentDateCell = row.createCell(8);
                 if (app.getPaymentDate() != null) {
                     paymentDateCell.setCellValue(app.getPaymentDate());
                     paymentDateCell.setCellStyle(dateStyle);
                 }
                 
-                // Registration Fee
                 Cell registrationFeeCell = row.createCell(9);
                 if (sessionDetail.getRegistrationFee() != null) {
                     registrationFeeCell.setCellValue(sessionDetail.getRegistrationFee().doubleValue());
@@ -341,17 +315,16 @@ public class FileStorageService {
             }
         }
         
-        // Set column widths (in character units)
-        sheet.setColumnWidth(0, 15 * 256); // Application ID
-        sheet.setColumnWidth(1, 10 * 256); // User ID
-        sheet.setColumnWidth(2, 15 * 256); // First Name
-        sheet.setColumnWidth(3, 15 * 256); // Last Name
-        sheet.setColumnWidth(4, 25 * 256); // Email
-        sheet.setColumnWidth(5, 18 * 256); // Application Status
-        sheet.setColumnWidth(6, 15 * 256); // Payment Status
-        sheet.setColumnWidth(7, 18 * 256); // Payment Amount
-        sheet.setColumnWidth(8, 15 * 256); // Payment Date
-        sheet.setColumnWidth(9, 18 * 256); // Registration Fee
+        sheet.setColumnWidth(0, 15 * 256);
+        sheet.setColumnWidth(1, 10 * 256);
+        sheet.setColumnWidth(2, 15 * 256);
+        sheet.setColumnWidth(3, 15 * 256);
+        sheet.setColumnWidth(4, 25 * 256);
+        sheet.setColumnWidth(5, 18 * 256);
+        sheet.setColumnWidth(6, 15 * 256);
+        sheet.setColumnWidth(7, 18 * 256);
+        sheet.setColumnWidth(8, 15 * 256);
+        sheet.setColumnWidth(9, 18 * 256);
     }
 
     private CellStyle createHeaderStyle(Workbook workbook) {

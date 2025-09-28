@@ -8,27 +8,25 @@ import java.time.Instant;
 
 @Getter
 @Setter
-@Builder // Using builder pattern for easier object creation
+@Builder 
 public class ChatMessage {
 
-    private MessageType type; // Enum to define message type (CHAT, JOIN, LEAVE)
+    private MessageType type; 
     private String content;
-    private String sender; // Username of the sender
-    private String recipient; // Username of the recipient (for private messages)
+    private String sender;
+    private String recipient;
     private Instant timestamp;
 
     public enum MessageType {
         CHAT,
-        JOIN, // User joining the chat
-        LEAVE // User leaving the chat
+        JOIN, 
+        LEAVE
     }
 
-    // Default constructor (needed for some serialization libraries)
     public ChatMessage() {
         this.timestamp = Instant.now();
     }
 
-    // All-args constructor for the builder
     public ChatMessage(MessageType type, String content, String sender, String recipient, Instant timestamp) {
         this.type = type;
         this.content = content;

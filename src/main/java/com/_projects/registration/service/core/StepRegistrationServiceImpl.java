@@ -81,6 +81,7 @@ public class StepRegistrationServiceImpl implements StepRegistrationService {
         }
         StepRegistration step = stepRepo.findByApplicationAndStepNumber(application, stepNumber)
                 .orElse(new StepRegistration(stepNumber, application));
+        StepStatus previousStatus = step.getStatus();
         step.setStatus(StepStatus.IN_PROGRESS);
         step.setLastModifiedDate(LocalDateTime.now());
         try {
@@ -88,7 +89,30 @@ public class StepRegistrationServiceImpl implements StepRegistrationService {
         } catch (JsonProcessingException e) {
             throw new StepRegistrationException("JSON serialization error", e);
         }
-        return stepRepo.save(step);
+        StepRegistration saved = stepRepo.save(step);
+        if (previousStatus == StepStatus.REJECTED) {
+            Application app = saved.getApplication();
+            if (app != null && app.getAssignedAgent() != null && app.getAssignedAgent().getEmail() != null) {
+                String to = app.getAssignedAgent().getEmail();
+                String candidateName = app.getUser() != null ? (app.getUser().getFirstName() + " " + app.getUser().getLastName()) : "N/A";
+                String submissionDate = app.getSubmissionDate() != null ? app.getSubmissionDate().toString() : "N/A";
+                String subject = "Mise à jour d'une étape après rejet";
+                String body = String.format(
+                        "Bonjour,%n%nLe candidat %s a modifié l'étape %d de la candidature (ID: %d).%nDate de soumission: %s%n%nMerci de procéder à une nouvelle vérification.",
+                        candidateName,
+                        stepNumber,
+                        app.getId(),
+                        submissionDate
+                );
+                try {
+                    emailService.sendEmail(to, subject, body);
+                    logger.info("Modification notification sent to agent {} for application {} step {}", to, app.getId(), stepNumber);
+                } catch (Exception e) {
+                    logger.error("Failed to send modification email for application {} step {}", app.getId(), stepNumber, e);
+                }
+            }
+        }
+        return saved;
     }
 
     @Override
@@ -116,6 +140,7 @@ public class StepRegistrationServiceImpl implements StepRegistrationService {
         
         StepRegistration step = stepRepo.findByApplicationAndStepNumber(application, 1)
                 .orElse(new StepRegistration(1, application));
+        StepStatus previousStatus = step.getStatus();
         
         step.setStatus(StepStatus.IN_PROGRESS);
         step.setLastModifiedDate(LocalDateTime.now());
@@ -126,7 +151,30 @@ public class StepRegistrationServiceImpl implements StepRegistrationService {
             throw new StepRegistrationException("JSON serialization error", e);
         }
         
-        return stepRepo.save(step);
+        StepRegistration saved = stepRepo.save(step);
+        if (previousStatus == StepStatus.REJECTED) {
+            Application app = saved.getApplication();
+            if (app != null && app.getAssignedAgent() != null && app.getAssignedAgent().getEmail() != null) {
+                String to = app.getAssignedAgent().getEmail();
+                String candidateName = app.getUser() != null ? (app.getUser().getFirstName() + " " + app.getUser().getLastName()) : "N/A";
+                String submissionDate = app.getSubmissionDate() != null ? app.getSubmissionDate().toString() : "N/A";
+                String subject = "Mise à jour d'une étape après rejet";
+                String body = String.format(
+                        "Bonjour,%n%nLe candidat %s a modifié l'étape %d de la candidature (ID: %d).%nDate de soumission: %s%n%nMerci de procéder à une nouvelle vérification.",
+                        candidateName,
+                        1,
+                        app.getId(),
+                        submissionDate
+                );
+                try {
+                    emailService.sendEmail(to, subject, body);
+                    logger.info("Modification notification sent to agent {} for application {} step {}", to, app.getId(), 1);
+                } catch (Exception e) {
+                    logger.error("Failed to send modification email for application {} step {}", app.getId(), 1, e);
+                }
+            }
+        }
+        return saved;
     }
 
     @Override
@@ -210,10 +258,12 @@ public class StepRegistrationServiceImpl implements StepRegistrationService {
             allSteps.add(status);
         }
         
-        List<UploadedDocument> docs = documentService.getDocumentsByApplicationId(application.getId());
-        boolean allDocsUploaded = java.util.Arrays.stream(DocumentType.values())
-                .allMatch(type -> docs.stream().anyMatch(doc -> doc.getType() == type));
-        allSteps.add(allDocsUploaded ? StepStatus.VALIDATED : StepStatus.IN_PROGRESS);
+        StepStatus step4Status = steps.stream()
+                .filter(step -> step.getStepNumber() == 4)
+                .map(StepRegistration::getStatus)
+                .findFirst()
+                .orElse(StepStatus.IN_PROGRESS);
+        allSteps.add(step4Status);
         
         boolean majorSelected = application.getPrimaryMajor() != null;
         allSteps.add(majorSelected ? StepStatus.VALIDATED : StepStatus.IN_PROGRESS);
@@ -299,12 +349,18 @@ public class StepRegistrationServiceImpl implements StepRegistrationService {
         if (!application.getUser().getId().equals(userId)) {
             throw new StepRegistrationException("User is not authorized to modify this application", null);
         }
-        if (application.getApplicationStatus() == ApplicationStatus.APPROVED ||
-                application.getApplicationStatus() == ApplicationStatus.SUBMITTED) {
+        StepRegistration step = stepRepo.findByApplicationAndStepNumber(application, stepNumber).orElse(null);
+
+       
+        if (application.getApplicationStatus() == ApplicationStatus.APPROVED) {
             return false;
         }
-        StepRegistration step = stepRepo.findByApplicationAndStepNumber(application, stepNumber).orElse(null);
-        return step == null || (step.getStatus() != StepStatus.VALIDATED && step.getStatus() != StepStatus.REJECTED);
+
+        if (application.getApplicationStatus() == ApplicationStatus.SUBMITTED) {
+            return step != null && step.getStatus() == StepStatus.REJECTED;
+        }
+
+        return step == null || step.getStatus() != StepStatus.VALIDATED;
     }
 
     @Override
@@ -332,6 +388,10 @@ public class StepRegistrationServiceImpl implements StepRegistrationService {
         }
         StepRegistration step = stepRepo.findByApplicationAndStepNumber(application, stepNumber)
                 .orElseThrow(() -> new StepRegistrationException("Step not found", null));
+        StepStatus previousStatus = step.getStatus();
+
+        step.setStatus(StepStatus.IN_PROGRESS);
+        step.setValidationComment(null);
         step.setLastModifiedDate(LocalDateTime.now());
         try {
             step.setData(objectMapper.writeValueAsString(data));
@@ -339,6 +399,28 @@ public class StepRegistrationServiceImpl implements StepRegistrationService {
             throw new StepRegistrationException("JSON serialization error", e);
         }
         StepRegistration savedStep = stepRepo.save(step);
+        if (previousStatus == StepStatus.REJECTED) {
+            Application app = savedStep.getApplication();
+            if (app != null && app.getAssignedAgent() != null && app.getAssignedAgent().getEmail() != null) {
+                String to = app.getAssignedAgent().getEmail();
+                String candidateName = app.getUser() != null ? (app.getUser().getFirstName() + " " + app.getUser().getLastName()) : "N/A";
+                String submissionDate = app.getSubmissionDate() != null ? app.getSubmissionDate().toString() : "N/A";
+                String subject = "Mise à jour d'une étape après rejet";
+                String body = String.format(
+                        "Bonjour,%n%nLe candidat %s a modifié l'étape %d de la candidature (ID: %d).%nDate de soumission: %s%n%nMerci de procéder à une nouvelle vérification.",
+                        candidateName,
+                        stepNumber,
+                        app.getId(),
+                        submissionDate
+                );
+                try {
+                    emailService.sendEmail(to, subject, body);
+                    logger.info("Modification notification sent to agent {} for application {} step {}", to, app.getId(), stepNumber);
+                } catch (Exception e) {
+                    logger.error("Failed to send modification email for application {} step {}", app.getId(), stepNumber, e);
+                }
+            }
+        }
         
         if (stepNumber == 5) {
             stepValidationService.autoValidateStep5(userId);
@@ -347,52 +429,6 @@ public class StepRegistrationServiceImpl implements StepRegistrationService {
         return savedStep;
     }
 
-    @Override
-    public StepRegistration updateStep1(Long userId, com._projects.registration.dto.core.Step1DTO dto) {
-        if (userId == null || userId <= 0) {
-            throw new StepRegistrationException("Invalid userId", null);
-        }
-        if (dto == null) {
-            throw new StepRegistrationException("Step data cannot be null", null);
-        }
-        if (!canModifyStep(userId, 1)) {
-            throw new StepModificationNotAllowedException(
-                "Step 1 cannot be updated because it is already validated/rejected or the application is approved/submitted");
-        }
-        
-        List<Application> apps = applicationRepo.findAllByUserId(userId);
-        if (apps.isEmpty()) {
-            throw new StepRegistrationException("No application found. Please create your application first.", null);
-        }
-        
-        Application application = apps.get(0);
-        if (!application.getUser().getId().equals(userId)) {
-            throw new StepRegistrationException("User is not authorized to modify this application", null);
-        }
-        
-        StepRegistration step = stepRepo.findByApplicationAndStepNumber(application, 1)
-                .orElseThrow(() -> new StepRegistrationException("Step not found", null));
-        
-        step.setLastModifiedDate(LocalDateTime.now());
-        
-        try {
-            step.setData(objectMapper.writeValueAsString(dto));
-        } catch (JsonProcessingException e) {
-            throw new StepRegistrationException("JSON serialization error", e);
-        }
-        
-        return stepRepo.save(step);
-    }
-
-    @Override
-    public StepRegistration updateStep2(Long userId, com._projects.registration.dto.core.Step2DTO dto) {
-        return updateStep(userId, 2, objectMapper.convertValue(dto, Map.class));
-    }
-
-    @Override
-    public StepRegistration updateStep3(Long userId, com._projects.registration.dto.core.Step3DTO dto) {
-        return updateStep(userId, 3, objectMapper.convertValue(dto, Map.class));
-    }
 
     @Override
     public boolean isReadyForSubmission(Long userId) {
@@ -520,7 +556,7 @@ public class StepRegistrationServiceImpl implements StepRegistrationService {
     }
 
     @Override
-    public StepRegistration markStepAsValidated(Long userId, int stepNumber) {
+    public StepRegistration markStepAsInProgress(Long userId, int stepNumber) {
         List<Application> apps = applicationRepo.findAllByUserId(userId);
         if (apps.isEmpty()) {
             throw new StepRegistrationException("No application found. Please create your application first.", null);
@@ -528,7 +564,7 @@ public class StepRegistrationServiceImpl implements StepRegistrationService {
         Application application = apps.get(0);
         StepRegistration step = stepRepo.findByApplicationAndStepNumber(application, stepNumber)
             .orElseGet(() -> new StepRegistration(stepNumber, application));
-        step.setStatus(StepStatus.VALIDATED);
+        step.setStatus(StepStatus.IN_PROGRESS);
         step.setLastModifiedDate(LocalDateTime.now());
         stepRepo.save(step);
         return step;
@@ -563,9 +599,11 @@ public class StepRegistrationServiceImpl implements StepRegistrationService {
             Application application = step.getApplication();
             if (application != null && application.getUser() != null && application.getUser().getEmail() != null) {
                 String to = application.getUser().getEmail();
-                String subject = "Update on your registration step " + step.getStepNumber();
+                String candidateName = application.getUser().getFirstName() + " " + application.getUser().getLastName();
+                String subject = "Rejet d'une étape de votre inscription";
                 String body = String.format(
-                    "Hello,%nYour registration step %d has been reviewed and requires your attention.%nStatus: REJECTED%nReason: %s%nPlease log in to your account to make the necessary changes.",
+                    "Bonjour %s,%n%nSuite à l'examen de votre dossier, l'étape %d de votre inscription a été rejetée.%nMotif: %s%n%nNous vous invitons à vous connecter à votre espace candidat afin d'apporter les corrections nécessaires.%n%nCordialement.",
+                    candidateName,
                     step.getStepNumber(),
                     comment
                 );
@@ -601,11 +639,6 @@ public class StepRegistrationServiceImpl implements StepRegistrationService {
         return stepRepo.findById(stepId).orElse(null);
     }
     
-    /**
-     * Converts a StepRegistration entity to a StepRegistrationDTO
-     * @param step The StepRegistration entity to convert
-     * @return The converted StepRegistrationDTO
-     */
     private StepRegistrationDTO convertToDTO(StepRegistration step) {
         if (step == null) {
             return null;
@@ -642,9 +675,6 @@ public class StepRegistrationServiceImpl implements StepRegistrationService {
         return apps.get(0);
     }
     
-    /**
-     * Get or create step 4 with document IDs
-     */
     private StepRegistration getOrCreateStep4WithDocuments(Application application) {
         StepRegistration step4 = stepRepo.findByApplicationAndStepNumber(application, 4)
                 .orElse(null);
@@ -665,18 +695,18 @@ public class StepRegistrationServiceImpl implements StepRegistrationService {
         DocumentType[] requiredTypes = java.util.Arrays.stream(DocumentType.values())
                 .filter(type -> type != DocumentType.DIPLOME_SUP)
                 .toArray(DocumentType[]::new);
-        
+
         boolean allDocsUploaded = java.util.Arrays.stream(requiredTypes)
                 .allMatch(type -> documents.stream().anyMatch(doc -> doc.getType() == type));
-        
+
         boolean someDocsUploaded = documents.size() > 0;
-        
-        if (allDocsUploaded) {
-            step4.setStatus(StepStatus.VALIDATED);
-        } else if (someDocsUploaded) {
-            step4.setStatus(StepStatus.IN_PROGRESS);
-        } else {
-            step4.setStatus(StepStatus.IN_PROGRESS);
+
+        if (step4.getStatus() != StepStatus.VALIDATED && step4.getStatus() != StepStatus.REJECTED) {
+            if (someDocsUploaded) {
+                step4.setStatus(StepStatus.IN_PROGRESS);
+            } else {
+                step4.setStatus(StepStatus.IN_PROGRESS);
+            }
         }
         
         try {

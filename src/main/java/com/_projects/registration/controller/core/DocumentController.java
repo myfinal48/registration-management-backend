@@ -54,9 +54,6 @@ public class DocumentController {
         return ResponseEntity.ok(convertToDTO(document));
     }
 
-    /**
-     * @deprecated Utiliser un endpoint par applicationId pour la récupération des documents d'une candidature précise.
-     */
     @GetMapping("/user")
     @Deprecated
     public ResponseEntity<List<UploadedDocumentDTO>> getUserDocuments(@AuthenticationPrincipal User user) {
@@ -163,11 +160,6 @@ public class DocumentController {
         }
     }
     
-    /**
-     * Converts an UploadedDocument entity to an UploadedDocumentDTO
-     * @param document The UploadedDocument entity to convert
-     * @return The converted UploadedDocumentDTO
-     */
     private UploadedDocumentDTO convertToDTO(UploadedDocument document) {
         if (document == null) {
             return null;
