@@ -598,10 +598,18 @@ public class ApplicationServiceImpl implements ApplicationService {
         if (application.getUser() != null && application.getUser().getEmail() != null) {
             String candidateName = application.getUser().getFirstName() + " " + application.getUser().getLastName();
             String subject = "Décision relative à votre candidature – approuvée";
+            String sessionName = application.getSession() != null && application.getSession().getName() != null ? application.getSession().getName() : "N/A";
+            String primaryMajorName = application.getPrimaryMajor() != null && application.getPrimaryMajor().getName() != null ? application.getPrimaryMajor().getName() : "N/A";
+            String secondaryPart = (application.getSecondaryMajor() != null && application.getSecondaryMajor().getName() != null)
+                    ? String.format("%n- Filière secondaire: %s", application.getSecondaryMajor().getName())
+                    : "";
             String body = String.format(
-                "Bonjour %s,%n%nNous avons le plaisir de vous informer que votre candidature (ID: %d) a été approuvée.%nVous pouvez désormais procéder au paiement selon les modalités indiquées dans votre espace candidat.%n%nCordialement.",
+                "Bonjour %s,%n%nNous avons le plaisir de vous informer que votre candidature (ID: %d) a été approuvée.%n%nDétails:%n- Session: %s%n- Filière: %s%s%n%nVous pouvez désormais procéder au paiement selon les modalités indiquées dans votre espace candidat.%n%nCordialement.",
                 candidateName,
-                application.getId()
+                application.getId(),
+                sessionName,
+                primaryMajorName,
+                secondaryPart
             );
             try {
                 emailService.sendEmail(application.getUser().getEmail(), subject, body);
@@ -612,16 +620,23 @@ public class ApplicationServiceImpl implements ApplicationService {
             }
         }
     }
-
     private void sendRejectionNotificationToCandidate(Application application, String reason) {
         if (application.getUser() != null && application.getUser().getEmail() != null) {
             String candidateName = application.getUser().getFirstName() + " " + application.getUser().getLastName();
             String subject = "Décision relative à votre candidature – rejetée";
+            String sessionName = application.getSession() != null && application.getSession().getName() != null ? application.getSession().getName() : "N/A";
+            String primaryMajorName = application.getPrimaryMajor() != null && application.getPrimaryMajor().getName() != null ? application.getPrimaryMajor().getName() : "N/A";
+            String secondaryPart = (application.getSecondaryMajor() != null && application.getSecondaryMajor().getName() != null)
+                    ? String.format("%n- Filière secondaire: %s", application.getSecondaryMajor().getName())
+                    : "";
             String body = String.format(
-                "Bonjour %s,%n%nNous vous informons que votre candidature (ID: %d) a été rejetée.%nMotif: %s%n%nVous pouvez, le cas échéant, formuler un recours depuis votre espace candidat.%n%nCordialement.",
+                "Bonjour %s,%n%nNous vous informons que votre candidature (ID: %d) a été rejetée.%nMotif: %s%n%nDétails:%n- Session: %s%n- Filière: %s%s%n%nNous vous invitons à postuler à la prochaine session.%n%nCordialement.",
                 candidateName,
                 application.getId(),
-                reason != null ? reason : "Non précisé"
+                reason != null ? reason : "Non précisé",
+                sessionName,
+                primaryMajorName,
+                secondaryPart
             );
             try {
                 emailService.sendEmail(application.getUser().getEmail(), subject, body);
@@ -637,7 +652,7 @@ public class ApplicationServiceImpl implements ApplicationService {
     @Transactional(readOnly = true)
     public ApplicationDetailsDTO getApplicationDetails(Long applicationId) {
         log.info("[START] Getting complete application details for ID: {}", applicationId);
-        
+
         Application application = applicationRepository.findById(applicationId)
                 .orElse(null);
         
@@ -669,4 +684,4 @@ public class ApplicationServiceImpl implements ApplicationService {
         log.info("[END] Successfully retrieved complete application details for ID: {}", applicationId);
         return details;
     }
-}
+    }
