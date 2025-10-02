@@ -11,6 +11,17 @@ import com._projects.registration.dto.core.PaymentDTO;
 import com.stripe.Stripe;
 import com.stripe.model.checkout.Session;
 import com.stripe.param.checkout.SessionCreateParams;
+import java.math.BigDecimal;
+import java.text.NumberFormat;
+import java.time.LocalDateTime;
+import java.util.Currency;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Optional;
+import com._projects.registration.model.security.User;
+
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -21,19 +32,10 @@ import com._projects.registration.dto.audit.AuditLogRequestDTO;
 import com._projects.registration.model.audit.ActionType;
 import com._projects.registration.service.email.EmailService;
 
-import java.math.BigDecimal;
-import java.time.LocalDateTime;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
-import com._projects.registration.model.security.User;
-
 @Service
 @RequiredArgsConstructor
 @Slf4j
 public class PaymentServiceImpl implements PaymentService {
-
     private static final String ERROR_PAYMENT_NOT_FOUND = "Payment not found";
     private static final String ERROR_APPLICATION_NOT_FOUND = "Application not found";
     private static final String ERROR_PAYMENT_ALREADY_COMPLETED = "Payment already completed";
@@ -194,13 +196,29 @@ public class PaymentServiceImpl implements PaymentService {
         Application app = payment.getApplication();
         if (app != null && app.getUser() != null && app.getUser().getEmail() != null) {
             String subject = "Confirmation de paiement pour " + app.getUser().getFirstName() + " " + app.getUser().getLastName();
-            BigDecimal amountInUnits = BigDecimal.valueOf(payment.getAmount()).divide(BigDecimal.valueOf(100));
+            String currencyCode = payment.getCurrency() != null ? payment.getCurrency().toUpperCase() : (this.currency != null ? this.currency.toUpperCase() : "XAF");
+            int fractionDigits = 2;
+            try {
+                fractionDigits = Currency.getInstance(currencyCode).getDefaultFractionDigits();
+            } catch (Exception ex) {
+                log.warn("Unknown currency '{}', defaulting to 2 fraction digits for email formatting", currencyCode);
+            }
+
+            BigDecimal rawAmount = BigDecimal.valueOf(payment.getAmount());
+            BigDecimal displayAmount = fractionDigits > 0 ? rawAmount.movePointLeft(fractionDigits) : rawAmount;
+
+            NumberFormat nf = NumberFormat.getNumberInstance(Locale.US);
+            nf.setGroupingUsed(true);
+            nf.setMinimumFractionDigits(Math.max(0, fractionDigits));
+            nf.setMaximumFractionDigits(Math.max(0, fractionDigits));
+            String amountFormatted = nf.format(displayAmount);
+
             String body = String.format(
-                "Bonjour %s %s,\n\nVotre paiement de %.2f %s a été reçu avec succès.\n\nStatut de candidature: %s",
+                "Bonjour %s %s,\n\nVotre paiement de %s %s a été reçu avec succès.\n\nStatut de candidature: %s",
                 app.getUser().getFirstName(),
                 app.getUser().getLastName(),
-                amountInUnits,
-                payment.getCurrency().toUpperCase(),
+                amountFormatted,
+                currencyCode,
                 app.getApplicationStatus()
             );
 
